@@ -7,6 +7,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.2.0] - 2026-12-22
+
 ### Añadido
 
 - Cambios locales de estilo: cada nodo y cada conector (también las ramas) pueden sobrescribir propiedades de su estilo sin cambiar la paleta.
@@ -58,6 +60,7 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Integración continua en GitHub Actions (Windows).
 - Documentación: README, ADR 0001 de elección tecnológica, guía para GitHub y avisos de terceros.
 
-[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.1.0...HEAD
+[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/Xema-Pastor/SGMM/releases/tag/v0.0.1

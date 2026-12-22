@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-22 · Versión: **0.1.0**
+> Última actualización: 2026-12-22 · Versión: **0.2.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
@@ -41,7 +41,7 @@
 - Consultas: hijos, descendientes, ruta hasta el nodo central, profundidad, `IsDescendantOf` y `CanReparent`.
 - Se ha eliminado la clase marcador `CoreAssembly`. Core genera documentación XML y la exige en toda su API pública.
 
-### Revisión del alcance (sin publicar)
+### Revisión del alcance (0.2.0)
 Tras revisar el ADR 0002, el responsable del proyecto decidió que la aplicación sea sencilla:
 - Se eliminan los iconos e imágenes sueltos, las imágenes en nodos, las bibliotecas de formas y la biblioteca de estilos compartida.
 - Cada mapa tiene su paleta de estilos (`MindMap.Palette`) y sus ajustes (`MindMap.Settings`).
@@ -61,10 +61,11 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 | Plantillas guardadas con su mapa, sin compartir | Decisión del responsable. Aún no están implementadas (véase el ADR 0002). |
 | Claves de texto para estilos e iconos | Son legibles en el archivo y estables entre versiones. |
 | Versión menor (0.1.0) al cerrar la fase | El modelo de dominio es una funcionalidad completa y probada, aunque todavía no se ve en la interfaz. |
+| Versión 0.2.0 tras la revisión del alcance | Elimina API de la 0.1.0 (cambio incompatible); en 0.x se publica como versión menor. |
 
 ### Verificación
 - 0.1.0: `dotnet build` sin avisos y `dotnet test` con 74 pruebas correctas. Verificado a mano el 2026-12-22: la aplicación arranca y `src/SGMM.App/bin/Debug/net10.0-windows/SGMM.exe` tiene la versión 0.1.0.0.
-- Revisión del alcance: `dotnet build` sin avisos y `dotnet test` con 94 pruebas correctas. La interfaz todavía no usa el modelo.
+- 0.2.0: `dotnet build` sin avisos y `dotnet test` con 94 pruebas correctas. La interfaz todavía no usa el modelo; pendiente de verificar a mano que la aplicación arranca y que `SGMM.exe` tiene la versión 0.2.0.0.
 
 ### Pendiente (pasa a la fase 3)
 - Comandos de dominio y pila de deshacer y rehacer.
