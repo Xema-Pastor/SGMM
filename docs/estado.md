@@ -12,7 +12,7 @@
 - VS Code: tareas `build`, `build-release`, `run`, `test` y `clean`, y depuración con F5.
 - Documentación: README, CHANGELOG, LICENSE, THIRD-PARTY-NOTICES, CLAUDE.md, [ADR 0001](adr/0001-eleccion-tecnologica.md) y [guía de GitHub](github.md).
 - Repositorio git en `main` con la etiqueta `v0.0.1`.
-- Repositorio remoto privado como copia de seguridad: https://github.com/Xema-Pastor/SGMM (`origin`), con `main` y `v0.0.1` subidos.
+- Repositorio remoto privado como copia de seguridad: https://github.com/Xema-Pastor/SGMM (`origin`, cuenta personal), con `main` y `v0.0.1` subidos. GitHub configurado como almacén pasivo: Actions desactivado, Issues, Wiki, Projects y Discussions desactivados, y la regla `proteger-main` contra *force push* y borrado. *Secret scanning* no está disponible en el plan gratuito.
 
 ### Decisiones tomadas
 | Decisión | Motivo |
@@ -25,7 +25,6 @@
 | Clases marcador provisionales en Core, Layout y Persistence | Solo para que los proyectos compilen. Se sustituirán por el modelo real. |
 
 ### Pendiente
-- Terminar de configurar GitHub como almacén pasivo (apartado 4 de [docs/github.md](github.md)): bloquear el *force push* y el borrado de `main`, desactivar Issues, Wiki y Projects, y activar *Secret scanning*. Actions ya está desactivado.
 - Decidir qué hacer con los ficheros locales `interaccion_con_claude.md` y `.claude/settings.json`: ignorarlos o versionarlos.
 
 ## Próximas fases (orientativo)

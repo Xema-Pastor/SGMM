@@ -45,16 +45,22 @@ dotnet build SGMM.sln
 
 ## 4. Configuración del repositorio en GitHub
 
-Para que GitHub sea solo un almacén pasivo:
+Para que GitHub sea solo un almacén pasivo (configuración aplicada el 2026-12-22):
 
-1. **Settings → General → Features:** desactivar *Wikis*, *Issues*, *Projects* y *Discussions*.
-2. **Settings → Actions → General:** seleccionar **Disable actions**. El repositorio no contiene workflows, pero así se evita que se ejecute ninguno por error.
-3. **Settings → Branches → Add branch ruleset** para `main` (opcional, pero recomendable en una copia de seguridad):
-   - Bloquear *force push*, para que no se pueda reescribir el historial guardado.
-   - Bloquear el borrado de la rama.
-   - **No** exigir pull requests: los push se hacen directamente a `main`.
-4. **Settings → Code security:** activar *Secret scanning* y *Push protection*. Son pasivos y avisan si se sube por error una credencial.
-5. **Visibilidad:** mantener el repositorio **privado** (el software es de uso interno, véase [LICENSE](../LICENSE)).
+1. **Settings → General → Features:** desactivar *Wikis*, *Issues*, *Projects* y *Discussions*. ✅
+2. **Settings → Actions → General:** seleccionar **Disable actions**. El repositorio no contiene workflows, pero así se evita que se ejecute ninguno por error. ✅
+3. **Settings → Rules → Rulesets → New branch ruleset:** ✅
+   - **Ruleset Name:** `proteger-main`.
+   - **Enforcement status:** *Active*.
+   - **Bypass list:** vacía.
+   - **Target branches:** *Include default branch* (`main`).
+   - **Rules:** marcar solo *Restrict deletions* y *Block force pushes*. **No** marcar *Require a pull request* ni *Require status checks*: los push se hacen directamente a `main`.
+4. **Visibilidad:** mantener el repositorio **privado** (el software es de uso interno, véase [LICENSE](../LICENSE)).
+
+### Limitaciones de la cuenta personal gratuita
+
+- **Rulesets:** GitHub no aplica las reglas en repositorios privados de cuentas gratuitas. Si al guardar la regla aparece un aviso de que no se aplicará hasta pasar a GitHub Pro, la regla queda guardada pero no protege. La protección efectiva es entonces la regla de [CLAUDE.md](../CLAUDE.md) de no usar nunca `--force`, y la copia local sigue siendo la referencia.
+- **Secret scanning / Push protection:** en repositorios privados es de pago (sección *Settings → Advanced Security*, antes *Code security*). No está activado. Para compensarlo, no se guardan credenciales en el repositorio, y `.gitignore` ya excluye los ficheros locales de configuración.
 
 ## 5. Volver a crear el repositorio (si hiciera falta)
 
