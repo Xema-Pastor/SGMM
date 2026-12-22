@@ -12,6 +12,7 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Modelo de dominio en `SGMM.Core`: mapa (`MindMap`) con un nodo central único, nodos, conectores jerárquicos y libres, grupos, iconos e imágenes sueltos, y biblioteca de estilos (`StyleLibrary`) con tipos de nodo, conector y grupo y ajustes generales.
 - Reglas de negocio del mapa: el nodo central no se puede borrar; al borrar un nodo se borran sus descendientes, sus conectores y los grupos que se quedan vacíos; al cambiar un nodo de padre no se pueden crear ciclos.
 - Consultas de hijos, descendientes, ruta hasta el nodo central y profundidad.
+- ADR 0002 sobre el modelo de dominio y sus puntos de extensión (bibliotecas de formas y nodos personalizados).
 - Documento `docs/estado.md` con el estado del proyecto: qué está hecho, qué decisiones se han tomado y qué queda pendiente.
 
 ### Cambiado
