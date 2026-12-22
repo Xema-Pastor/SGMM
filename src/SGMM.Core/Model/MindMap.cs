@@ -5,19 +5,21 @@ using SGMM.Core.Styles;
 namespace SGMM.Core.Model;
 
 /// <summary>
-/// Mapa mental: raíz del agregado del modelo de dominio.
+/// Mapa mental: raÃ­z del agregado del modelo de dominio.
 /// </summary>
 /// <remarks>
 /// <para>Invariantes que mantiene esta clase:</para>
 /// <list type="bullet">
-///   <item>Hay exactamente un nodo central (<see cref="Root"/>); es el único sin padre y no se puede borrar.</item>
-///   <item>Los nodos forman un árbol: no hay ciclos y todo nodo llega al central.</item>
-///   <item>Cada nodo que no es el central tiene exactamente un conector jerárquico, desde su padre.</item>
-///   <item>Los conectores solo unen nodos que existen; los grupos nunca están vacíos.</item>
+///   <item>Hay exactamente un nodo central (<see cref="Root"/>); es el Ãºnico sin padre y no se puede borrar.</item>
+///   <item>Los nodos forman un Ã¡rbol: no hay ciclos y todo nodo llega al central.</item>
+///   <item>Cada nodo que no es el central tiene exactamente un conector jerÃ¡rquico, desde su padre.</item>
+///   <item>Los conectores solo unen nodos que existen. Los grupos solo contienen nodos y nunca estÃ¡n vacÃ­os.</item>
+///   <item>Los enlaces a nodos siempre apuntan a nodos que existen.</item>
+///   <item>Todo estilo al que se refiere un elemento existe en la <see cref="Palette"/> del mapa.</item>
 /// </list>
 /// <para>
-/// Las consultas son públicas. Las operaciones que modifican el mapa son internas: desde fuera
-/// de Core solo se podrá modificar mediante comandos que se pueden deshacer.
+/// Las consultas son pÃºblicas. Las operaciones que modifican el mapa son internas: desde fuera
+/// de Core solo se podrÃ¡ modificar mediante comandos que se pueden deshacer.
 /// </para>
 /// </remarks>
 public sealed class MindMap
@@ -26,53 +28,51 @@ public sealed class MindMap
     private readonly Dictionary<Guid, List<Guid>> _childIds = [];
     private readonly List<Connector> _connectors = [];
     private readonly List<Group> _groups = [];
-    private readonly List<FreeElement> _freeElements = [];
 
-    private MindMap(Guid id, string title, MapMetadata metadata, Node root, string styleLibraryId)
+    private MindMap(Guid id, string title, MapMetadata metadata, Node root, StylePalette palette)
     {
         Id = id;
         Title = title;
         Metadata = metadata;
         Root = root;
-        StyleLibraryId = styleLibraryId;
+        Palette = palette;
         _nodes.Add(root.Id, root);
         _childIds.Add(root.Id, []);
         Connectors = new ReadOnlyCollection<Connector>(_connectors);
         Groups = new ReadOnlyCollection<Group>(_groups);
-        FreeElements = new ReadOnlyCollection<FreeElement>(_freeElements);
     }
 
-    /// <summary>Identificador único del mapa.</summary>
+    /// <summary>Identificador Ãºnico del mapa.</summary>
     public Guid Id { get; }
 
-    /// <summary>Título del mapa.</summary>
+    /// <summary>TÃ­tulo del mapa.</summary>
     public string Title { get; internal set; }
 
     /// <summary>Autor y fechas.</summary>
     public MapMetadata Metadata { get; internal set; }
 
-    /// <summary>Id de la <see cref="StyleLibrary"/> que define los tipos visuales del mapa.</summary>
-    public string StyleLibraryId { get; internal set; }
+    /// <summary>Paleta de estilos propia del mapa.</summary>
+    public StylePalette Palette { get; }
 
-    /// <summary>Nodo central, único y obligatorio.</summary>
+    /// <summary>Ajustes generales: fondo, cuadrÃ­cula y tema de menÃºs.</summary>
+    public GeneralSettings Settings { get; internal set; } = new();
+
+    /// <summary>Nodo central, Ãºnico y obligatorio.</summary>
     public Node Root { get; }
 
     /// <summary>Todos los nodos del mapa, incluido el central.</summary>
     public IReadOnlyCollection<Node> Nodes => _nodes.Values;
 
-    /// <summary>Conectores jerárquicos y libres.</summary>
+    /// <summary>Conectores: ramas (padre-hijo) y conexiones libres.</summary>
     public IReadOnlyList<Connector> Connectors { get; }
 
     /// <summary>Grupos.</summary>
     public IReadOnlyList<Group> Groups { get; }
 
-    /// <summary>Iconos e imágenes que no pertenecen a ningún nodo.</summary>
-    public IReadOnlyList<FreeElement> FreeElements { get; }
-
     /// <summary>
-    /// Crea un mapa nuevo con un único nodo central, cuyo texto es el título.
+    /// Crea un mapa nuevo con un Ãºnico nodo central, cuyo texto es el tÃ­tulo, y la paleta de estilos inicial.
     /// </summary>
-    /// <param name="title">Título del mapa.</param>
+    /// <param name="title">TÃ­tulo del mapa.</param>
     /// <param name="author">Autor.</param>
     /// <param name="timeProvider">Reloj para las fechas; por defecto, el del sistema.</param>
     public static MindMap Create(string title, string author, TimeProvider? timeProvider = null)
@@ -82,10 +82,10 @@ public sealed class MindMap
 
         var now = (timeProvider ?? TimeProvider.System).GetUtcNow();
         var root = new Node(Guid.NewGuid(), NodeKind.Standard, title, BuiltInStyleIds.CentralNode);
-        return new MindMap(Guid.NewGuid(), title, new MapMetadata(author, now, now), root, StyleLibrary.DefaultId);
+        return new MindMap(Guid.NewGuid(), title, new MapMetadata(author, now, now), root, StylePalette.CreateDefault());
     }
 
-    // ───────────────────────────── Consultas ─────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Consultas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     /// <summary>Indica si el mapa contiene el nodo.</summary>
     /// <param name="nodeId">Id del nodo.</param>
@@ -118,7 +118,7 @@ public sealed class MindMap
     }
 
     /// <summary>
-    /// Ruta desde el nodo hasta el central: el primer elemento es el propio nodo y el último, el central.
+    /// Ruta desde el nodo hasta el central: el primer elemento es el propio nodo y el Ãºltimo, el central.
     /// </summary>
     /// <param name="nodeId">Id del nodo.</param>
     /// <exception cref="KeyNotFoundException">Si el nodo no existe.</exception>
@@ -174,31 +174,59 @@ public sealed class MindMap
         && newParentId != nodeId
         && !IsDescendantOf(newParentId, nodeId);
 
-    /// <summary>Conector jerárquico que une el nodo con su padre; <see langword="null"/> para el central.</summary>
+    /// <summary>Conector jerÃ¡rquico que une el nodo con su padre; <see langword="null"/> para el central.</summary>
     /// <param name="nodeId">Id del nodo hijo.</param>
     public Connector? FindHierarchicalConnector(Guid nodeId) =>
         _connectors.FirstOrDefault(c => c.IsHierarchical && c.TargetId == nodeId);
 
-    /// <summary>Conectores (jerárquicos y libres) que tocan el nodo.</summary>
+    /// <summary>Conectores (jerÃ¡rquicos y libres) que tocan el nodo.</summary>
     /// <param name="nodeId">Id del nodo.</param>
     public IReadOnlyList<Connector> GetConnectorsOf(Guid nodeId) => [.. _connectors.Where(c => c.Touches(nodeId))];
 
-    /// <summary>Grupos de los que forma parte el elemento.</summary>
-    /// <param name="memberId">Id del nodo o del elemento libre.</param>
-    public IReadOnlyList<Group> GetGroupsOf(Guid memberId) => [.. _groups.Where(g => g.MemberIds.Contains(memberId))];
+    /// <summary>Grupos de los que forma parte el nodo.</summary>
+    /// <param name="nodeId">Id del nodo.</param>
+    public IReadOnlyList<Group> GetGroupsOf(Guid nodeId) => [.. _groups.Where(g => g.MemberIds.Contains(nodeId))];
 
-    // ─────────────── Modificaciones (solo para comandos de Core) ───────────────
+    /// <summary>Busca un conector por su Id.</summary>
+    /// <param name="connectorId">Id del conector.</param>
+    /// <returns>El conector, o <see langword="null"/> si no existe.</returns>
+    public Connector? FindConnector(Guid connectorId) => _connectors.Find(c => c.Id == connectorId);
 
-    /// <summary>Crea un hijo de <paramref name="parentId"/> y su conector jerárquico.</summary>
+    /// <summary>
+    /// Estilo con el que se dibuja el nodo: el de la paleta con sus cambios locales aplicados.
+    /// </summary>
+    /// <param name="nodeId">Id del nodo.</param>
+    /// <exception cref="KeyNotFoundException">Si el nodo no existe.</exception>
+    public NodeType GetEffectiveStyle(Guid nodeId)
+    {
+        var node = GetNode(nodeId);
+        return RequireNodeType(node.NodeTypeId).With(node.StyleOverride);
+    }
+
+    /// <summary>
+    /// Estilo con el que se dibuja el conector: el de la paleta con sus cambios locales aplicados.
+    /// </summary>
+    /// <param name="connector">Conector del mapa.</param>
+    public ConnectorType GetEffectiveStyle(Connector connector)
+    {
+        ArgumentNullException.ThrowIfNull(connector);
+        return RequireConnectorType(connector.ConnectorTypeId).With(connector.StyleOverride);
+    }
+
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modificaciones (solo para comandos de Core) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+    /// <summary>Crea un hijo de <paramref name="parentId"/> y su conector jerÃ¡rquico.</summary>
     /// <param name="parentId">Padre.</param>
     /// <param name="text">Texto del nuevo nodo.</param>
     /// <param name="kind">Clase de nodo.</param>
-    /// <param name="index">Posición entre los hermanos; <see langword="null"/> para añadirlo al final.</param>
-    internal Node AddChild(Guid parentId, string text, NodeKind kind = NodeKind.Standard, int? index = null)
+    /// <param name="index">PosiciÃ³n entre los hermanos; <see langword="null"/> para aÃ±adirlo al final.</param>
+    /// <param name="nodeTypeId">Estilo de la paleta; por defecto, el que corresponde a <paramref name="kind"/>.</param>
+    internal Node AddChild(Guid parentId, string text, NodeKind kind = NodeKind.Standard, int? index = null, string? nodeTypeId = null)
     {
         var siblings = ChildIdsOf(parentId);
         var insertAt = ResolveInsertIndex(index, siblings.Count);
-        var typeId = kind == NodeKind.PlainText ? BuiltInStyleIds.PlainTextNode : BuiltInStyleIds.StandardNode;
+        var typeId = nodeTypeId ?? (kind == NodeKind.PlainText ? BuiltInStyleIds.PlainTextNode : BuiltInStyleIds.StandardNode);
+        RequireNodeType(typeId);
         var node = new Node(Guid.NewGuid(), kind, text, typeId) { ParentId = parentId };
         var connector = new Connector(Guid.NewGuid(), parentId, node.Id, BuiltInStyleIds.HierarchicalConnector, isHierarchical: true);
 
@@ -209,7 +237,7 @@ public sealed class MindMap
         return node;
     }
 
-    /// <summary>Crea una conexión libre entre dos nodos distintos.</summary>
+    /// <summary>Crea una conexiÃ³n libre entre dos nodos distintos.</summary>
     /// <param name="sourceId">Nodo de origen.</param>
     /// <param name="targetId">Nodo de destino.</param>
     /// <param name="connectorTypeId">Tipo visual; por defecto, el conector libre.</param>
@@ -223,7 +251,9 @@ public sealed class MindMap
             throw new InvalidOperationException("Un conector no puede unir un nodo consigo mismo.");
         }
 
-        var connector = new Connector(Guid.NewGuid(), sourceId, targetId, connectorTypeId ?? BuiltInStyleIds.FreeConnector, isHierarchical: false)
+        var typeId = connectorTypeId ?? BuiltInStyleIds.FreeConnector;
+        RequireConnectorType(typeId);
+        var connector = new Connector(Guid.NewGuid(), sourceId, targetId, typeId, isHierarchical: false)
         {
             Label = label,
         };
@@ -231,21 +261,27 @@ public sealed class MindMap
         return connector;
     }
 
-    /// <summary>Añade un elemento libre (icono o imagen) al lienzo.</summary>
-    /// <param name="element">Elemento que se añade.</param>
-    internal void AddFreeElement(FreeElement element)
+    /// <summary>AÃ±ade un enlace al final de la lista de enlaces de un nodo.</summary>
+    /// <param name="nodeId">Nodo que recibe el enlace.</param>
+    /// <param name="link">Enlace. Si apunta a un nodo, este debe existir y no puede ser el propio nodo.</param>
+    internal void AddLink(Guid nodeId, LinkRef link)
     {
-        ArgumentNullException.ThrowIfNull(element);
-        if (ContainsElement(element.Id))
+        ArgumentNullException.ThrowIfNull(link);
+        var node = GetNode(nodeId);
+        if (link.TargetNodeId is Guid targetId)
         {
-            throw new InvalidOperationException($"Ya existe un elemento con el Id {element.Id}.");
+            EnsureNodeExists(targetId);
+            if (targetId == nodeId)
+            {
+                throw new InvalidOperationException("Un nodo no puede enlazarse a sÃ­ mismo.");
+            }
         }
 
-        _freeElements.Add(element);
+        node.LinkList.Add(link);
     }
 
-    /// <summary>Crea un grupo con los miembros indicados (nodos o elementos libres).</summary>
-    /// <param name="memberIds">Miembros; al menos uno y sin repetir.</param>
+    /// <summary>Crea un grupo con los nodos indicados.</summary>
+    /// <param name="memberIds">Nodos miembros; al menos uno y sin repetir.</param>
     /// <param name="groupTypeId">Tipo visual; por defecto, el grupo predeterminado.</param>
     internal Group AddGroup(IEnumerable<Guid> memberIds, string? groupTypeId = null)
     {
@@ -263,20 +299,19 @@ public sealed class MindMap
 
         foreach (var memberId in members)
         {
-            if (!ContainsElement(memberId))
-            {
-                throw new KeyNotFoundException($"El mapa no contiene el elemento {memberId}.");
-            }
+            EnsureNodeExists(memberId);
         }
 
-        var group = new Group(Guid.NewGuid(), members, groupTypeId ?? BuiltInStyleIds.DefaultGroup);
+        var typeId = groupTypeId ?? BuiltInStyleIds.DefaultGroup;
+        RequireGroupType(typeId);
+        var group = new Group(Guid.NewGuid(), members, typeId);
         _groups.Add(group);
         return group;
     }
 
     /// <summary>
-    /// Borra un nodo con todos sus descendientes, los conectores que los tocan y los grupos
-    /// que se quedan vacíos.
+    /// Borra un nodo con todos sus descendientes, los conectores que los tocan, los enlaces de otros
+    /// nodos que apuntan a ellos y los grupos que se quedan vacÃ­os.
     /// </summary>
     /// <param name="nodeId">Nodo que se borra.</param>
     /// <returns>Todo lo que ha salido del mapa.</returns>
@@ -326,17 +361,34 @@ public sealed class MindMap
 
         _groups.RemoveAll(g => g.MemberList.Count == 0);
 
-        return new NodeRemoval(parentId, indexInParent, removedNodes, removedConnectors, removedGroups, shrunkGroupIds);
+        var removedLinks = new List<RemovedLink>();
+        foreach (var remaining in _nodes.Values)
+        {
+            var links = remaining.LinkList;
+            for (var i = links.Count - 1; i >= 0; i--)
+            {
+                if (links[i].TargetNodeId is Guid targetId && removedIds.Contains(targetId))
+                {
+                    removedLinks.Add(new RemovedLink(remaining.Id, i, links[i]));
+                    links.RemoveAt(i);
+                }
+            }
+        }
+
+        // Se recorrieron hacia atrÃ¡s para borrar; se devuelven en orden ascendente de posiciÃ³n.
+        removedLinks.Reverse();
+
+        return new NodeRemoval(parentId, indexInParent, removedNodes, removedConnectors, removedGroups, shrunkGroupIds, removedLinks);
     }
 
     /// <summary>
-    /// Cuelga un nodo (con su subárbol) de otro padre, o lo cambia de posición entre sus hermanos.
-    /// Actualiza su conector jerárquico.
+    /// Cuelga un nodo (con su subÃ¡rbol) de otro padre, o lo cambia de posiciÃ³n entre sus hermanos.
+    /// Actualiza su conector jerÃ¡rquico.
     /// </summary>
     /// <param name="nodeId">Nodo que se mueve.</param>
     /// <param name="newParentId">Nuevo padre (puede ser el actual, para reordenar).</param>
-    /// <param name="index">Posición entre los nuevos hermanos, contada sin el propio nodo; <see langword="null"/> para el final.</param>
-    /// <exception cref="InvalidOperationException">Si es el nodo central o si se crearía un ciclo.</exception>
+    /// <param name="index">PosiciÃ³n entre los nuevos hermanos, contada sin el propio nodo; <see langword="null"/> para el final.</param>
+    /// <exception cref="InvalidOperationException">Si es el nodo central o si se crearÃ­a un ciclo.</exception>
     internal void Reparent(Guid nodeId, Guid newParentId, int? index = null)
     {
         var node = GetNode(nodeId);
@@ -348,7 +400,7 @@ public sealed class MindMap
         var newSiblings = ChildIdsOf(newParentId);
         if (newParentId == nodeId || IsDescendantOf(newParentId, nodeId))
         {
-            throw new InvalidOperationException("Un nodo no se puede colgar de sí mismo ni de uno de sus descendientes: se crearía un ciclo.");
+            throw new InvalidOperationException("Un nodo no se puede colgar de sÃ­ mismo ni de uno de sus descendientes: se crearÃ­a un ciclo.");
         }
 
         var countWithoutNode = newSiblings.Count - (oldParentId == newParentId ? 1 : 0);
@@ -359,18 +411,18 @@ public sealed class MindMap
         node.ParentId = newParentId;
 
         var connector = FindHierarchicalConnector(nodeId)
-            ?? throw new InvalidOperationException($"Falta el conector jerárquico del nodo {nodeId}.");
+            ?? throw new InvalidOperationException($"Falta el conector jerÃ¡rquico del nodo {nodeId}.");
         connector.SourceId = newParentId;
     }
 
-    // ───────────────────────────── Auxiliares ─────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Auxiliares â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     private List<Guid> ChildIdsOf(Guid nodeId) =>
         _childIds.TryGetValue(nodeId, out var ids) ? ids : throw NodeNotFound(nodeId);
 
     private void CollectDescendants(Guid nodeId, List<Node> result)
     {
-        // Recorrido iterativo en preorden, para no agotar la pila con árboles muy profundos.
+        // Recorrido iterativo en preorden, para no agotar la pila con Ã¡rboles muy profundos.
         var pending = new Stack<Guid>();
         PushChildrenReversed(ChildIdsOf(nodeId), pending);
         while (pending.TryPop(out var id))
@@ -388,7 +440,14 @@ public sealed class MindMap
         }
     }
 
-    private bool ContainsElement(Guid id) => _nodes.ContainsKey(id) || _freeElements.Any(e => e.Id == id);
+    private NodeType RequireNodeType(string id) =>
+        Palette.FindNodeType(id) ?? throw new KeyNotFoundException($"La paleta no tiene el estilo de nodo Â«{id}Â».");
+
+    private ConnectorType RequireConnectorType(string id) =>
+        Palette.FindConnectorType(id) ?? throw new KeyNotFoundException($"La paleta no tiene el estilo de conector Â«{id}Â».");
+
+    private GroupType RequireGroupType(string id) =>
+        Palette.FindGroupType(id) ?? throw new KeyNotFoundException($"La paleta no tiene el estilo de grupo Â«{id}Â».");
 
     private void EnsureNodeExists(Guid nodeId)
     {
@@ -406,7 +465,7 @@ public sealed class MindMap
         }
 
         return i < 0 || i > count
-            ? throw new ArgumentOutOfRangeException(nameof(index), i, $"La posición debe estar entre 0 y {count}.")
+            ? throw new ArgumentOutOfRangeException(nameof(index), i, $"La posiciÃ³n debe estar entre 0 y {count}.")
             : i;
     }
 

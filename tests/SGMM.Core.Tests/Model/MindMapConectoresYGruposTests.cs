@@ -1,4 +1,3 @@
-using SGMM.Core.Geometry;
 using SGMM.Core.Model;
 using SGMM.Core.Styles;
 
@@ -18,8 +17,10 @@ public class MindMapConectoresYGruposTests
         Assert.Equal(_arbol.B.Id, conector.TargetId);
         Assert.Equal("depende de", conector.Label);
         Assert.Equal(BuiltInStyleIds.FreeConnector, conector.ConnectorTypeId);
+        Assert.Null(conector.StyleOverride);
         Assert.Empty(conector.ControlPoints);
         Assert.Contains(conector, _arbol.Mapa.GetConnectorsOf(_arbol.B.Id));
+        Assert.Same(conector, _arbol.Mapa.FindConnector(conector.Id));
     }
 
     [Fact]
@@ -35,7 +36,16 @@ public class MindMapConectoresYGruposTests
     }
 
     [Fact]
-    public void AddGroup_MiembrosValidos_CreaElGrupo()
+    public void AddConnector_EstiloQueNoEstaEnLaPaleta_LanzaExcepcion()
+    {
+        var conectoresAntes = _arbol.Mapa.Connectors.Count;
+
+        Assert.Throws<KeyNotFoundException>(() => _arbol.Mapa.AddConnector(_arbol.A2.Id, _arbol.B.Id, "no.existe"));
+        Assert.Equal(conectoresAntes, _arbol.Mapa.Connectors.Count);
+    }
+
+    [Fact]
+    public void AddGroup_NodosValidos_CreaElGrupo()
     {
         var grupo = _arbol.Mapa.AddGroup([_arbol.A.Id, _arbol.B.Id]);
 
@@ -58,28 +68,42 @@ public class MindMapConectoresYGruposTests
     }
 
     [Fact]
-    public void AddGroup_MiembroInexistente_LanzaExcepcion()
+    public void AddGroup_MiembroQueNoEsUnNodo_LanzaExcepcion()
     {
         Assert.Throws<KeyNotFoundException>(() => _arbol.Mapa.AddGroup([_arbol.A.Id, Guid.NewGuid()]));
         Assert.Empty(_arbol.Mapa.Groups);
     }
 
     [Fact]
-    public void AddFreeElement_ImagenNueva_SeAnadeAlMapa()
+    public void AddGroup_EstiloQueNoEstaEnLaPaleta_LanzaExcepcion()
     {
-        var imagen = new FreeImage(Guid.NewGuid(), new Point2D(100, 50), new ImageRef("logo.png"), new Size2D(64, 32));
-
-        _arbol.Mapa.AddFreeElement(imagen);
-
-        Assert.Same(imagen, Assert.Single(_arbol.Mapa.FreeElements));
+        Assert.Throws<KeyNotFoundException>(() => _arbol.Mapa.AddGroup([_arbol.A.Id], "no.existe"));
+        Assert.Empty(_arbol.Mapa.Groups);
     }
 
     [Fact]
-    public void AddFreeElement_IdRepetido_LanzaExcepcion()
+    public void AddLink_ANodoExistente_SeAnadeAlFinal()
     {
-        var icono = new FreeIcon(_arbol.A.Id, Point2D.Origin, new IconRef("basicos", "estrella"), new Size2D(16, 16));
+        var externo = LinkRef.ToExternal(LinkKind.File, @"C:\proyectos\informe.docx");
+        var aNodo = LinkRef.ToNode(_arbol.B.Id, "ver B");
 
-        Assert.Throws<InvalidOperationException>(() => _arbol.Mapa.AddFreeElement(icono));
-        Assert.Empty(_arbol.Mapa.FreeElements);
+        _arbol.Mapa.AddLink(_arbol.A.Id, externo);
+        _arbol.Mapa.AddLink(_arbol.A.Id, aNodo);
+
+        Assert.Equal([externo, aNodo], _arbol.A.Links);
+    }
+
+    [Fact]
+    public void AddLink_ANodoInexistente_LanzaExcepcion()
+    {
+        Assert.Throws<KeyNotFoundException>(() => _arbol.Mapa.AddLink(_arbol.A.Id, LinkRef.ToNode(Guid.NewGuid())));
+        Assert.Empty(_arbol.A.Links);
+    }
+
+    [Fact]
+    public void AddLink_ASiMismo_LanzaExcepcion()
+    {
+        Assert.Throws<InvalidOperationException>(() => _arbol.Mapa.AddLink(_arbol.A.Id, LinkRef.ToNode(_arbol.A.Id)));
+        Assert.Empty(_arbol.A.Links);
     }
 }

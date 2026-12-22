@@ -3,9 +3,9 @@ using System.Collections.ObjectModel;
 namespace SGMM.Core.Model;
 
 /// <summary>
-/// Agrupación visual de elementos del mapa (nodos o elementos libres).
+/// Agrupación visual de nodos.
 /// </summary>
-/// <remarks>Un grupo nunca está vacío: si pierde todos sus miembros, el mapa lo elimina.</remarks>
+/// <remarks>Un grupo nunca está vacío: si pierde todos sus nodos, el mapa lo elimina.</remarks>
 public sealed class Group
 {
     private readonly List<Guid> _memberIds;
@@ -22,10 +22,10 @@ public sealed class Group
     /// <summary>Identificador único.</summary>
     public Guid Id { get; }
 
-    /// <summary>Ids de los miembros, en orden.</summary>
+    /// <summary>Ids de los nodos miembros, en orden.</summary>
     public IReadOnlyList<Guid> MemberIds { get; }
 
-    /// <summary>Id del tipo visual (<see cref="Styles.GroupType"/>).</summary>
+    /// <summary>Id de su estilo (<see cref="Styles.GroupType"/>) en la paleta del mapa.</summary>
     public string GroupTypeId { get; internal set; }
 
     /// <summary>Lista modificable de miembros, solo para Core.</summary>

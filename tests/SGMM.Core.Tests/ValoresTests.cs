@@ -43,9 +43,33 @@ public class ValoresTests
     }
 
     [Fact]
-    public void LinkRef_DestinoVacio_LanzaExcepcion()
+    public void LinkRef_ExternoConDestinoVacio_LanzaExcepcion()
     {
-        Assert.Throws<ArgumentException>(() => new LinkRef(LinkKind.Url, " "));
+        Assert.Throws<ArgumentException>(() => LinkRef.ToExternal(LinkKind.Url, " "));
+    }
+
+    [Fact]
+    public void LinkRef_ExternoDeClaseNodo_LanzaExcepcion()
+    {
+        Assert.Throws<ArgumentException>(() => LinkRef.ToExternal(LinkKind.Node, Guid.NewGuid().ToString()));
+    }
+
+    [Fact]
+    public void LinkRef_ToNode_GuardaElIdDelNodo()
+    {
+        var id = Guid.NewGuid();
+
+        var enlace = LinkRef.ToNode(id);
+
+        Assert.Equal(LinkKind.Node, enlace.Kind);
+        Assert.Equal(id, enlace.TargetNodeId);
+        Assert.Equal(id.ToString(), enlace.Target);
+    }
+
+    [Fact]
+    public void LinkRef_Externo_NoTieneIdDeNodo()
+    {
+        Assert.Null(LinkRef.ToExternal(LinkKind.Url, "https://www.typsa.com").TargetNodeId);
     }
 
     [Fact]

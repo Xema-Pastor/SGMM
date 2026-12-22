@@ -7,6 +7,26 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Cambios locales de estilo: cada nodo y cada conector (también las ramas) pueden sobrescribir propiedades de su estilo sin cambiar la paleta.
+- Consulta del estilo con el que se dibuja un nodo o un conector (`GetEffectiveStyle`).
+- Forma hexagonal para nodos y grupos.
+
+### Cambiado
+
+- Cada mapa tiene su propia paleta de estilos (`MindMap.Palette`) y sus ajustes generales (`MindMap.Settings`), en lugar de hacer referencia a una biblioteca de estilos compartida.
+- Al borrar un nodo también se borran los enlaces de otros nodos que apuntaban a él.
+- Los grupos solo pueden contener nodos.
+- Los enlaces se crean con `LinkRef.ToNode` o `LinkRef.ToExternal`.
+
+### Eliminado
+
+- Iconos e imágenes sueltos en el lienzo (`FreeElement`, `FreeIcon`, `FreeImage`).
+- Imagen dentro de los nodos. Los nodos conservan el icono.
+- Bibliotecas de formas (`ShapeRef`) y forma de cápsula. La forma pasa a ser una lista cerrada (`ShapeKind`).
+- Biblioteca de estilos compartida (`StyleLibrary`).
+
 ## [0.1.0] - 2026-12-22
 
 ### Añadido

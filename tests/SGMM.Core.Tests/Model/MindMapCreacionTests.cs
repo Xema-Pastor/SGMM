@@ -17,13 +17,12 @@ public class MindMapCreacionTests
     }
 
     [Fact]
-    public void Create_MapaNuevo_NoTieneConectoresGruposNiElementosLibres()
+    public void Create_MapaNuevo_NoTieneConectoresNiGrupos()
     {
         var mapa = MindMap.Create("Proyecto", "Ana");
 
         Assert.Empty(mapa.Connectors);
         Assert.Empty(mapa.Groups);
-        Assert.Empty(mapa.FreeElements);
     }
 
     [Fact]
@@ -50,21 +49,43 @@ public class MindMapCreacionTests
     }
 
     [Fact]
-    public void Create_MapaNuevo_ReferenciaLaBibliotecaPredeterminada()
+    public void Create_MapaNuevo_TienePaletaInicialYAjustesPorDefecto()
     {
         var mapa = MindMap.Create("Proyecto", "Ana");
 
-        Assert.Equal(StyleLibrary.DefaultId, mapa.StyleLibraryId);
+        Assert.NotNull(mapa.Palette.FindNodeType(BuiltInStyleIds.CentralNode));
+        Assert.Equal(new GeneralSettings(), mapa.Settings);
     }
 
     [Fact]
-    public void Create_DosMapas_TienenIdsDistintos()
+    public void Create_DosMapas_TienenIdsYPaletasDistintos()
     {
         var uno = MindMap.Create("Uno", "Ana");
         var otro = MindMap.Create("Otro", "Ana");
 
         Assert.NotEqual(uno.Id, otro.Id);
         Assert.NotEqual(uno.Root.Id, otro.Root.Id);
+        Assert.NotSame(uno.Palette, otro.Palette);
+    }
+
+    [Fact]
+    public void AddChild_ConEstiloDeLaPaleta_LoAsigna()
+    {
+        var mapa = MindMap.Create("Central", "Ana");
+        mapa.Palette.AddNodeType(new NodeType { Id = "nodo.riesgo", Name = "Riesgo", Shape = ShapeKind.Hexagon });
+
+        var hijo = mapa.AddChild(mapa.Root.Id, "Riesgo", nodeTypeId: "nodo.riesgo");
+
+        Assert.Equal("nodo.riesgo", hijo.NodeTypeId);
+    }
+
+    [Fact]
+    public void AddChild_EstiloQueNoEstaEnLaPaleta_LanzaExcepcion()
+    {
+        var mapa = MindMap.Create("Central", "Ana");
+
+        Assert.Throws<KeyNotFoundException>(() => mapa.AddChild(mapa.Root.Id, "Hijo", nodeTypeId: "no.existe"));
+        Assert.Single(mapa.Nodes);
     }
 
     [Fact]

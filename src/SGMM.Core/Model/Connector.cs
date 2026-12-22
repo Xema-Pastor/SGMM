@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using SGMM.Core.Geometry;
+using SGMM.Core.Styles;
 
 namespace SGMM.Core.Model;
 
@@ -34,8 +35,11 @@ public sealed class Connector
     /// <summary>Id del nodo de destino (el hijo, si es jerárquico).</summary>
     public Guid TargetId { get; internal set; }
 
-    /// <summary>Id del tipo visual (<see cref="Styles.ConnectorType"/>).</summary>
+    /// <summary>Id de su estilo (<see cref="ConnectorType"/>) en la paleta del mapa. Es independiente del estilo de los nodos que une.</summary>
     public string ConnectorTypeId { get; internal set; }
+
+    /// <summary>Cambios locales sobre su estilo; <see langword="null"/> si usa el estilo tal cual.</summary>
+    public ConnectorStyleOverride? StyleOverride { get; internal set; }
 
     /// <summary>Etiqueta opcional.</summary>
     public string? Label { get; internal set; }

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using SGMM.Core.Geometry;
+using SGMM.Core.Styles;
 
 namespace SGMM.Core.Model;
 
@@ -47,17 +48,17 @@ public sealed class Node
     /// <summary>Tamaño: automático o fijo.</summary>
     public NodeSize Size { get; internal set; } = NodeSize.Auto;
 
-    /// <summary>Id del tipo visual (<see cref="Styles.NodeType"/>) en la biblioteca de estilos del mapa.</summary>
+    /// <summary>Id de su estilo (<see cref="NodeType"/>) en la paleta del mapa.</summary>
     public string NodeTypeId { get; internal set; }
+
+    /// <summary>Cambios locales sobre su estilo; <see langword="null"/> si usa el estilo tal cual.</summary>
+    public NodeStyleOverride? StyleOverride { get; internal set; }
 
     /// <summary>Enlaces asociados.</summary>
     public IReadOnlyList<LinkRef> Links { get; }
 
-    /// <summary>Icono asociado opcional.</summary>
+    /// <summary>Icono asociado opcional, que da significado al nodo.</summary>
     public IconRef? Icon { get; internal set; }
-
-    /// <summary>Imagen opcional.</summary>
-    public ImageRef? Image { get; internal set; }
 
     /// <summary>Si los descendientes están ocultos.</summary>
     public bool IsCollapsed { get; internal set; }

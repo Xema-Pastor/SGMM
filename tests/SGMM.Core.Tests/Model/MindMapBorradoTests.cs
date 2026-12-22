@@ -1,4 +1,3 @@
-using SGMM.Core.Geometry;
 using SGMM.Core.Model;
 
 namespace SGMM.Core.Tests.Model;
@@ -87,16 +86,46 @@ public class MindMapBorradoTests
     }
 
     [Fact]
-    public void RemoveNode_GrupoConElementoLibre_SeConservaConElElemento()
+    public void RemoveNode_EnlacesDeOtrosNodosHaciaLosBorrados_SeBorran()
     {
-        var icono = new FreeIcon(Guid.NewGuid(), Point2D.Origin, new IconRef("basicos", "estrella"), new Size2D(16, 16));
-        _arbol.Mapa.AddFreeElement(icono);
-        var grupo = _arbol.Mapa.AddGroup([_arbol.B.Id, icono.Id]);
+        var enlaceAlBorrado = LinkRef.ToNode(_arbol.A1a.Id);
+        var enlaceAjeno = LinkRef.ToNode(_arbol.Central.Id);
+        var enlaceExterno = LinkRef.ToExternal(LinkKind.Url, "https://www.typsa.com");
+        _arbol.Mapa.AddLink(_arbol.B.Id, enlaceAlBorrado);
+        _arbol.Mapa.AddLink(_arbol.B.Id, enlaceAjeno);
+        _arbol.Mapa.AddLink(_arbol.B.Id, enlaceExterno);
 
-        _arbol.Mapa.RemoveNode(_arbol.B.Id);
+        _arbol.Mapa.RemoveNode(_arbol.A.Id);
 
-        Assert.Equal([icono.Id], grupo.MemberIds);
-        Assert.Contains(icono, _arbol.Mapa.FreeElements);
+        Assert.Equal([enlaceAjeno, enlaceExterno], _arbol.B.Links);
+    }
+
+    [Fact]
+    public void RemoveNode_Resultado_RecuerdaLosEnlacesBorradosYSuPosicion()
+    {
+        _arbol.Mapa.AddLink(_arbol.B.Id, LinkRef.ToNode(_arbol.A1.Id));
+        _arbol.Mapa.AddLink(_arbol.B.Id, LinkRef.ToNode(_arbol.Central.Id));
+        _arbol.Mapa.AddLink(_arbol.B.Id, LinkRef.ToNode(_arbol.A2.Id));
+        _arbol.Mapa.AddLink(_arbol.Central.Id, LinkRef.ToNode(_arbol.A.Id));
+
+        var borrado = _arbol.Mapa.RemoveNode(_arbol.A.Id);
+
+        Assert.Equal(3, borrado.RemovedLinks.Count);
+        Assert.Contains(new RemovedLink(_arbol.B.Id, 0, LinkRef.ToNode(_arbol.A1.Id)), borrado.RemovedLinks);
+        Assert.Contains(new RemovedLink(_arbol.B.Id, 2, LinkRef.ToNode(_arbol.A2.Id)), borrado.RemovedLinks);
+        Assert.Contains(new RemovedLink(_arbol.Central.Id, 0, LinkRef.ToNode(_arbol.A.Id)), borrado.RemovedLinks);
+        var deB = borrado.RemovedLinks.Where(l => l.OwnerNodeId == _arbol.B.Id).Select(l => l.Index);
+        Assert.Equal([0, 2], deB);
+    }
+
+    [Fact]
+    public void RemoveNode_EnlacesDentroDelSubarbolBorrado_NoSeCuentanComoBorradosAparte()
+    {
+        _arbol.Mapa.AddLink(_arbol.A1.Id, LinkRef.ToNode(_arbol.A2.Id));
+
+        var borrado = _arbol.Mapa.RemoveNode(_arbol.A.Id);
+
+        Assert.Empty(borrado.RemovedLinks);
     }
 
     [Fact]
@@ -125,5 +154,6 @@ public class MindMapBorradoTests
         Assert.Contains(libre, borrado.Connectors);
         Assert.Equal([grupoVacio], borrado.RemovedGroups);
         Assert.Equal([grupoReducido.Id], borrado.ShrunkGroupIds);
+        Assert.Empty(borrado.RemovedLinks);
     }
 }
