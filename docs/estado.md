@@ -55,7 +55,11 @@
 
 ### Verificación
 - `dotnet build` sin avisos y `dotnet test` con 74 pruebas correctas.
-- No hay nada que verificar a mano en la aplicación: la interfaz todavía no usa el modelo.
+- La interfaz todavía no usa el modelo.
+
+### Verificado a mano (2026-12-22)
+- La aplicación sigue arrancando y muestra la ventana principal.
+- `src/SGMM.App/bin/Debug/net10.0-windows/SGMM.exe` tiene la versión de archivo 0.1.0.0.
 
 ### Pendiente (pasa a la fase 3)
 - Comandos de dominio y pila de deshacer y rehacer.
