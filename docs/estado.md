@@ -33,8 +33,36 @@
 ### Pendiente
 - Ninguno en esta fase.
 
+## Fase 2: modelo de dominio ✅
+
+### Hecho
+- Modelo en `SGMM.Core` (véase el [ADR 0002](adr/0002-modelo-dominio.md)):
+  - `Geometry`: `Point2D`, `Size2D` y `Rect2D`.
+  - `Model`: `MindMap`, `Node`, `Connector`, `Group`, `FreeIcon` y `FreeImage`, `MapMetadata`, `NodeSize`, `LinkRef`, `IconRef`, `ImageRef` y `NodeRemoval`.
+  - `Styles`: `StyleLibrary` (con la biblioteca predeterminada), `NodeType`, `ConnectorType`, `GroupType`, `GeneralSettings`, `ColorRgba` y `ShapeRef`.
+- Reglas de negocio con pruebas: mapa nuevo con un único nodo central, nodo central que no se puede borrar, borrado en cascada (descendientes, conectores y grupos vacíos) y cambio de padre sin ciclos.
+- Consultas: hijos, descendientes, ruta hasta el nodo central, profundidad, `IsDescendantOf` y `CanReparent`.
+- Se ha eliminado la clase marcador `CoreAssembly`. Core genera documentación XML y la exige en toda su API pública.
+
+### Decisiones tomadas
+| Decisión | Motivo |
+|---|---|
+| Las modificaciones del modelo son `internal` | El compilador impide modificar el modelo sin comandos (CLAUDE.md, §3). |
+| Conector jerárquico como objeto, mantenido por `MindMap` | Guarda el estilo, la etiqueta y los puntos de control del enlace padre-hijo. |
+| Claves de texto para tipos visuales, formas e iconos | Son legibles en el archivo y permiten bibliotecas independientes. |
+
+| Versión menor (0.1.0) al cerrar la fase | El modelo de dominio es una funcionalidad completa y probada, aunque todavía no se ve en la interfaz. |
+
+### Verificación
+- `dotnet build` sin avisos y `dotnet test` con 74 pruebas correctas.
+- No hay nada que verificar a mano en la aplicación: la interfaz todavía no usa el modelo.
+
+### Pendiente (pasa a la fase 3)
+- Comandos de dominio y pila de deshacer y rehacer.
+- Vía pública para reconstruir un mapa desde Persistence.
+
 ## Próximas fases (orientativo)
-- Modelo de dominio en Core: mapa, nodo, relación, estilo, y comandos con la pila de deshacer y rehacer.
+- Fase 3: comandos de dominio (crear, borrar, mover, cambiar de padre, editar texto y estilo, compuesto) y pila de deshacer y rehacer.
 - Formato de archivo propio en Persistence.
 - Lienzo de edición en App.
 - Algoritmos de disposición en Layout.
