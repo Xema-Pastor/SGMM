@@ -27,4 +27,4 @@ SGMM usa el mínimo posible de dependencias externas. Solo se admiten licencias 
   | Microsoft.ApplicationInsights | MIT |
   | Microsoft.Bcl.AsyncInterfaces, Microsoft.Win32.Registry, System.Security.AccessControl | MIT |
 
-- **Telemetría:** Microsoft Testing Platform envía telemetría de uso anónima a Microsoft (de ahí Microsoft.ApplicationInsights). Para desactivarla, defina la variable de entorno `TESTINGPLATFORM_TELEMETRY_OPTOUT=1`. En la CI ya está desactivada.
+- **Telemetría:** Microsoft Testing Platform envía telemetría de uso anónima a Microsoft (de ahí Microsoft.ApplicationInsights). Para desactivarla, defina la variable de entorno `TESTINGPLATFORM_TELEMETRY_OPTOUT=1`.
