@@ -59,7 +59,7 @@ Para que GitHub sea solo un almacén pasivo (configuración aplicada el 2026-12-
 
 ### Limitaciones de la cuenta personal gratuita
 
-- **Rulesets:** GitHub no aplica las reglas en repositorios privados de cuentas gratuitas. Si al guardar la regla aparece un aviso de que no se aplicará hasta pasar a GitHub Pro, la regla queda guardada pero no protege. La protección efectiva es entonces la regla de [CLAUDE.md](../CLAUDE.md) de no usar nunca `--force`, y la copia local sigue siendo la referencia.
+- **Rulesets:** en este repositorio, la regla `proteger-main` se aplica. Comprobado el 2026-12-22: en *Settings → Rules → Rulesets* no aparece ningún aviso de que no se aplique. Si en el futuro apareciera ese aviso (por ejemplo, por un cambio en los planes de GitHub), la protección quedaría solo en la regla de [CLAUDE.md](../CLAUDE.md) de no usar nunca `--force`.
 - **Secret scanning / Push protection:** en repositorios privados es de pago (sección *Settings → Advanced Security*, antes *Code security*). No está activado. Para compensarlo, no se guardan credenciales en el repositorio, y `.gitignore` ya excluye los ficheros locales de configuración.
 
 ## 5. Volver a crear el repositorio (si hiciera falta)
