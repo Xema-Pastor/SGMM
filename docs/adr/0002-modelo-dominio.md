@@ -1,17 +1,37 @@
 # ADR 0002: Modelo de dominio
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada (revisada)
 - **Fecha:** 2026-12-22
-- **Decisores:** equipo de desarrollo de SGMM (TYPSA)
+- **Decisores:** responsable del proyecto y equipo de desarrollo de SGMM (TYPSA)
+
+## Historial
+
+| Fecha | Cambio |
+|---|---|
+| 2026-12-22 | Versión inicial, publicada en 0.1.0. |
+| 2026-12-22 | Revisión tras las decisiones del responsable del proyecto: aplicación sencilla. Se eliminan los elementos sueltos (iconos e imágenes en el lienzo), las imágenes en nodos, las bibliotecas de formas y la biblioteca de estilos compartida. Se añaden una paleta de estilos propia de cada mapa y los cambios locales de estilo en nodos y conectores. Los enlaces a un nodo borrado se borran. Los grupos solo contienen nodos. |
 
 ## Contexto
 
-SGMM necesita un modelo de dominio en `SGMM.Core` que represente un mapa mental: nodos en árbol con un nodo central, conectores, grupos, elementos sueltos en el lienzo y una biblioteca de estilos. El modelo debe:
+SGMM necesita un modelo de dominio en `SGMM.Core` que represente un mapa mental: nodos en árbol con un nodo central, conectores, grupos y los estilos con los que se dibujan. El modelo debe:
 
 1. No depender de WPF ni de ninguna otra capa (CLAUDE.md, §1).
 2. Cambiar solo mediante comandos que se pueden deshacer (CLAUDE.md, §3).
 3. Mantener sus reglas de negocio sin depender de quien lo use.
-4. Admitir en el futuro **nodos personalizados** (plantillas que generan una estructura de nodos) y **bibliotecas de formas** (diagrama de flujo, imagen y especializadas) sin rehacer lo existente.
+4. Ser **sencillo**: SGMM es una herramienta de mapas mentales, no de diagramas de flujo.
+
+## Decisiones de alcance
+
+Las tomó el responsable del proyecto:
+
+1. **Sin elementos sueltos.** No hay nodos flotantes ni iconos o imágenes sueltos en el lienzo. Todo lo que se ve es un nodo del árbol, un conector o un grupo.
+2. **Sin imágenes.** Un nodo puede llevar **un icono** que le da significado (prioridad, estado, aviso…), pero no imágenes.
+3. **Sin diagramas de flujo.** Los conectores solo unen nodos. Las formas de los nodos son una lista cerrada (`ShapeKind`: rectángulo, rectángulo redondeado, elipse o círculo, hexágono y ninguna). No hay bibliotecas de formas.
+4. **Estilos por mapa.** Cada mapa tiene su propia paleta de estilos y viaja con ella. No hay bibliotecas de estilos compartidas ni centralizadas.
+5. **Estilo de paleta más cambios locales.** Cada nodo usa un estilo de la paleta y puede sobrescribir localmente cualquiera de sus propiedades.
+6. **Las ramas tienen estilo propio.** El conector padre-hijo (rama) usa un estilo de conector de la paleta, independiente del estilo de los nodos que une, y también admite cambios locales.
+7. **Las plantillas pertenecen al mapa** (véase *Plantillas*).
+8. **Regla estricta:** el modelo solo se modifica desde Core.
 
 ## Decisión
 
@@ -20,64 +40,78 @@ SGMM necesita un modelo de dominio en `SGMM.Core` que represente un mapa mental:
 | Espacio de nombres | Contenido |
 |---|---|
 | `SGMM.Core.Geometry` | `Point2D`, `Size2D` y `Rect2D`. Son propios, para no depender de los tipos de WPF. |
-| `SGMM.Core.Model` | `MindMap`, `Node`, `Connector`, `Group`, `FreeElement` (`FreeIcon`, `FreeImage`), `MapMetadata` y los valores `NodeSize`, `LinkRef`, `IconRef`, `ImageRef` y `NodeRemoval`. |
-| `SGMM.Core.Styles` | `StyleLibrary`, `NodeType`, `ConnectorType`, `GroupType`, `GeneralSettings`, `ColorRgba`, `ShapeRef` y `BuiltInStyleIds`. |
+| `SGMM.Core.Model` | `MindMap`, `Node`, `Connector`, `Group`, `MapMetadata`, y los valores `NodeKind`, `NodeSize`, `LinkRef`, `IconRef`, `NodeRemoval` y `RemovedLink`. |
+| `SGMM.Core.Styles` | `StylePalette`, `NodeType` y `NodeStyleOverride`, `ConnectorType` y `ConnectorStyleOverride`, `GroupType`, `GeneralSettings`, `ShapeKind`, `ColorRgba` y `BuiltInStyleIds`. |
 
 ### `MindMap` es la raíz del agregado
 
 Toda la estructura se consulta y se modifica a través de `MindMap`, que mantiene estas invariantes:
 
-- Hay **un único nodo central** (`Root`), creado en `MindMap.Create`. Es el único nodo con `ParentId` nulo y **no se puede borrar** ni colgar de otro nodo.
-- Los nodos forman un **árbol**. `Reparent` rechaza el propio nodo y sus descendientes como nuevo padre, así que nunca se crean ciclos. `CanReparent` permite consultarlo antes, por ejemplo para pintar el arrastre.
-- El orden de los hijos es significativo, porque lo usará la disposición automática. `MindMap` guarda internamente la lista ordenada de hijos de cada nodo. `Node.ParentId` es la vista desde el hijo.
-- **Cada nodo que no es el central tiene exactamente un conector jerárquico** (`IsHierarchical = true`) desde su padre. Lo crea `AddChild` y lo actualiza `Reparent`. Existe como objeto para poder guardar el estilo, la etiqueta y los puntos de control del enlace padre-hijo.
-- Los conectores solo unen nodos que existen. Los **grupos nunca están vacíos**.
-- **Borrado en cascada:** `RemoveNode` borra el subárbol completo, todos los conectores que tocan cualquiera de esos nodos (jerárquicos y libres) y los grupos que se quedan sin miembros. Los grupos que conservan algún miembro solo pierden los borrados. Devuelve un `NodeRemoval` con todo lo que ha salido del mapa: el futuro comando de borrado lo usará para deshacer.
-- Los enlaces (`LinkRef`) de tipo `Node` son **referencias débiles**: si el nodo de destino se borra, el enlace queda roto (como un hipervínculo), no se borra.
+- **Un único nodo central** (`Root`), creado en `MindMap.Create`. Es el único nodo con `ParentId` nulo, **no se puede borrar** y no se puede colgar de otro nodo.
+- **Árbol sin ciclos.** `Reparent` rechaza como nuevo padre el propio nodo y sus descendientes. `CanReparent` permite consultarlo antes, por ejemplo para pintar el arrastre.
+- **Orden de los hijos.** Es significativo, porque lo usará la disposición automática. `MindMap` guarda internamente la lista ordenada de hijos de cada nodo. `Node.ParentId` es la vista desde el hijo.
+- **Una rama por nodo.** Cada nodo que no es el central tiene exactamente un conector jerárquico (`IsHierarchical = true`), que va de su padre a él. Lo crea `AddChild` y lo actualiza `Reparent`. Existe como objeto para guardar el estilo, los cambios locales, la etiqueta y los puntos de control de esa rama.
+- **Conectores y grupos solo de nodos.** Los conectores solo unen nodos que existen. Los grupos solo contienen nodos y **nunca están vacíos**.
+- **Enlaces a nodos siempre válidos.** Un `LinkRef` de clase `Node` siempre apunta a un nodo que existe. Al borrar un nodo, se borran los enlaces de otros nodos que apuntaban a él. Los enlaces externos (URL, archivo u otro mapa) no se comprueban.
+- **Estilos en la paleta.** Todo estilo al que se refiere un nodo, conector o grupo existe en la paleta del mapa. `AddChild`, `AddConnector` y `AddGroup` lo comprueban.
+
+**Borrado en cascada.** `RemoveNode` borra:
+
+- el subárbol completo;
+- todos los conectores que tocan cualquiera de esos nodos;
+- los enlaces de los nodos restantes que apuntaban a nodos borrados;
+- los grupos que se quedan sin miembros.
+
+Los grupos que conservan algún miembro solo pierden los borrados. Devuelve un `NodeRemoval` con todo lo que ha salido del mapa (incluida la posición de cada enlace borrado): el futuro comando de borrado lo usará para deshacer.
 
 ### Las modificaciones son `internal`
 
-Las consultas (`GetChildren`, `GetDescendants`, `GetPathToRoot`, `GetDepth`, `IsDescendantOf`, `CanReparent`…) son públicas. Las operaciones que modifican (`AddChild`, `AddConnector`, `AddGroup`, `AddFreeElement`, `RemoveNode`, `Reparent`) y los *setters* de las entidades son `internal`. Así, la regla 3 de CLAUDE.md la impone el compilador: la interfaz, Layout y Persistence **no pueden** modificar el modelo sin pasar por un comando de Core. Las pruebas acceden con `InternalsVisibleTo`.
+Las consultas (`GetChildren`, `GetDescendants`, `GetPathToRoot`, `GetDepth`, `IsDescendantOf`, `CanReparent`, `GetEffectiveStyle`…) son públicas. Las operaciones que modifican (`AddChild`, `AddConnector`, `AddGroup`, `AddLink`, `RemoveNode`, `Reparent` y las de `StylePalette`) y los *setters* de las entidades son `internal`. Así, la regla 3 de CLAUDE.md la impone el compilador: la interfaz, Layout y Persistence **no pueden** modificar el modelo sin pasar por un comando de Core. Las pruebas acceden con `InternalsVisibleTo`.
+
+### Estilos: paleta del mapa y cambios locales
+
+```
+StylePalette (una por mapa)               Elemento
+├─ NodeTypes       ◄── NodeTypeId ─────── Node      + StyleOverride (NodeStyleOverride?)
+├─ ConnectorTypes  ◄── ConnectorTypeId ── Connector + StyleOverride (ConnectorStyleOverride?)
+└─ GroupTypes      ◄── GroupTypeId ────── Group
+MindMap.Settings: GeneralSettings (fondo, cuadrícula y tema de menús)
+```
+
+- **La paleta es del mapa.** Un mapa nuevo recibe la paleta inicial, con los estilos de `BuiltInStyleIds`, que siempre existen. El usuario puede añadir estilos o modificarlos; cambiar un estilo afecta a todos los elementos que lo usan.
+- **Cambios locales.** Un `NodeStyleOverride` o `ConnectorStyleOverride` tiene todas sus propiedades opcionales: las que tienen valor sustituyen a las del estilo y las nulas se heredan. El estilo con el que se dibuja un elemento lo da `MindMap.GetEffectiveStyle(...)`, que combina el estilo de la paleta con los cambios locales.
+- **Ramas independientes de los nodos.** El estilo de una rama no depende del estilo de los nodos que une.
+- **Grupos sin cambios locales.** No los pidió el responsable del proyecto. Se pueden añadir igual que en nodos y conectores si hacen falta.
 
 ### Identificadores
 
-- Las entidades (mapa, nodo, conector, grupo y elemento libre) usan `Guid`.
-- Los tipos visuales, las bibliotecas, las formas y los iconos usan **claves de texto** (`"nodo.estandar"`, `ShapeRef("basicas", "elipse")`). Son legibles en el archivo, estables entre versiones y permiten que bibliotecas distintas convivan sin coordinar `Guid`.
+- Las entidades (mapa, nodo, conector y grupo) usan `Guid`.
+- Los estilos de la paleta y los iconos usan **claves de texto** (`"nodo.estandar"`, `"prioridad.alta"`). Son legibles en el archivo y estables entre versiones.
 
-### Estilos por referencia
+## Plantillas (no implementadas)
 
-Los nodos, conectores y grupos guardan solo el Id de su tipo (`NodeTypeId`…), y el mapa guarda el Id de su `StyleLibrary`. Cambiar un tipo cambia todos los elementos que lo usan, y varios mapas pueden compartir la biblioteca corporativa. `StyleLibrary.CreateDefault()` contiene todos los tipos de `BuiltInStyleIds`, que son los que asigna el modelo por defecto. Por ahora los tipos son solo datos (`record` inmutables).
+- Una plantilla es **datos**: un subárbol de prototipos (texto, clase, estilo, cambios locales, tamaño, icono y posiciones relativas) con un Id y un nombre. No es un tipo especial de nodo.
+- **Pertenece a un mapa y viaja con él.** Persistence decidirá si se guarda dentro del archivo del mapa o en un archivo que lo acompaña. Es un detalle interno que el usuario no ve. No se prevé compartir ni centralizar plantillas.
+- Como la plantilla y el mapa comparten la paleta, los estilos que usa la plantilla siempre existen.
+- **Usar una plantilla** crea nodos normales con un comando compuesto (un único paso de deshacer) que llama a `AddChild` por cada prototipo. El resultado es un subárbol corriente: se edita, se mueve y se borra con las reglas de siempre. Los nodos creados no quedan vinculados a la plantilla.
 
-## Puntos de extensión (no implementados)
+## Pendiente
 
-### Bibliotecas de formas
-
-- **`ShapeRef(LibraryId, ShapeId)`** es la forma de cualquier `NodeType` o `GroupType`. Hoy solo existe la biblioteca integrada `"basicas"` (rectángulo, rectángulo redondeado, elipse, cápsula y ninguna). Una biblioteca de diagrama de flujo aportará, por ejemplo, `ShapeRef("flujo", "decision")`, sin cambiar el modelo.
-- Se definirá una abstracción `ShapeLibrary` (Id, nombre y formas con su geometría normalizada en coordenadas 0..1, sus puntos de anclaje para conectores y el área de texto) en Core. La App la traducirá a `Geometry` de WPF. Las bibliotecas de imagen describirán una forma como una referencia a un recurso gráfico en lugar de una geometría.
-- Una forma suelta en el lienzo, que no pertenece al árbol, será un nuevo derivado de **`FreeElement`** (`FreeShape`). `FreeElement` es abstracta y solo Core puede derivar de ella (constructor `private protected`), así que la lista de derivados está controlada y Persistence podrá serializarla con un discriminador de tipo.
-- Si un diagrama necesita nodos con forma que sí participen en el árbol (con conector jerárquico), se añadirá un valor a **`NodeKind`**. Por eso los valores del enum tienen número explícito y los lectores de archivos deberán tolerar valores desconocidos.
-
-### Nodos personalizados (plantillas)
-
-- Una plantilla (`NodeTemplate`) será **datos**: un subárbol de prototipos (texto, clase, tipo visual, tamaño, iconos, enlaces y posiciones relativas) con un Id y una versión. No será un tipo especial de nodo.
-- **Instanciar una plantilla** creará nodos normales con un comando compuesto (un único paso de deshacer) que llamará a `AddChild` para cada prototipo. El resultado es un subárbol corriente: se puede editar, mover y borrar con las reglas de siempre, y `RemoveNode` lo borra entero en cascada.
-- Si hace falta saber de qué plantilla procede un subárbol (para actualizarlo o para mostrar un distintivo), se añadirá a `Node` una propiedad opcional `TemplateOrigin(TemplateId, Version, InstanceId)`. Es aditiva y compatible con los archivos existentes.
-- Las plantillas vivirán en bibliotecas con la misma filosofía que `StyleLibrary`: referencia por Id y claves de texto.
-
-### Otros
-
+- Comandos de dominio y pila de deshacer y rehacer (fase 3).
+- Borrar estilos de la paleta: se hará como comando, que deberá impedir borrar un estilo de `BuiltInStyleIds` o uno en uso (o reasignar sus elementos).
+- Vía pública para que Persistence reconstruya un mapa leído de archivo validando las invariantes (por ejemplo, `MindMap.Restore(...)`), sin exponer los *setters*.
 - `Node.Notes` existe pero no se usa todavía.
-- Cuando se implemente Persistence, hará falta una vía pública para reconstruir un mapa leído de un archivo, validando las invariantes (por ejemplo, una fábrica `MindMap.Restore(...)` o un constructor de mapas en Core). No se expondrán los *setters*.
 
 ## Alternativas consideradas
 
-- **Solo `ParentId`, sin conectores jerárquicos como objetos:** es más simple, pero no hay dónde guardar el estilo, la etiqueta ni los puntos de control de cada enlace padre-hijo. Se descarta.
-- **Entidades con *setters* públicos:** es más cómodo, pero permite saltarse la pila de deshacer desde la interfaz. Se descarta en favor de modificaciones `internal`.
-- **Identificadores fuertemente tipados (`NodeId`, `GroupId`…):** evitan mezclar Ids, pero añaden mucho código repetitivo. Se pospone. Se puede introducir más adelante sin cambiar el formato de archivo.
-- **Estilos copiados en cada nodo:** son independientes, pero cambiar un estilo obliga a recorrer todo el mapa y no se puede compartir una biblioteca corporativa. Se descarta.
+- **Solo `ParentId`, sin ramas como objetos:** es más simple, pero no hay dónde guardar el estilo, los cambios locales, la etiqueta ni los puntos de control de cada rama. Se descarta, porque el responsable quiere ramas con estilo propio.
+- **Biblioteca de estilos compartida entre mapas:** permite un estilo corporativo común, pero hace que un mapa dependa de algo externo para verse bien. Se descarta por decisión del responsable: cada mapa lleva su paleta.
+- **Estilos copiados por completo en cada nodo:** sin paleta, cambiar el aspecto de todos los nodos de un tipo obliga a tocarlos uno a uno. Se descarta en favor de paleta más cambios locales.
+- **Enlaces a nodos que quedan rotos:** se conservan para avisar al usuario, pero dejan referencias inválidas en el modelo. Se descarta: se borran, y deshacer el borrado los recupera.
+- **Entidades con *setters* públicos:** es más cómodo, pero permite saltarse la pila de deshacer desde la interfaz. Se descarta.
+- **Identificadores fuertemente tipados (`NodeId`, `GroupId`…):** se pospone. Se pueden introducir sin cambiar el formato de archivo.
 
 ## Consecuencias
 
-- **Positivas:** las reglas de negocio están en un solo sitio y probadas. Es imposible modificar el modelo desde fuera de Core sin comandos. Se pueden añadir formas y plantillas sin cambios incompatibles.
-- **Negativas:** hasta que existan los comandos, la App no puede modificar el mapa. `Nodes` no garantiza ningún orden: el orden significativo es el de `GetChildren`.
-- **Siguiente paso:** comandos de dominio (`AddChildCommand`, `RemoveNodeCommand`, `ReparentCommand`, `CompositeCommand`…) y la pila de deshacer y rehacer, usando estas operaciones internas.
+- **Positivas:** el modelo es pequeño y está cerrado a lo que necesita un mapa mental. Las reglas de negocio están en un solo sitio y probadas. Cada mapa es autocontenido, con sus estilos y en el futuro sus plantillas. Es imposible modificar el modelo desde fuera de Core sin comandos.
+- **Negativas:** hasta que existan los comandos, la App no puede modificar el mapa. No hay estilo corporativo compartido: si se quiere uno, habrá que partir de un mapa o de una paleta inicial común. `Nodes` no garantiza ningún orden: el orden significativo es el de `GetChildren`.

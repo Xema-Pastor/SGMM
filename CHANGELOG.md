@@ -19,6 +19,7 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Al borrar un nodo también se borran los enlaces de otros nodos que apuntaban a él.
 - Los grupos solo pueden contener nodos.
 - Los enlaces se crean con `LinkRef.ToNode` o `LinkRef.ToExternal`.
+- ADR 0002 revisado con las decisiones de alcance del responsable del proyecto.
 
 ### Eliminado
 
