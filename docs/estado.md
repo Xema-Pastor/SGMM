@@ -14,6 +14,11 @@
 - Repositorio git en `main` con la etiqueta `v0.0.1`.
 - Repositorio remoto privado como copia de seguridad: https://github.com/Xema-Pastor/SGMM (`origin`, cuenta personal), con `main` y `v0.0.1` subidos. GitHub configurado como almacén pasivo: Actions desactivado, Issues, Wiki, Projects y Discussions desactivados, y la regla `proteger-main` contra *force push* y borrado, activa y aplicada. *Secret scanning* no está disponible en el plan gratuito.
 
+### Verificado a mano (2026-12-22)
+- La aplicación arranca y muestra la ventana principal.
+- Las tareas de VS Code compilan y lanzan las 6 pruebas, que pasan.
+- `interaccion_con_claude.md` se ve correctamente en GitHub (codificación UTF-8).
+
 ### Decisiones tomadas
 | Decisión | Motivo |
 |---|---|
