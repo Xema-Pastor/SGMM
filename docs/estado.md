@@ -22,10 +22,11 @@
 | Gestión central de paquetes (`Directory.Packages.props`) | Versiones en un único sitio, fáciles de auditar junto a THIRD-PARTY-NOTICES. |
 | Formato `.sln` clásico (no `.slnx`) | Lo pidió el responsable del proyecto. Es compatible con todas las herramientas. |
 | GitHub solo como copia de seguridad, sin GitHub Actions | Lo decidió el responsable del proyecto. La verificación (`dotnet build` + `dotnet test`) se hace en local antes de cada push. Véase [docs/github.md](github.md). |
+| `interaccion_con_claude.md` versionado; `.claude/` ignorado | El registro de instrucciones forma parte de la historia del proyecto. La configuración de Claude Code depende de cada equipo. |
 | Clases marcador provisionales en Core, Layout y Persistence | Solo para que los proyectos compilen. Se sustituirán por el modelo real. |
 
 ### Pendiente
-- Decidir qué hacer con los ficheros locales `interaccion_con_claude.md` y `.claude/settings.json`: ignorarlos o versionarlos.
+- Ninguno en esta fase.
 
 ## Próximas fases (orientativo)
 - Modelo de dominio en Core: mapa, nodo, relación, estilo, y comandos con la pila de deshacer y rehacer.
