@@ -1,0 +1,70 @@
+using System.Collections.ObjectModel;
+using SGMM.Core.Geometry;
+
+namespace SGMM.Core.Model;
+
+/// <summary>
+/// Nodo de un mapa mental.
+/// </summary>
+/// <remarks>
+/// Las propiedades son de solo lectura desde fuera de Core: el estado solo cambia mediante
+/// comandos de dominio, para que todo cambio se pueda deshacer. La estructura (padre e hijos)
+/// la mantiene <see cref="MindMap"/>.
+/// </remarks>
+public sealed class Node
+{
+    private readonly List<LinkRef> _links = [];
+
+    internal Node(Guid id, NodeKind kind, string text, string nodeTypeId)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentException.ThrowIfNullOrWhiteSpace(nodeTypeId);
+        Id = id;
+        Kind = kind;
+        Text = text;
+        NodeTypeId = nodeTypeId;
+        Links = new ReadOnlyCollection<LinkRef>(_links);
+    }
+
+    /// <summary>Identificador único.</summary>
+    public Guid Id { get; }
+
+    /// <summary>Id del nodo padre; <see langword="null"/> solo en el nodo central.</summary>
+    public Guid? ParentId { get; internal set; }
+
+    /// <summary>Indica si es el nodo central del mapa.</summary>
+    public bool IsRoot => ParentId is null;
+
+    /// <summary>Clase de nodo.</summary>
+    public NodeKind Kind { get; internal set; }
+
+    /// <summary>Texto del nodo.</summary>
+    public string Text { get; internal set; }
+
+    /// <summary>Posición de la esquina superior izquierda en el lienzo.</summary>
+    public Point2D Position { get; internal set; }
+
+    /// <summary>Tamaño: automático o fijo.</summary>
+    public NodeSize Size { get; internal set; } = NodeSize.Auto;
+
+    /// <summary>Id del tipo visual (<see cref="Styles.NodeType"/>) en la biblioteca de estilos del mapa.</summary>
+    public string NodeTypeId { get; internal set; }
+
+    /// <summary>Enlaces asociados.</summary>
+    public IReadOnlyList<LinkRef> Links { get; }
+
+    /// <summary>Icono asociado opcional.</summary>
+    public IconRef? Icon { get; internal set; }
+
+    /// <summary>Imagen opcional.</summary>
+    public ImageRef? Image { get; internal set; }
+
+    /// <summary>Si los descendientes están ocultos.</summary>
+    public bool IsCollapsed { get; internal set; }
+
+    /// <summary>Notas del nodo. Reservado para una versión futura.</summary>
+    public string? Notes { get; internal set; }
+
+    /// <summary>Lista modificable de enlaces, solo para comandos de Core.</summary>
+    internal List<LinkRef> LinkList => _links;
+}

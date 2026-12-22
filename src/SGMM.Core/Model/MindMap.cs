@@ -1,0 +1,414 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
+using SGMM.Core.Styles;
+
+namespace SGMM.Core.Model;
+
+/// <summary>
+/// Mapa mental: raíz del agregado del modelo de dominio.
+/// </summary>
+/// <remarks>
+/// <para>Invariantes que mantiene esta clase:</para>
+/// <list type="bullet">
+///   <item>Hay exactamente un nodo central (<see cref="Root"/>); es el único sin padre y no se puede borrar.</item>
+///   <item>Los nodos forman un árbol: no hay ciclos y todo nodo llega al central.</item>
+///   <item>Cada nodo que no es el central tiene exactamente un conector jerárquico, desde su padre.</item>
+///   <item>Los conectores solo unen nodos que existen; los grupos nunca están vacíos.</item>
+/// </list>
+/// <para>
+/// Las consultas son públicas. Las operaciones que modifican el mapa son internas: desde fuera
+/// de Core solo se podrá modificar mediante comandos que se pueden deshacer.
+/// </para>
+/// </remarks>
+public sealed class MindMap
+{
+    private readonly Dictionary<Guid, Node> _nodes = [];
+    private readonly Dictionary<Guid, List<Guid>> _childIds = [];
+    private readonly List<Connector> _connectors = [];
+    private readonly List<Group> _groups = [];
+    private readonly List<FreeElement> _freeElements = [];
+
+    private MindMap(Guid id, string title, MapMetadata metadata, Node root, string styleLibraryId)
+    {
+        Id = id;
+        Title = title;
+        Metadata = metadata;
+        Root = root;
+        StyleLibraryId = styleLibraryId;
+        _nodes.Add(root.Id, root);
+        _childIds.Add(root.Id, []);
+        Connectors = new ReadOnlyCollection<Connector>(_connectors);
+        Groups = new ReadOnlyCollection<Group>(_groups);
+        FreeElements = new ReadOnlyCollection<FreeElement>(_freeElements);
+    }
+
+    /// <summary>Identificador único del mapa.</summary>
+    public Guid Id { get; }
+
+    /// <summary>Título del mapa.</summary>
+    public string Title { get; internal set; }
+
+    /// <summary>Autor y fechas.</summary>
+    public MapMetadata Metadata { get; internal set; }
+
+    /// <summary>Id de la <see cref="StyleLibrary"/> que define los tipos visuales del mapa.</summary>
+    public string StyleLibraryId { get; internal set; }
+
+    /// <summary>Nodo central, único y obligatorio.</summary>
+    public Node Root { get; }
+
+    /// <summary>Todos los nodos del mapa, incluido el central.</summary>
+    public IReadOnlyCollection<Node> Nodes => _nodes.Values;
+
+    /// <summary>Conectores jerárquicos y libres.</summary>
+    public IReadOnlyList<Connector> Connectors { get; }
+
+    /// <summary>Grupos.</summary>
+    public IReadOnlyList<Group> Groups { get; }
+
+    /// <summary>Iconos e imágenes que no pertenecen a ningún nodo.</summary>
+    public IReadOnlyList<FreeElement> FreeElements { get; }
+
+    /// <summary>
+    /// Crea un mapa nuevo con un único nodo central, cuyo texto es el título.
+    /// </summary>
+    /// <param name="title">Título del mapa.</param>
+    /// <param name="author">Autor.</param>
+    /// <param name="timeProvider">Reloj para las fechas; por defecto, el del sistema.</param>
+    public static MindMap Create(string title, string author, TimeProvider? timeProvider = null)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        ArgumentNullException.ThrowIfNull(author);
+
+        var now = (timeProvider ?? TimeProvider.System).GetUtcNow();
+        var root = new Node(Guid.NewGuid(), NodeKind.Standard, title, BuiltInStyleIds.CentralNode);
+        return new MindMap(Guid.NewGuid(), title, new MapMetadata(author, now, now), root, StyleLibrary.DefaultId);
+    }
+
+    // ───────────────────────────── Consultas ─────────────────────────────
+
+    /// <summary>Indica si el mapa contiene el nodo.</summary>
+    /// <param name="nodeId">Id del nodo.</param>
+    public bool ContainsNode(Guid nodeId) => _nodes.ContainsKey(nodeId);
+
+    /// <summary>Devuelve un nodo por su Id.</summary>
+    /// <param name="nodeId">Id del nodo.</param>
+    /// <exception cref="KeyNotFoundException">Si el nodo no existe.</exception>
+    public Node GetNode(Guid nodeId) =>
+        _nodes.TryGetValue(nodeId, out var node) ? node : throw NodeNotFound(nodeId);
+
+    /// <summary>Busca un nodo por su Id.</summary>
+    /// <param name="nodeId">Id del nodo.</param>
+    /// <param name="node">El nodo, si existe.</param>
+    public bool TryGetNode(Guid nodeId, [NotNullWhen(true)] out Node? node) => _nodes.TryGetValue(nodeId, out node);
+
+    /// <summary>Hijos directos de un nodo, en orden.</summary>
+    /// <param name="nodeId">Id del nodo.</param>
+    /// <exception cref="KeyNotFoundException">Si el nodo no existe.</exception>
+    public IReadOnlyList<Node> GetChildren(Guid nodeId) => [.. ChildIdsOf(nodeId).Select(id => _nodes[id])];
+
+    /// <summary>Todos los descendientes de un nodo en preorden, sin incluir el propio nodo.</summary>
+    /// <param name="nodeId">Id del nodo.</param>
+    /// <exception cref="KeyNotFoundException">Si el nodo no existe.</exception>
+    public IReadOnlyList<Node> GetDescendants(Guid nodeId)
+    {
+        var result = new List<Node>();
+        CollectDescendants(nodeId, result);
+        return result;
+    }
+
+    /// <summary>
+    /// Ruta desde el nodo hasta el central: el primer elemento es el propio nodo y el último, el central.
+    /// </summary>
+    /// <param name="nodeId">Id del nodo.</param>
+    /// <exception cref="KeyNotFoundException">Si el nodo no existe.</exception>
+    public IReadOnlyList<Node> GetPathToRoot(Guid nodeId)
+    {
+        var path = new List<Node>();
+        var current = GetNode(nodeId);
+        path.Add(current);
+        while (current.ParentId is Guid parentId)
+        {
+            current = _nodes[parentId];
+            path.Add(current);
+        }
+
+        return path;
+    }
+
+    /// <summary>Profundidad del nodo: 0 para el central, 1 para sus hijos, etc.</summary>
+    /// <param name="nodeId">Id del nodo.</param>
+    /// <exception cref="KeyNotFoundException">Si el nodo no existe.</exception>
+    public int GetDepth(Guid nodeId) => GetPathToRoot(nodeId).Count - 1;
+
+    /// <summary>Indica si <paramref name="nodeId"/> es descendiente (a cualquier nivel) de <paramref name="ancestorId"/>.</summary>
+    /// <param name="nodeId">Posible descendiente.</param>
+    /// <param name="ancestorId">Posible antepasado.</param>
+    /// <exception cref="KeyNotFoundException">Si <paramref name="nodeId"/> no existe.</exception>
+    public bool IsDescendantOf(Guid nodeId, Guid ancestorId)
+    {
+        var current = GetNode(nodeId);
+        while (current.ParentId is Guid parentId)
+        {
+            if (parentId == ancestorId)
+            {
+                return true;
+            }
+
+            current = _nodes[parentId];
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Indica si el nodo se puede colgar de <paramref name="newParentId"/>: ambos existen,
+    /// el nodo no es el central y el nuevo padre no es el propio nodo ni uno de sus descendientes.
+    /// </summary>
+    /// <param name="nodeId">Nodo que se mueve.</param>
+    /// <param name="newParentId">Nuevo padre.</param>
+    public bool CanReparent(Guid nodeId, Guid newParentId) =>
+        TryGetNode(nodeId, out var node)
+        && !node.IsRoot
+        && ContainsNode(newParentId)
+        && newParentId != nodeId
+        && !IsDescendantOf(newParentId, nodeId);
+
+    /// <summary>Conector jerárquico que une el nodo con su padre; <see langword="null"/> para el central.</summary>
+    /// <param name="nodeId">Id del nodo hijo.</param>
+    public Connector? FindHierarchicalConnector(Guid nodeId) =>
+        _connectors.FirstOrDefault(c => c.IsHierarchical && c.TargetId == nodeId);
+
+    /// <summary>Conectores (jerárquicos y libres) que tocan el nodo.</summary>
+    /// <param name="nodeId">Id del nodo.</param>
+    public IReadOnlyList<Connector> GetConnectorsOf(Guid nodeId) => [.. _connectors.Where(c => c.Touches(nodeId))];
+
+    /// <summary>Grupos de los que forma parte el elemento.</summary>
+    /// <param name="memberId">Id del nodo o del elemento libre.</param>
+    public IReadOnlyList<Group> GetGroupsOf(Guid memberId) => [.. _groups.Where(g => g.MemberIds.Contains(memberId))];
+
+    // ─────────────── Modificaciones (solo para comandos de Core) ───────────────
+
+    /// <summary>Crea un hijo de <paramref name="parentId"/> y su conector jerárquico.</summary>
+    /// <param name="parentId">Padre.</param>
+    /// <param name="text">Texto del nuevo nodo.</param>
+    /// <param name="kind">Clase de nodo.</param>
+    /// <param name="index">Posición entre los hermanos; <see langword="null"/> para añadirlo al final.</param>
+    internal Node AddChild(Guid parentId, string text, NodeKind kind = NodeKind.Standard, int? index = null)
+    {
+        var siblings = ChildIdsOf(parentId);
+        var insertAt = ResolveInsertIndex(index, siblings.Count);
+        var typeId = kind == NodeKind.PlainText ? BuiltInStyleIds.PlainTextNode : BuiltInStyleIds.StandardNode;
+        var node = new Node(Guid.NewGuid(), kind, text, typeId) { ParentId = parentId };
+        var connector = new Connector(Guid.NewGuid(), parentId, node.Id, BuiltInStyleIds.HierarchicalConnector, isHierarchical: true);
+
+        _nodes.Add(node.Id, node);
+        _childIds.Add(node.Id, []);
+        siblings.Insert(insertAt, node.Id);
+        _connectors.Add(connector);
+        return node;
+    }
+
+    /// <summary>Crea una conexión libre entre dos nodos distintos.</summary>
+    /// <param name="sourceId">Nodo de origen.</param>
+    /// <param name="targetId">Nodo de destino.</param>
+    /// <param name="connectorTypeId">Tipo visual; por defecto, el conector libre.</param>
+    /// <param name="label">Etiqueta opcional.</param>
+    internal Connector AddConnector(Guid sourceId, Guid targetId, string? connectorTypeId = null, string? label = null)
+    {
+        EnsureNodeExists(sourceId);
+        EnsureNodeExists(targetId);
+        if (sourceId == targetId)
+        {
+            throw new InvalidOperationException("Un conector no puede unir un nodo consigo mismo.");
+        }
+
+        var connector = new Connector(Guid.NewGuid(), sourceId, targetId, connectorTypeId ?? BuiltInStyleIds.FreeConnector, isHierarchical: false)
+        {
+            Label = label,
+        };
+        _connectors.Add(connector);
+        return connector;
+    }
+
+    /// <summary>Añade un elemento libre (icono o imagen) al lienzo.</summary>
+    /// <param name="element">Elemento que se añade.</param>
+    internal void AddFreeElement(FreeElement element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        if (ContainsElement(element.Id))
+        {
+            throw new InvalidOperationException($"Ya existe un elemento con el Id {element.Id}.");
+        }
+
+        _freeElements.Add(element);
+    }
+
+    /// <summary>Crea un grupo con los miembros indicados (nodos o elementos libres).</summary>
+    /// <param name="memberIds">Miembros; al menos uno y sin repetir.</param>
+    /// <param name="groupTypeId">Tipo visual; por defecto, el grupo predeterminado.</param>
+    internal Group AddGroup(IEnumerable<Guid> memberIds, string? groupTypeId = null)
+    {
+        ArgumentNullException.ThrowIfNull(memberIds);
+        var members = memberIds.ToList();
+        if (members.Count == 0)
+        {
+            throw new InvalidOperationException("Un grupo debe tener al menos un miembro.");
+        }
+
+        if (members.Distinct().Count() != members.Count)
+        {
+            throw new ArgumentException("Un grupo no puede repetir miembros.", nameof(memberIds));
+        }
+
+        foreach (var memberId in members)
+        {
+            if (!ContainsElement(memberId))
+            {
+                throw new KeyNotFoundException($"El mapa no contiene el elemento {memberId}.");
+            }
+        }
+
+        var group = new Group(Guid.NewGuid(), members, groupTypeId ?? BuiltInStyleIds.DefaultGroup);
+        _groups.Add(group);
+        return group;
+    }
+
+    /// <summary>
+    /// Borra un nodo con todos sus descendientes, los conectores que los tocan y los grupos
+    /// que se quedan vacíos.
+    /// </summary>
+    /// <param name="nodeId">Nodo que se borra.</param>
+    /// <returns>Todo lo que ha salido del mapa.</returns>
+    /// <exception cref="InvalidOperationException">Si es el nodo central.</exception>
+    internal NodeRemoval RemoveNode(Guid nodeId)
+    {
+        var node = GetNode(nodeId);
+        if (node.ParentId is not Guid parentId)
+        {
+            throw new InvalidOperationException("El nodo central no se puede borrar.");
+        }
+
+        var removedNodes = new List<Node> { node };
+        CollectDescendants(nodeId, removedNodes);
+        var removedIds = removedNodes.Select(n => n.Id).ToHashSet();
+
+        var siblings = _childIds[parentId];
+        var indexInParent = siblings.IndexOf(nodeId);
+        siblings.RemoveAt(indexInParent);
+        foreach (var id in removedIds)
+        {
+            _nodes.Remove(id);
+            _childIds.Remove(id);
+        }
+
+        var removedConnectors = _connectors.Where(c => removedIds.Contains(c.SourceId) || removedIds.Contains(c.TargetId)).ToList();
+        _connectors.RemoveAll(c => removedIds.Contains(c.SourceId) || removedIds.Contains(c.TargetId));
+
+        var removedGroups = new List<Group>();
+        var shrunkGroupIds = new List<Guid>();
+        foreach (var group in _groups)
+        {
+            if (group.MemberList.RemoveAll(removedIds.Contains) == 0)
+            {
+                continue;
+            }
+
+            if (group.MemberList.Count == 0)
+            {
+                removedGroups.Add(group);
+            }
+            else
+            {
+                shrunkGroupIds.Add(group.Id);
+            }
+        }
+
+        _groups.RemoveAll(g => g.MemberList.Count == 0);
+
+        return new NodeRemoval(parentId, indexInParent, removedNodes, removedConnectors, removedGroups, shrunkGroupIds);
+    }
+
+    /// <summary>
+    /// Cuelga un nodo (con su subárbol) de otro padre, o lo cambia de posición entre sus hermanos.
+    /// Actualiza su conector jerárquico.
+    /// </summary>
+    /// <param name="nodeId">Nodo que se mueve.</param>
+    /// <param name="newParentId">Nuevo padre (puede ser el actual, para reordenar).</param>
+    /// <param name="index">Posición entre los nuevos hermanos, contada sin el propio nodo; <see langword="null"/> para el final.</param>
+    /// <exception cref="InvalidOperationException">Si es el nodo central o si se crearía un ciclo.</exception>
+    internal void Reparent(Guid nodeId, Guid newParentId, int? index = null)
+    {
+        var node = GetNode(nodeId);
+        if (node.ParentId is not Guid oldParentId)
+        {
+            throw new InvalidOperationException("El nodo central no se puede colgar de otro nodo.");
+        }
+
+        var newSiblings = ChildIdsOf(newParentId);
+        if (newParentId == nodeId || IsDescendantOf(newParentId, nodeId))
+        {
+            throw new InvalidOperationException("Un nodo no se puede colgar de sí mismo ni de uno de sus descendientes: se crearía un ciclo.");
+        }
+
+        var countWithoutNode = newSiblings.Count - (oldParentId == newParentId ? 1 : 0);
+        var insertAt = ResolveInsertIndex(index, countWithoutNode);
+
+        _childIds[oldParentId].Remove(nodeId);
+        newSiblings.Insert(insertAt, nodeId);
+        node.ParentId = newParentId;
+
+        var connector = FindHierarchicalConnector(nodeId)
+            ?? throw new InvalidOperationException($"Falta el conector jerárquico del nodo {nodeId}.");
+        connector.SourceId = newParentId;
+    }
+
+    // ───────────────────────────── Auxiliares ─────────────────────────────
+
+    private List<Guid> ChildIdsOf(Guid nodeId) =>
+        _childIds.TryGetValue(nodeId, out var ids) ? ids : throw NodeNotFound(nodeId);
+
+    private void CollectDescendants(Guid nodeId, List<Node> result)
+    {
+        // Recorrido iterativo en preorden, para no agotar la pila con árboles muy profundos.
+        var pending = new Stack<Guid>();
+        PushChildrenReversed(ChildIdsOf(nodeId), pending);
+        while (pending.TryPop(out var id))
+        {
+            result.Add(_nodes[id]);
+            PushChildrenReversed(_childIds[id], pending);
+        }
+    }
+
+    private static void PushChildrenReversed(List<Guid> children, Stack<Guid> stack)
+    {
+        for (var i = children.Count - 1; i >= 0; i--)
+        {
+            stack.Push(children[i]);
+        }
+    }
+
+    private bool ContainsElement(Guid id) => _nodes.ContainsKey(id) || _freeElements.Any(e => e.Id == id);
+
+    private void EnsureNodeExists(Guid nodeId)
+    {
+        if (!_nodes.ContainsKey(nodeId))
+        {
+            throw NodeNotFound(nodeId);
+        }
+    }
+
+    private static int ResolveInsertIndex(int? index, int count)
+    {
+        if (index is not int i)
+        {
+            return count;
+        }
+
+        return i < 0 || i > count
+            ? throw new ArgumentOutOfRangeException(nameof(index), i, $"La posición debe estar entre 0 y {count}.")
+            : i;
+    }
+
+    private static KeyNotFoundException NodeNotFound(Guid nodeId) => new($"El mapa no contiene el nodo {nodeId}.");
+}

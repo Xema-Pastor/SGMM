@@ -5,6 +5,14 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>SGMM.Core</RootNamespace>
+    <!-- Exige documentación XML en toda la API pública (CS1591 se trata como error). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Las operaciones que modifican el modelo son internas (solo las usan los comandos);
+         las pruebas necesitan acceder a ellas. -->
+    <InternalsVisibleTo Include="SGMM.Core.Tests" />
+  </ItemGroup>
 
 </Project>
