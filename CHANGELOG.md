@@ -7,6 +7,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.1.0] - 2026-12-22
+
 ### Añadido
 
 - Modelo de dominio en `SGMM.Core`: mapa (`MindMap`) con un nodo central único, nodos, conectores jerárquicos y libres, grupos, iconos e imágenes sueltos, y biblioteca de estilos (`StyleLibrary`) con tipos de nodo, conector y grupo y ajustes generales.
@@ -35,5 +37,6 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Integración continua en GitHub Actions (Windows).
 - Documentación: README, ADR 0001 de elección tecnológica, guía para GitHub y avisos de terceros.
 
-[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.0.1...HEAD
+[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/Xema-Pastor/SGMM/releases/tag/v0.0.1

@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-22 · Versión: **0.0.1**
+> Última actualización: 2026-12-22 · Versión: **0.1.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
