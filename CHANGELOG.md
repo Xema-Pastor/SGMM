@@ -7,6 +7,10 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Documento `docs/estado.md` con el estado del proyecto: qué está hecho, qué decisiones se han tomado y qué queda pendiente.
+
 ## [0.0.1] - 2026-12-22
 
 ### Añadido

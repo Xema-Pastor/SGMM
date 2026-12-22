@@ -53,6 +53,7 @@ SGMM.sln
 │   └── SGMM.Persistence.Tests/
 ├── docs/
 │   ├── adr/                 Registros de decisiones de arquitectura
+│   ├── estado.md            Estado del proyecto y tareas pendientes
 │   └── github.md            Cómo crear y conectar el repositorio remoto
 ├── Directory.Build.props    Configuración común y versión
 └── Directory.Packages.props Versiones centralizadas de paquetes NuGet
@@ -60,6 +61,7 @@ SGMM.sln
 
 ## Documentación
 
+- [docs/estado.md](docs/estado.md): estado actual, decisiones y tareas pendientes.
 - [CHANGELOG.md](CHANGELOG.md): historial de cambios.
 - [CLAUDE.md](CLAUDE.md): reglas permanentes del proyecto.
 - [docs/adr/](docs/adr/): decisiones de arquitectura.

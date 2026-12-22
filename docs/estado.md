@@ -1,0 +1,35 @@
+# Estado del proyecto
+
+> Última actualización: 2026-12-22 · Versión: **0.0.1**
+
+## Fase 1: base del proyecto, reglas y control de versiones ✅
+
+### Hecho
+- Solución `SGMM.sln` con cuatro capas: `SGMM.Core`, `SGMM.Layout` y `SGMM.Persistence` (`net10.0`) y `SGMM.App` (WPF, `net10.0-windows`).
+- Tres proyectos de pruebas con xUnit v3. Las pruebas de humo comprueban las dependencias entre capas (Core sin WPF; Layout y Persistence dependen solo de Core).
+- MVVM propio en `SGMM.App/Mvvm`: `ObservableObject`, `RelayCommand` y `RelayCommand<T>`. Ventana principal vacía enlazada a `MainViewModel`.
+- Configuración común: `Directory.Build.props` (Nullable, avisos como errores, versión única), `Directory.Packages.props`, `global.json`, `.editorconfig`, `.gitignore` y `.gitattributes`.
+- VS Code: tareas `build`, `build-release`, `run`, `test` y `clean`, y depuración con F5.
+- CI en GitHub Actions (`windows-latest`, en cada push y pull request).
+- Documentación: README, CHANGELOG, LICENSE, THIRD-PARTY-NOTICES, CLAUDE.md, [ADR 0001](adr/0001-eleccion-tecnologica.md) y [guía de GitHub](github.md).
+- Repositorio git en `main` con la etiqueta `v0.0.1`.
+
+### Decisiones tomadas
+| Decisión | Motivo |
+|---|---|
+| WPF sobre .NET 10 | Véase el [ADR 0001](adr/0001-eleccion-tecnologica.md). |
+| xUnit v3 sobre Microsoft Testing Platform | Un único paquete (`xunit.v3`, Apache 2.0) en lugar de tres. Las pruebas se lanzan con `dotnet test --solution SGMM.sln`. |
+| Gestión central de paquetes (`Directory.Packages.props`) | Versiones en un único sitio, fáciles de auditar junto a THIRD-PARTY-NOTICES. |
+| Formato `.sln` clásico (no `.slnx`) | Lo pidió el responsable del proyecto. Es compatible con todas las herramientas. |
+| Telemetría de MTP desactivada en la CI | `TESTINGPLATFORM_TELEMETRY_OPTOUT=1`. |
+| Clases marcador provisionales en Core, Layout y Persistence | Solo para que los proyectos compilen. Se sustituirán por el modelo real. |
+
+### Pendiente
+- Crear el repositorio privado en GitHub y conectarlo ([docs/github.md](github.md)), y después comprobar que la CI pasa en verde.
+- Decidir qué hacer con los ficheros locales `interaccion_con_claude.md` y `.claude/settings.json`: ignorarlos o versionarlos.
+
+## Próximas fases (orientativo)
+- Modelo de dominio en Core: mapa, nodo, relación, estilo, y comandos con la pila de deshacer y rehacer.
+- Formato de archivo propio en Persistence.
+- Lienzo de edición en App.
+- Algoritmos de disposición en Layout.
