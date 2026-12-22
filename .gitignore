@@ -64,6 +64,6 @@ $RECYCLE.BIN/
 .DS_Store
 
 # ---------------------------------------------------------------
-# Claude Code (configuración local)
+# Claude Code (configuración local: permisos y ajustes de cada equipo)
 # ---------------------------------------------------------------
-.claude/settings.local.json
+.claude/
