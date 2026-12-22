@@ -25,7 +25,7 @@
 | Clases marcador provisionales en Core, Layout y Persistence | Solo para que los proyectos compilen. Se sustituirán por el modelo real. |
 
 ### Pendiente
-- Configurar el repositorio en GitHub como almacén pasivo: desactivar Actions y bloquear el *force push* en `main` (apartado 4 de [docs/github.md](github.md)).
+- Terminar de configurar GitHub como almacén pasivo (apartado 4 de [docs/github.md](github.md)): bloquear el *force push* y el borrado de `main`, desactivar Issues, Wiki y Projects, y activar *Secret scanning*. Actions ya está desactivado.
 - Decidir qué hacer con los ficheros locales `interaccion_con_claude.md` y `.claude/settings.json`: ignorarlos o versionarlos.
 
 ## Próximas fases (orientativo)
