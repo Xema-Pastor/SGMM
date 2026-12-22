@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Modelo de dominio. Sin dependencias: prohibido referenciar WPF o cualquier otra capa. -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>SGMM.Core</RootNamespace>
+  </PropertyGroup>
+
+</Project>

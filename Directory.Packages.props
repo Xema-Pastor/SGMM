@@ -1,0 +1,13 @@
+<Project>
+
+  <!--
+    Gestión central de versiones de paquetes NuGet.
+    REGLA: no añadir ningún paquete sin aprobación previa y sin registrarlo
+    en THIRD-PARTY-NOTICES.md. Solo licencias MIT, Apache 2.0, BSD o ISC.
+  -->
+
+  <ItemGroup Label="Pruebas (no se distribuyen)">
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+</Project>

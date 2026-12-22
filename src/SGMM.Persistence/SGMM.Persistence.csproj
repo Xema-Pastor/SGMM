@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Lectura y escritura del formato propio de SGMM. Solo depende de SGMM.Core. -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>SGMM.Persistence</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SGMM.Core\SGMM.Core.csproj" />
+  </ItemGroup>
+
+</Project>

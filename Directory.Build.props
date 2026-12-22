@@ -1,0 +1,34 @@
+<Project>
+
+  <!--
+    Propiedades comunes a todos los proyectos de la solución SGMM.
+    La versión se mantiene aquí en un único lugar (versionado semántico).
+  -->
+
+  <PropertyGroup Label="Versión">
+    <Version>0.0.1</Version>
+    <AssemblyVersion>0.0.1.0</AssemblyVersion>
+    <FileVersion>0.0.1.0</FileVersion>
+    <InformationalVersion>$(Version)</InformationalVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Metadatos">
+    <Company>TYPSA</Company>
+    <Product>SGMM - Sistema de Gestión de Mapas Mentales</Product>
+    <Authors>TYPSA</Authors>
+    <Copyright>© TYPSA. Uso interno exclusivo.</Copyright>
+    <NeutralLanguage>es-ES</NeutralLanguage>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Compilación">
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <Deterministic>true</Deterministic>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+</Project>

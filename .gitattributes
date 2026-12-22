@@ -1,0 +1,15 @@
+# Normalización de finales de línea: LF en el repositorio, CRLF en las copias de trabajo de Windows.
+* text=auto
+
+*.cs      text diff=csharp
+*.xaml    text
+*.csproj  text
+*.props   text
+*.md      text
+*.json    text
+*.yml     text
+*.sln     text eol=crlf
+
+*.png     binary
+*.jpg     binary
+*.ico     binary

@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "SGMM (depurar)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/SGMM.App/bin/Debug/net10.0-windows/SGMM.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}/src/SGMM.App",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Adjuntar a proceso",
+      "type": "coreclr",
+      "request": "attach"
+    }
+  ]
+}

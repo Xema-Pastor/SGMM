@@ -1,0 +1,70 @@
+# SGMM: Sistema de Gestión de Mapas Mentales
+
+Aplicación de escritorio para crear, editar y organizar mapas mentales y diagramas, para uso interno de TYPSA. Está en la línea de herramientas como XMind, MindManager, Coggle o Visio. No se comercializa.
+
+> Estado: **0.0.1**, solo la estructura inicial. Todavía no tiene funcionalidad.
+
+## Requisitos
+
+| Requisito | Versión |
+|---|---|
+| Sistema operativo | Windows 10 (1809 o posterior) o Windows 11 |
+| SDK de .NET | 10.0 (fijado en [global.json](global.json)) |
+| Git | 2.40 o posterior |
+| Editor (opcional) | VS Code con la extensión **C# Dev Kit** |
+
+Compruebe que el SDK está instalado:
+
+```powershell
+dotnet --list-sdks
+```
+
+## Compilar, ejecutar y probar
+
+Desde la raíz del repositorio:
+
+```powershell
+dotnet build SGMM.sln                          # compilar (Debug)
+dotnet build SGMM.sln -c Release               # compilar (Release)
+dotnet run --project src/SGMM.App              # ejecutar la aplicación
+dotnet test --solution SGMM.sln                # lanzar todas las pruebas
+```
+
+En VS Code:
+
+- **Ctrl+Mayús+B**: compilar (tarea `build`).
+- **F5**: depurar la aplicación (configuración "SGMM (depurar)").
+- Paleta de comandos, *Tasks: Run Test Task*: lanzar las pruebas.
+
+Los avisos del compilador se tratan como errores, así que la compilación tiene que terminar con 0 avisos.
+
+## Estructura
+
+```
+SGMM.sln
+├── src/
+│   ├── SGMM.Core/           Modelo de dominio (sin dependencias, sin WPF)
+│   ├── SGMM.Layout/         Algoritmos de disposición automática (→ Core)
+│   ├── SGMM.Persistence/    Lectura y escritura del formato propio (→ Core)
+│   └── SGMM.App/            Aplicación WPF, patrón MVVM (→ Core, Layout, Persistence)
+├── tests/
+│   ├── SGMM.Core.Tests/
+│   ├── SGMM.Layout.Tests/
+│   └── SGMM.Persistence.Tests/
+├── docs/
+│   ├── adr/                 Registros de decisiones de arquitectura
+│   └── github.md            Cómo crear y conectar el repositorio remoto
+├── Directory.Build.props    Configuración común y versión
+└── Directory.Packages.props Versiones centralizadas de paquetes NuGet
+```
+
+## Documentación
+
+- [CHANGELOG.md](CHANGELOG.md): historial de cambios.
+- [CLAUDE.md](CLAUDE.md): reglas permanentes del proyecto.
+- [docs/adr/](docs/adr/): decisiones de arquitectura.
+- [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md): dependencias de terceros y sus licencias.
+
+## Licencia
+
+Software propietario de TYPSA, de uso interno exclusivo. Véase [LICENSE](LICENSE).

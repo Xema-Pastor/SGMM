@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Algoritmos de disposición automática. Solo depende de SGMM.Core. -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>SGMM.Layout</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SGMM.Core\SGMM.Core.csproj" />
+  </ItemGroup>
+
+</Project>
