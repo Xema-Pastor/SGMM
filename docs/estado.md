@@ -65,7 +65,7 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 
 ### Verificación
 - 0.1.0: `dotnet build` sin avisos y `dotnet test` con 74 pruebas correctas. Verificado a mano el 2026-12-22: la aplicación arranca y `src/SGMM.App/bin/Debug/net10.0-windows/SGMM.exe` tiene la versión 0.1.0.0.
-- 0.2.0: `dotnet build` sin avisos y `dotnet test` con 94 pruebas correctas. La interfaz todavía no usa el modelo; pendiente de verificar a mano que la aplicación arranca y que `SGMM.exe` tiene la versión 0.2.0.0.
+- 0.2.0: `dotnet build` sin avisos y `dotnet test` con 94 pruebas correctas. Verificado a mano el 2026-12-22: la aplicación arranca (ventana vacía, sin nodo central ni menús, como corresponde mientras la interfaz no usa el modelo) y `SGMM.exe` tiene la versión 0.2.0.0.
 
 ### Pendiente (pasa a la fase 3)
 - Comandos de dominio y pila de deshacer y rehacer.
