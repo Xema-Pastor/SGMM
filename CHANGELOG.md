@@ -22,3 +22,6 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Configuración común (`Directory.Build.props`), gestión central de paquetes, `.editorconfig` y `.gitignore`.
 - Integración continua en GitHub Actions (Windows).
 - Documentación: README, ADR 0001 de elección tecnológica, guía para GitHub y avisos de terceros.
+
+[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.0.1...HEAD
+[0.0.1]: https://github.com/Xema-Pastor/SGMM/releases/tag/v0.0.1

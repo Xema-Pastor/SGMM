@@ -1,6 +1,8 @@
 # Conectar el repositorio con GitHub
 
-El repositorio local ya existe (rama `main`, etiqueta `v0.0.1`). Esta guía explica cómo crear **más adelante** el repositorio remoto **privado** en GitHub y conectarlo. Todavía no se ha creado.
+> **Estado:** el repositorio privado ya está creado y conectado como `origin`: https://github.com/Xema-Pastor/SGMM. Los pasos 1 a 3 están hechos y quedan los pasos 4 y 5 (configuración y comprobación de la CI). La guía se conserva por si hay que repetir el proceso, por ejemplo al migrar a la organización de TYPSA.
+
+Esta guía explica cómo crear el repositorio remoto **privado** en GitHub y conectarlo con el repositorio local.
 
 ## 1. Requisitos previos
 

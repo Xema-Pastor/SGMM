@@ -13,6 +13,7 @@
 - CI en GitHub Actions (`windows-latest`, en cada push y pull request).
 - Documentación: README, CHANGELOG, LICENSE, THIRD-PARTY-NOTICES, CLAUDE.md, [ADR 0001](adr/0001-eleccion-tecnologica.md) y [guía de GitHub](github.md).
 - Repositorio git en `main` con la etiqueta `v0.0.1`.
+- Repositorio remoto privado: https://github.com/Xema-Pastor/SGMM (`origin`), con `main` y `v0.0.1` subidos.
 
 ### Decisiones tomadas
 | Decisión | Motivo |
@@ -25,7 +26,8 @@
 | Clases marcador provisionales en Core, Layout y Persistence | Solo para que los proyectos compilen. Se sustituirán por el modelo real. |
 
 ### Pendiente
-- Crear el repositorio privado en GitHub y conectarlo ([docs/github.md](github.md)), y después comprobar que la CI pasa en verde.
+- Comprobar en la pestaña *Actions* de GitHub que la CI pasa en verde.
+- Configurar en GitHub la protección de `main` y las opciones de seguridad (pasos 4 y 5 de [docs/github.md](github.md)).
 - Decidir qué hacer con los ficheros locales `interaccion_con_claude.md` y `.claude/settings.json`: ignorarlos o versionarlos.
 
 ## Próximas fases (orientativo)
