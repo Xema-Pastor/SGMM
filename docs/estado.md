@@ -10,10 +10,9 @@
 - MVVM propio en `SGMM.App/Mvvm`: `ObservableObject`, `RelayCommand` y `RelayCommand<T>`. Ventana principal vacía enlazada a `MainViewModel`.
 - Configuración común: `Directory.Build.props` (Nullable, avisos como errores, versión única), `Directory.Packages.props`, `global.json`, `.editorconfig`, `.gitignore` y `.gitattributes`.
 - VS Code: tareas `build`, `build-release`, `run`, `test` y `clean`, y depuración con F5.
-- CI en GitHub Actions (`windows-latest`, en cada push y pull request).
 - Documentación: README, CHANGELOG, LICENSE, THIRD-PARTY-NOTICES, CLAUDE.md, [ADR 0001](adr/0001-eleccion-tecnologica.md) y [guía de GitHub](github.md).
 - Repositorio git en `main` con la etiqueta `v0.0.1`.
-- Repositorio remoto privado: https://github.com/Xema-Pastor/SGMM (`origin`), con `main` y `v0.0.1` subidos.
+- Repositorio remoto privado como copia de seguridad: https://github.com/Xema-Pastor/SGMM (`origin`), con `main` y `v0.0.1` subidos.
 
 ### Decisiones tomadas
 | Decisión | Motivo |
@@ -22,12 +21,11 @@
 | xUnit v3 sobre Microsoft Testing Platform | Un único paquete (`xunit.v3`, Apache 2.0) en lugar de tres. Las pruebas se lanzan con `dotnet test --solution SGMM.sln`. |
 | Gestión central de paquetes (`Directory.Packages.props`) | Versiones en un único sitio, fáciles de auditar junto a THIRD-PARTY-NOTICES. |
 | Formato `.sln` clásico (no `.slnx`) | Lo pidió el responsable del proyecto. Es compatible con todas las herramientas. |
-| Telemetría de MTP desactivada en la CI | `TESTINGPLATFORM_TELEMETRY_OPTOUT=1`. |
+| GitHub solo como copia de seguridad, sin GitHub Actions | Lo decidió el responsable del proyecto. La verificación (`dotnet build` + `dotnet test`) se hace en local antes de cada push. Véase [docs/github.md](github.md). |
 | Clases marcador provisionales en Core, Layout y Persistence | Solo para que los proyectos compilen. Se sustituirán por el modelo real. |
 
 ### Pendiente
-- Comprobar en la pestaña *Actions* de GitHub que la CI pasa en verde.
-- Configurar en GitHub la protección de `main` y las opciones de seguridad (pasos 4 y 5 de [docs/github.md](github.md)).
+- Configurar el repositorio en GitHub como almacén pasivo: desactivar Actions y bloquear el *force push* en `main` (apartado 4 de [docs/github.md](github.md)).
 - Decidir qué hacer con los ficheros locales `interaccion_con_claude.md` y `.claude/settings.json`: ignorarlos o versionarlos.
 
 ## Próximas fases (orientativo)

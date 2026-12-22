@@ -74,6 +74,13 @@ Formato: `tipo(ámbito opcional): descripción en minúsculas y en imperativo`
 - Las versiones se fijan en `Directory.Packages.props` (gestión central). En los `.csproj` el `PackageReference` va sin versión.
 - Antes de añadir una dependencia, comprobar si lo resuelve la biblioteca base de .NET.
 
+## 9. GitHub solo como copia de seguridad
+
+- El remoto `origin` (https://github.com/Xema-Pastor/SGMM, privado) es **solo una copia de seguridad pasiva**.
+- **No** se crean GitHub Actions, workflows, pull requests, *issues* ni *releases*. No añadir la carpeta `.github/`.
+- Toda la verificación es local: `dotnet build` y `dotnet test` antes de cada push.
+- Subir con `git push origin main --follow-tags`. Nunca usar `--force`. Véase [docs/github.md](docs/github.md).
+
 ## Estilo de código
 
 - Lo definen `.editorconfig` y `Directory.Build.props` (Nullable activado y avisos tratados como errores). No desactivar avisos con `#pragma` ni `NoWarn` sin justificarlo en un comentario.
