@@ -35,36 +35,41 @@
 
 ## Fase 2: modelo de dominio ✅
 
-### Hecho
-- Modelo en `SGMM.Core` (véase el [ADR 0002](adr/0002-modelo-dominio.md)):
-  - `Geometry`: `Point2D`, `Size2D` y `Rect2D`.
-  - `Model`: `MindMap`, `Node`, `Connector`, `Group`, `FreeIcon` y `FreeImage`, `MapMetadata`, `NodeSize`, `LinkRef`, `IconRef`, `ImageRef` y `NodeRemoval`.
-  - `Styles`: `StyleLibrary` (con la biblioteca predeterminada), `NodeType`, `ConnectorType`, `GroupType`, `GeneralSettings`, `ColorRgba` y `ShapeRef`.
+### Hecho (0.1.0)
+- Modelo en `SGMM.Core` (véase el [ADR 0002](adr/0002-modelo-dominio.md)): mapa, nodos en árbol, conectores, grupos, estilos y tipos geométricos propios.
 - Reglas de negocio con pruebas: mapa nuevo con un único nodo central, nodo central que no se puede borrar, borrado en cascada (descendientes, conectores y grupos vacíos) y cambio de padre sin ciclos.
 - Consultas: hijos, descendientes, ruta hasta el nodo central, profundidad, `IsDescendantOf` y `CanReparent`.
 - Se ha eliminado la clase marcador `CoreAssembly`. Core genera documentación XML y la exige en toda su API pública.
 
+### Revisión del alcance (sin publicar)
+Tras revisar el ADR 0002, el responsable del proyecto decidió que la aplicación sea sencilla:
+- Se eliminan los iconos e imágenes sueltos, las imágenes en nodos, las bibliotecas de formas y la biblioteca de estilos compartida.
+- Cada mapa tiene su paleta de estilos (`MindMap.Palette`) y sus ajustes (`MindMap.Settings`).
+- Nodos y conectores (también las ramas) admiten cambios locales de estilo. `GetEffectiveStyle` da el estilo resultante.
+- Formas: rectángulo, rectángulo redondeado, elipse o círculo, hexágono y ninguna.
+- Al borrar un nodo se borran los enlaces que apuntaban a él. Los grupos solo contienen nodos.
+
+Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadata`, `NodeKind`, `NodeSize`, `LinkRef`, `IconRef`, `NodeRemoval` y `RemovedLink`) y `Styles` (`StylePalette`, `NodeType` y `NodeStyleOverride`, `ConnectorType` y `ConnectorStyleOverride`, `GroupType`, `GeneralSettings`, `ShapeKind`, `ColorRgba` y `BuiltInStyleIds`).
+
 ### Decisiones tomadas
 | Decisión | Motivo |
 |---|---|
-| Las modificaciones del modelo son `internal` | El compilador impide modificar el modelo sin comandos (CLAUDE.md, §3). |
-| Conector jerárquico como objeto, mantenido por `MindMap` | Guarda el estilo, la etiqueta y los puntos de control del enlace padre-hijo. |
-| Claves de texto para tipos visuales, formas e iconos | Son legibles en el archivo y permiten bibliotecas independientes. |
-
+| Las modificaciones del modelo son `internal` | El compilador impide modificar el modelo sin comandos (CLAUDE.md, §3). Lo confirmó el responsable. |
+| Rama (conector jerárquico) como objeto, mantenida por `MindMap` | Las ramas tienen estilo propio, cambios locales, etiqueta y puntos de control. |
+| Paleta de estilos por mapa, sin bibliotecas compartidas | Decisión del responsable: cada mapa es autocontenido. |
+| Estilo de paleta más cambios locales opcionales | Decisión del responsable: se puede retocar un elemento sin crear estilos nuevos. |
+| Plantillas guardadas con su mapa, sin compartir | Decisión del responsable. Aún no están implementadas (véase el ADR 0002). |
+| Claves de texto para estilos e iconos | Son legibles en el archivo y estables entre versiones. |
 | Versión menor (0.1.0) al cerrar la fase | El modelo de dominio es una funcionalidad completa y probada, aunque todavía no se ve en la interfaz. |
 
 ### Verificación
-- `dotnet build` sin avisos y `dotnet test` con 74 pruebas correctas.
-- La interfaz todavía no usa el modelo.
-
-### Verificado a mano (2026-12-22)
-- La aplicación sigue arrancando y muestra la ventana principal.
-- `src/SGMM.App/bin/Debug/net10.0-windows/SGMM.exe` tiene la versión de archivo 0.1.0.0.
+- 0.1.0: `dotnet build` sin avisos y `dotnet test` con 74 pruebas correctas. Verificado a mano el 2026-12-22: la aplicación arranca y `src/SGMM.App/bin/Debug/net10.0-windows/SGMM.exe` tiene la versión 0.1.0.0.
+- Revisión del alcance: `dotnet build` sin avisos y `dotnet test` con 94 pruebas correctas. La interfaz todavía no usa el modelo.
 
 ### Pendiente (pasa a la fase 3)
 - Comandos de dominio y pila de deshacer y rehacer.
+- Borrar estilos de la paleta (sin borrar los integrados ni los que están en uso).
 - Vía pública para reconstruir un mapa desde Persistence.
-
 ## Próximas fases (orientativo)
 - Fase 3: comandos de dominio (crear, borrar, mover, cambiar de padre, editar texto y estilo, compuesto) y pila de deshacer y rehacer.
 - Formato de archivo propio en Persistence.
