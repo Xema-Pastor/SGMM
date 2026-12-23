@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-23 · Versión: **0.3.0**
+> Última actualización: 2026-12-23 · Versión: **0.4.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
@@ -68,7 +68,7 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - 0.2.0: `dotnet build` sin avisos y `dotnet test` con 94 pruebas correctas. Verificado a mano el 2026-12-22: la aplicación arranca (ventana vacía, sin nodo central ni menús, como corresponde mientras la interfaz no usa el modelo) y `SGMM.exe` tiene la versión 0.2.0.0.
 
 ### Pendiente (pasa a la fase 5)
-- Comandos de dominio y pila de deshacer y rehacer.
+- Comandos de dominio y pila de deshacer y rehacer. La base y los primeros comandos se adelantaron a la fase 4.
 - Borrar estilos de la paleta (sin borrar los integrados ni los que están en uso).
 
 ## Fase 3: formato de archivo propio ✅
@@ -98,10 +98,46 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - 0.3.0: `dotnet build` sin avisos y `dotnet test` con 213 pruebas correctas (94 en la 0.2.0).
 
 ### Pendiente
-- La interfaz todavía no abre ni guarda archivos: llegará con la ventana principal (fase 4).
-- Pruebas de compatibilidad con archivos reales de versiones anteriores: harán falta cuando exista una versión 2.0 del formato.
+- ~~La interfaz todavía no abre ni guarda archivos~~: resuelto en la fase 4.
+- Pruebas de compatibilidad con archivos reales de versiones anteriores: harán falta cuando exista una versión 2.0 del formato. Los mapas de `samples/` ya se comprueban como archivos 1.0.
+
+## Fase 4: ventana principal y lienzo de edición ✅
+
+### Hecho (0.4.0)
+- **Core** (`Commands/`): `IUndoableCommand`, `UndoRedoStack` (con punto de guardado para saber si hay cambios sin guardar), `CompositeCommand` (un paso de deshacer; si falla uno, deshace los anteriores), `AddChildNodeCommand`, `SetNodeTextCommand` y `MoveNodesCommand` (con `WithDescendants`). `MindMap.ReattachLeaf` (interno) permite rehacer una creación con el mismo nodo y los mismos Id.
+- **Layout**: `NewNodePlacement.ForChild` coloca un nodo nuevo junto a su padre, hacia fuera del central y debajo de los subárboles de sus hermanos, sin mover nada. Se ha eliminado la clase marcador `LayoutAssembly`.
+- **App**:
+  - Ventana con menú, barra de herramientas, lienzo, panel de propiedades (vacío) y barra de estado (nodos, selección y zoom).
+  - `Views/MapCanvas`: lienzo infinito con desplazamiento (botón central, Espacio + arrastrar, rueda), zoom con Ctrl + rueda centrado en el puntero (10 %–400 %) y Ajustar a la ventana; selección con clic, Ctrl + clic y rectángulo; arrastre de nodos con sus descendientes; edición de texto en el nodo (doble clic o F2; Enter, Esc, Mayús + Enter); Tab (hijo) y Enter (hermano).
+  - `DocumentViewModel` (mapa, historial, selección y edición) y `MainViewModel` (archivos, zoom y estado). Servicios: `IDialogService`, `RecentFilesStore` (`%APPDATA%\TYPSA\SGMM\recientes.json`, 10 archivos; quita los que ya no existen al abrir el menú Archivo) e `INodeMeasurer`.
+  - Archivo > Nuevo, Abrir, Guardar, Guardar como y Abrir reciente; aviso de cambios sin guardar al cerrar, abrir o crear; los avisos de la lectura tolerante se muestran al abrir; los adjuntos del archivo se conservan al guardar.
+  - Deshacer y rehacer (Ctrl+Z, Ctrl+Y) con la descripción del paso en el menú Edición.
+  - Abre el archivo `.tmm` que recibe al arrancar.
+- `samples/ejemplo.tmm` (30 nodos) y `samples/rendimiento-500-nodos.tmm` (500 nodos), comprobados en `MuestrasTests`. `*.tmm` marcado como binario en `.gitattributes`.
+
+### Decisiones tomadas
+| Decisión | Motivo |
+|---|---|
+| Se adelanta a la fase 4 la base de comandos de la fase 5 | CLAUDE.md §3 exige que todo cambio del modelo pase por comandos que se pueden deshacer, y crear, editar y mover nodos los necesitaba. Solo se han hecho los tres comandos imprescindibles. |
+| Comandos que guardan referencias a los nodos y rehacen con los mismos objetos | Las referencias externas (selección, elementos visuales) siguen siendo válidas tras deshacer y rehacer. Exige respetar el orden de la pila; `AddChildNodeCommand.Undo` lo comprueba. |
+| Un `DrawingVisual` por nodo y una sola transformación para zoom y desplazamiento | Desplazarse y hacer zoom no redibuja nada; al arrastrar solo cambia una traslación compartida y se redibujan los conectores (una sola geometría). Fluido con 500 nodos. |
+| Estilo fijo (`NodeAppearance`) sin usar aún la paleta del mapa | Lo pide la fase; los tipos visuales llegan en la fase 7. |
+| Tamaño de los nodos medido en la App e inyectado con `INodeMeasurer` | El tamaño depende del dibujo (WPF), pero los ViewModels y Layout no deben conocer WPF. |
+| Un texto vacío al confirmar la edición no se aplica | Evita nodos invisibles; para borrar un nodo estará Supr (fase 5). |
+| Los ajustes de zoom (`Ajustar a la ventana`) y el cierre se piden a la vista con eventos del ViewModel | Son acciones puramente visuales; el code-behind solo las conecta. |
+| Los recientes que ya no existen se quitan de la lista | Lo pidió el responsable tras probar la fase. Contrapartida: un archivo en una unidad de red desconectada también se quita. |
+| Versión 0.4.0 | Funcionalidad nueva y compatible: la aplicación ya edita mapas. |
+
+### Verificación
+- 0.4.0: `dotnet build` sin avisos y `dotnet test` con 261 pruebas correctas (213 en la 0.3.0). Verificado a mano el 2026-12-23 por el responsable: todo funciona; la lista de recientes mostraba archivos borrados y se corrigió.
+
+### Pendiente
+- Al guardar no se actualiza `MapMetadata.ModifiedAt`, y `MindMap.Title` no cambia con el texto del nodo central: hace falta un comando en Core (propuesto para la fase 5).
+- La fase 6 prevé Espacio para plegar y desplegar ramas: hay que distinguir pulsar Espacio de mantenerlo para desplazar el lienzo.
+- Las conexiones libres que traiga un archivo se dibujan como una línea discontinua recta; su edición llega en la fase 5 (creación) y la 8 (estilos).
+- La App no tiene proyecto de pruebas (CLAUDE.md solo las exige en Core, Layout y Persistence).
 
 ## Próximas fases (orientativo, según el plan de `interaccion_con_claude.md`)
-- Fase 4: ventana principal y lienzo de edición (incluye Abrir y Guardar `.tmm`).
-- Fase 5: comandos de dominio y pila de deshacer y rehacer, borrado y reconexión.
+- Fase 5: resto de comandos (borrar con Supr, reconectar, cambiar tipo, conexiones libres), comando para la fecha de modificación y el título del mapa.
+- Fase 6: atajos de teclado centralizados.
 - Fase 11: algoritmos de disposición en Layout.
