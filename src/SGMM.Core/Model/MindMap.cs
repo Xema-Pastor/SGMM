@@ -509,6 +509,53 @@ public sealed partial class MindMap
         }
     }
 
+    /// <summary>Quita una conexión libre del mapa.</summary>
+    /// <param name="connector">Conexión libre.</param>
+    /// <returns>La posición que ocupaba en la lista de conectores.</returns>
+    /// <exception cref="InvalidOperationException">Si es una rama o no está en el mapa.</exception>
+    internal int RemoveFreeConnector(Connector connector)
+    {
+        ArgumentNullException.ThrowIfNull(connector);
+        if (connector.IsHierarchical)
+        {
+            throw new InvalidOperationException("Las ramas no se pueden quitar: se quitan al borrar su nodo.");
+        }
+
+        var index = _connectors.IndexOf(connector);
+        if (index < 0)
+        {
+            throw new InvalidOperationException($"El conector {connector.Id} no está en el mapa.");
+        }
+
+        _connectors.RemoveAt(index);
+        return index;
+    }
+
+    /// <summary>Vuelve a poner en el mapa una conexión libre que se había quitado.</summary>
+    /// <param name="connector">Conexión libre.</param>
+    /// <param name="index">Posición en la lista de conectores.</param>
+    /// <exception cref="InvalidOperationException">Si es una rama, ya está en el mapa o une nodos que no existen.</exception>
+    internal void InsertFreeConnector(Connector connector, int index)
+    {
+        ArgumentNullException.ThrowIfNull(connector);
+        if (connector.IsHierarchical)
+        {
+            throw new InvalidOperationException("Las ramas no se pueden insertar sueltas.");
+        }
+
+        if (_connectors.Contains(connector) || _connectors.Exists(c => c.Id == connector.Id))
+        {
+            throw new InvalidOperationException($"El conector {connector.Id} ya está en el mapa.");
+        }
+
+        if (!_nodes.ContainsKey(connector.SourceId) || !_nodes.ContainsKey(connector.TargetId))
+        {
+            throw new InvalidOperationException("La conexión une nodos que ya no están en el mapa.");
+        }
+
+        _connectors.Insert(ResolveInsertIndex(index, _connectors.Count), connector);
+    }
+
     /// <summary>
     /// Cuelga un nodo (con su subárbol) de otro padre, o lo cambia de posición entre sus hermanos.
     /// Actualiza su conector jerárquico.
