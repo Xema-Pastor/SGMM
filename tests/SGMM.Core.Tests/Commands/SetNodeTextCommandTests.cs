@@ -46,6 +46,33 @@ public class SetNodeTextCommandTests
     }
 
     [Fact]
+    public void Execute_NodoCentral_CambiaTambienElTituloDelMapaYDeshacerLoRecupera()
+    {
+        _historial.Execute(new SetNodeTextCommand(_arbol.Mapa, _arbol.Central.Id, "Proyecto"));
+        Assert.Equal("Proyecto", _arbol.Mapa.Title);
+
+        _historial.Undo();
+        Assert.Equal("Central", _arbol.Mapa.Title);
+    }
+
+    [Fact]
+    public void Execute_NodoQueNoEsElCentral_NoCambiaElTitulo()
+    {
+        _historial.Execute(new SetNodeTextCommand(_arbol.Mapa, _arbol.B.Id, "Otro"));
+
+        Assert.Equal("Central", _arbol.Mapa.Title);
+    }
+
+    [Fact]
+    public void Execute_YaAplicado_LanzaExcepcion()
+    {
+        var comando = new SetNodeTextCommand(_arbol.Mapa, _arbol.B.Id, "x");
+        comando.Execute();
+
+        Assert.Throws<InvalidOperationException>(comando.Execute);
+    }
+
+    [Fact]
     public void Constructor_NodoInexistente_LanzaExcepcion()
     {
         Assert.Throws<KeyNotFoundException>(() => new SetNodeTextCommand(_arbol.Mapa, Guid.NewGuid(), "x"));
