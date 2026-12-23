@@ -19,4 +19,9 @@
     <ProjectReference Include="..\..\src\SGMM.Persistence\SGMM.Persistence.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- El esquema publicado en docs/ es la referencia: las pruebas validan contra él. -->
+    <None Include="..\..\docs\formato\tmm-1.0.xsd" Link="Esquema\tmm-1.0.xsd" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -9,6 +9,11 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Añadido
 
+- Formato de archivo propio `.tmm` (TYPSA Mind Map), versión 1.0: un paquete ZIP con `manifest.xml`, `map.xml`, `styles.xml` y la carpeta `assets/` para imágenes incrustadas. Las partes son XML legibles con espacio de nombres propio. Se describe en `docs/formato/README.md` y en el esquema `docs/formato/tmm-1.0.xsd`.
+- Guardado seguro: se escribe primero un archivo temporal y solo se sustituye el original si el temporal se ha escrito y comprobado bien.
+- Lectura tolerante: lo que el archivo tiene y no se reconoce, o no es coherente, se ignora o se corrige con un aviso, y se conserva el resto del mapa.
+- Avisos claros cuando un archivo está dañado, le falta una parte obligatoria o es de una versión del formato que no se puede abrir.
+- Preparada la migración entre versiones del formato (`IFormatMigrator`).
 - Reconstrucción de un mapa completo a partir de su descripción (`MindMap.ToSnapshot` y `MindMap.Restore`), comprobando todas las reglas del modelo.
 
 ### Corregido

@@ -45,7 +45,7 @@ SGMM.sln
 ├── src/
 │   ├── SGMM.Core/           Modelo de dominio (sin dependencias, sin WPF)
 │   ├── SGMM.Layout/         Algoritmos de disposición automática (→ Core)
-│   ├── SGMM.Persistence/    Lectura y escritura del formato propio (→ Core)
+│   ├── SGMM.Persistence/    Lectura y escritura del formato .tmm (→ Core)
 │   └── SGMM.App/            Aplicación WPF, patrón MVVM (→ Core, Layout, Persistence)
 ├── tests/
 │   ├── SGMM.Core.Tests/
@@ -53,6 +53,7 @@ SGMM.sln
 │   └── SGMM.Persistence.Tests/
 ├── docs/
 │   ├── adr/                 Registros de decisiones de arquitectura
+│   ├── formato/             Especificación y esquema XSD del formato .tmm
 │   ├── estado.md            Estado del proyecto y tareas pendientes
 │   └── github.md            Cómo crear y conectar el repositorio remoto
 ├── Directory.Build.props    Configuración común y versión
@@ -65,6 +66,7 @@ SGMM.sln
 - [CHANGELOG.md](CHANGELOG.md): historial de cambios.
 - [CLAUDE.md](CLAUDE.md): reglas permanentes del proyecto.
 - [docs/adr/](docs/adr/): decisiones de arquitectura.
+- [docs/formato/](docs/formato/README.md): formato de archivo `.tmm` y su esquema XSD.
 - [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md): dependencias de terceros y sus licencias.
 
 ## Licencia

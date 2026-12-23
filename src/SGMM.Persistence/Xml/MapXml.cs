@@ -1,0 +1,441 @@
+using System.Xml.Linq;
+using SGMM.Core.Geometry;
+using SGMM.Core.Model;
+using static SGMM.Persistence.Xml.XmlValues;
+
+namespace SGMM.Persistence.Xml;
+
+/// <summary>
+/// Escritura y lectura de <c>map.xml</c>: título, metadatos, árbol de nodos (anidado), conexiones libres y grupos.
+/// </summary>
+/// <remarks>Los recorridos del árbol son iterativos para admitir mapas muy profundos.</remarks>
+internal static class MapXml
+{
+    private static readonly string[] RootAttributes = ["schemaVersion", "id"];
+    private static readonly string[] RootChildren = ["title", "metadata", "node", "connectors", "groups"];
+    private static readonly string[] MetadataAttributes = ["author", "created", "modified"];
+    private static readonly string[] NodeAttributes = ["id", "kind", "type", "x", "y", "width", "height", "collapsed"];
+    private static readonly string[] NodeChildren = ["text", "notes", "icon", "style", "links", "branch", "node"];
+    private static readonly string[] IconAttributes = ["key"];
+    private static readonly string[] LinksChildren = ["link"];
+    private static readonly string[] LinkAttributes = ["kind", "target", "label"];
+    private static readonly string[] BranchAttributes = ["id", "type", "label"];
+    private static readonly string[] LineChildren = ["style", "controlPoints"];
+    private static readonly string[] ConnectorAttributes = ["id", "source", "target", "type", "label"];
+    private static readonly string[] PointsChildren = ["point"];
+    private static readonly string[] PointAttributes = ["x", "y"];
+    private static readonly string[] ConnectorsChildren = ["connector"];
+    private static readonly string[] GroupsChildren = ["group"];
+    private static readonly string[] GroupAttributes = ["id", "type"];
+    private static readonly string[] GroupChildren = ["member"];
+    private static readonly string[] MemberAttributes = ["node"];
+
+    // ───────────────────────────── Escritura ─────────────────────────────
+
+    public static XDocument Write(MapSnapshot map)
+    {
+        var rootElement = WriteNode(map.Root);
+        var pending = new Stack<(NodeSnapshot Node, XElement Element)>();
+        pending.Push((map.Root, rootElement));
+        while (pending.TryPop(out var entry))
+        {
+            foreach (var child in entry.Node.Children)
+            {
+                var childElement = WriteNode(child);
+                entry.Element.Add(childElement);
+                pending.Push((child, childElement));
+            }
+        }
+
+        return new XDocument(
+            new XDeclaration("1.0", "utf-8", null),
+            new XElement(
+                N("map"),
+                new XAttribute("schemaVersion", TmmFormat.CurrentVersion.ToString()),
+                new XAttribute("id", Format(map.Id)),
+                new XElement(N("title"), Clean(map.Title)),
+                new XElement(
+                    N("metadata"),
+                    new XAttribute("author", Clean(map.Metadata.Author)),
+                    new XAttribute("created", Format(map.Metadata.CreatedAt)),
+                    new XAttribute("modified", Format(map.Metadata.ModifiedAt))),
+                rootElement,
+                map.FreeConnectors.Count == 0 ? null : new XElement(N("connectors"), map.FreeConnectors.Select(WriteConnector)),
+                map.Groups.Count == 0 ? null : new XElement(N("groups"), map.Groups.Select(WriteGroup))));
+    }
+
+    private static XElement WriteNode(NodeSnapshot n) => new(
+        N("node"),
+        new XAttribute("id", Format(n.Id)),
+        new XAttribute("kind", NodeKinds.ToXml(n.Kind)),
+        new XAttribute("type", Clean(n.NodeTypeId)),
+        new XAttribute("x", Format(n.Position.X)),
+        new XAttribute("y", Format(n.Position.Y)),
+        n.Size.IsAuto ? null : new XAttribute("width", Format(n.Size.FixedSize.Width)),
+        n.Size.IsAuto ? null : new XAttribute("height", Format(n.Size.FixedSize.Height)),
+        n.IsCollapsed ? new XAttribute("collapsed", Format(true)) : null,
+        new XElement(N("text"), Clean(n.Text)),
+        n.Notes is null ? null : new XElement(N("notes"), Clean(n.Notes)),
+        n.Icon is null ? null : new XElement(N("icon"), new XAttribute("key", Clean(n.Icon.Key))),
+        n.StyleOverride is null ? null : new XElement(N("style"), StylesXml.WriteNodeOverride(n.StyleOverride)),
+        n.Links.Count == 0 ? null : new XElement(N("links"), n.Links.Select(WriteLink)),
+        n.Branch is null ? null : WriteBranch(n.Branch));
+
+    private static XElement WriteLink(LinkRef link) => new(
+        N("link"),
+        new XAttribute("kind", LinkKinds.ToXml(link.Kind)),
+        new XAttribute("target", Clean(link.Target)),
+        link.Label is null ? null : new XAttribute("label", Clean(link.Label)));
+
+    private static XElement WriteBranch(BranchSnapshot b) => new(
+        N("branch"),
+        new XAttribute("id", Format(b.Id)),
+        new XAttribute("type", Clean(b.ConnectorTypeId)),
+        b.Label is null ? null : new XAttribute("label", Clean(b.Label)),
+        b.StyleOverride is null ? null : new XElement(N("style"), StylesXml.WriteConnectorOverride(b.StyleOverride)),
+        WritePoints(b.ControlPoints));
+
+    private static XElement WriteConnector(ConnectorSnapshot c) => new(
+        N("connector"),
+        new XAttribute("id", Format(c.Id)),
+        new XAttribute("source", Format(c.SourceId)),
+        new XAttribute("target", Format(c.TargetId)),
+        new XAttribute("type", Clean(c.ConnectorTypeId)),
+        c.Label is null ? null : new XAttribute("label", Clean(c.Label)),
+        c.StyleOverride is null ? null : new XElement(N("style"), StylesXml.WriteConnectorOverride(c.StyleOverride)),
+        WritePoints(c.ControlPoints));
+
+    private static XElement? WritePoints(IReadOnlyList<Point2D> points) =>
+        points.Count == 0
+            ? null
+            : new XElement(
+                N("controlPoints"),
+                points.Select(p => new XElement(N("point"), new XAttribute("x", Format(p.X)), new XAttribute("y", Format(p.Y)))));
+
+    private static XElement WriteGroup(GroupSnapshot g) => new(
+        N("group"),
+        new XAttribute("id", Format(g.Id)),
+        new XAttribute("type", Clean(g.GroupTypeId)),
+        g.MemberIds.Select(id => new XElement(N("member"), new XAttribute("node", Format(id)))));
+
+    // ───────────────────────────── Lectura ─────────────────────────────
+
+    /// <summary>Lee el mapa sin la paleta ni los ajustes, que están en <c>styles.xml</c>.</summary>
+    /// <exception cref="TmmFormatException">Si no hay nodo central.</exception>
+    public static MapSnapshot Read(XElement root, PartReader r)
+    {
+        r.CheckKnown(root, "el mapa", RootAttributes, RootChildren);
+
+        var id = r.Guid(root, "id", "el mapa") ?? Guid.NewGuid();
+        var titleElement = root.Element(N("title"));
+        if (titleElement is null)
+        {
+            r.Warn("Falta el título del mapa; se deja vacío.");
+        }
+
+        return new MapSnapshot
+        {
+            Id = id,
+            Title = titleElement?.Value ?? string.Empty,
+            Metadata = ReadMetadata(root.Element(N("metadata")), r),
+            Root = ReadTree(root, r),
+            FreeConnectors = [.. root.Elements(N("connectors")).SelectMany(e => ListItems(e, "connector", "la lista de conexiones", ConnectorsChildren, r)).Select(e => ReadConnector(e, r)).OfType<ConnectorSnapshot>()],
+            Groups = [.. root.Elements(N("groups")).SelectMany(e => ListItems(e, "group", "la lista de grupos", GroupsChildren, r)).Select(e => ReadGroup(e, r))],
+        };
+    }
+
+    private static IEnumerable<XElement> ListItems(XElement list, string itemName, string where, string[] known, PartReader r)
+    {
+        r.CheckKnown(list, where, [], known);
+        return list.Elements(N(itemName));
+    }
+
+    private static MapMetadata ReadMetadata(XElement? e, PartReader r)
+    {
+        if (e is null)
+        {
+            r.Warn("Faltan los metadatos del mapa (autor y fechas).");
+            return new MapMetadata(string.Empty, default, default);
+        }
+
+        const string where = "los metadatos";
+        r.CheckKnown(e, where, MetadataAttributes, []);
+        return new MapMetadata(
+            PartReader.Optional(e, "author") ?? string.Empty,
+            ReadDate(e, "created", where, r),
+            ReadDate(e, "modified", where, r));
+    }
+
+    private static DateTimeOffset ReadDate(XElement e, string attribute, string where, PartReader r)
+    {
+        var text = PartReader.Optional(e, attribute);
+        if (text is not null && TryParseDateTime(text, out var value))
+        {
+            return value;
+        }
+
+        r.Warn($"Falta o no es válida la fecha «{attribute}» {De(where)}.");
+        return default;
+    }
+
+    private static NodeSnapshot ReadTree(XElement mapElement, PartReader r)
+    {
+        var topLevel = mapElement.Elements(N("node")).ToList();
+        if (topLevel.Count == 0)
+        {
+            throw new TmmFormatException(TmmErrorKind.Corrupt, $"{r.Part} no contiene el nodo central.");
+        }
+
+        var extras = topLevel.Skip(1).ToList();
+        if (extras.Count > 0)
+        {
+            r.Warn($"Hay {extras.Count} nodos fuera del nodo central; se cuelgan de él.");
+        }
+
+        // Preorden: cada elemento con el índice de su padre en la lista (-1 para el central).
+        var items = new List<(XElement Element, int Parent)>();
+        var pending = new Stack<(XElement Element, int Parent)>();
+        pending.Push((topLevel[0], -1));
+        while (pending.TryPop(out var entry))
+        {
+            var index = items.Count;
+            items.Add(entry);
+            var children = entry.Element.Elements(N("node"));
+            if (index == 0)
+            {
+                children = children.Concat(extras);
+            }
+
+            foreach (var child in children.Reverse())
+            {
+                pending.Push((child, index));
+            }
+        }
+
+        var own = items.Select(i => ReadNodeOwn(i.Element, r)).ToArray();
+
+        // Se ensamblan de las hojas hacia arriba: al recorrer el preorden al revés, cada nodo está
+        // completo antes que su padre; los hijos se acumulan al revés y se reordenan al final.
+        var childLists = new List<NodeSnapshot>?[items.Count];
+        NodeSnapshot? result = null;
+        for (var i = items.Count - 1; i >= 0; i--)
+        {
+            var children = childLists[i];
+            children?.Reverse();
+            var node = children is null ? own[i] : own[i] with { Children = children };
+            var parent = items[i].Parent;
+            if (parent >= 0)
+            {
+                (childLists[parent] ??= []).Add(node);
+            }
+            else
+            {
+                result = node;
+            }
+        }
+
+        return result!;
+    }
+
+    private static NodeSnapshot ReadNodeOwn(XElement e, PartReader r)
+    {
+        var id = r.Guid(e, "id", "un nodo") ?? NewId(r, "un nodo");
+        var where = $"el nodo {id}";
+        r.CheckKnown(e, where, NodeAttributes, NodeChildren);
+
+        var textElement = e.Element(N("text"));
+        if (textElement is null)
+        {
+            r.Warn($"Falta el texto {De(where)}; se deja vacío.");
+        }
+
+        return new NodeSnapshot
+        {
+            Id = id,
+            Kind = r.Enum(e, "kind", NodeKinds, where, NodeKind.Standard),
+            Text = textElement?.Value ?? string.Empty,
+            NodeTypeId = PartReader.Optional(e, "type") ?? string.Empty,
+            Position = new Point2D(r.Double(e, "x", where, 0), r.Double(e, "y", where, 0)),
+            Size = ReadSize(e, where, r),
+            IsCollapsed = r.Bool(e, "collapsed", where, false),
+            Notes = e.Element(N("notes"))?.Value,
+            Icon = ReadIcon(e.Element(N("icon")), where, r),
+            StyleOverride = e.Element(N("style")) is { } style ? StylesXml.ReadNodeOverride(style, $"el estilo local {De(where)}", r) : null,
+            Links = e.Element(N("links")) is { } links ? ReadLinks(links, where, r) : [],
+            Branch = e.Element(N("branch")) is { } branch ? ReadBranch(branch, where, r) : null,
+        };
+    }
+
+    private static NodeSize ReadSize(XElement e, string where, PartReader r)
+    {
+        var width = r.OptionalDouble(e, "width", where);
+        var height = r.OptionalDouble(e, "height", where);
+        if (width is null && height is null)
+        {
+            return NodeSize.Auto;
+        }
+
+        if (width is > 0 and < double.PositiveInfinity && height is > 0 and < double.PositiveInfinity)
+        {
+            return NodeSize.Fixed(new Size2D(width.Value, height.Value));
+        }
+
+        r.Warn($"El tamaño fijo {De(where)} no es válido; se usa tamaño automático.");
+        return NodeSize.Auto;
+    }
+
+    private static IconRef? ReadIcon(XElement? e, string where, PartReader r)
+    {
+        if (e is null)
+        {
+            return null;
+        }
+
+        r.CheckKnown(e, $"el icono {De(where)}", IconAttributes, []);
+        var key = PartReader.Optional(e, "key");
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            r.Warn($"El icono {De(where)} no tiene clave; se descarta.");
+            return null;
+        }
+
+        return new IconRef(key);
+    }
+
+    private static List<LinkRef> ReadLinks(XElement e, string where, PartReader r)
+    {
+        r.CheckKnown(e, $"los enlaces {De(where)}", [], LinksChildren);
+        var result = new List<LinkRef>();
+        foreach (var linkElement in e.Elements(N("link")))
+        {
+            var linkWhere = $"un enlace {De(where)}";
+            r.CheckKnown(linkElement, linkWhere, LinkAttributes, []);
+            var kindText = PartReader.Optional(linkElement, "kind");
+            var target = PartReader.Optional(linkElement, "target");
+            var label = PartReader.Optional(linkElement, "label");
+            if (kindText is null || !LinkKinds.TryParse(kindText, out var kind))
+            {
+                r.Warn(kindText is null
+                    ? $"Se descarta {linkWhere}: le falta la clase."
+                    : $"Se descarta {linkWhere}: la clase «{kindText}» no se reconoce.");
+            }
+            else if (string.IsNullOrWhiteSpace(target))
+            {
+                r.Warn($"Se descarta {linkWhere}: le falta el destino.");
+            }
+            else if (kind == LinkKind.Node)
+            {
+                if (Guid.TryParseExact(target, "D", out var nodeId))
+                {
+                    result.Add(LinkRef.ToNode(nodeId, label));
+                }
+                else
+                {
+                    r.Warn($"Se descarta {linkWhere}: «{target}» no es un identificador de nodo.");
+                }
+            }
+            else
+            {
+                result.Add(LinkRef.ToExternal(kind, target, label));
+            }
+        }
+
+        return result;
+    }
+
+    private static BranchSnapshot ReadBranch(XElement e, string nodeWhere, PartReader r)
+    {
+        var where = $"la rama {De(nodeWhere)}";
+        r.CheckKnown(e, where, BranchAttributes, LineChildren);
+        return new BranchSnapshot
+        {
+            Id = r.Guid(e, "id", where) ?? NewId(r, where),
+            ConnectorTypeId = PartReader.Optional(e, "type") ?? string.Empty,
+            Label = PartReader.Optional(e, "label"),
+            StyleOverride = e.Element(N("style")) is { } style ? StylesXml.ReadConnectorOverride(style, $"el estilo local {De(where)}", r) : null,
+            ControlPoints = ReadPoints(e.Element(N("controlPoints")), where, r),
+        };
+    }
+
+    private static ConnectorSnapshot? ReadConnector(XElement e, PartReader r)
+    {
+        var id = r.Guid(e, "id", "una conexión") ?? NewId(r, "una conexión");
+        var where = $"la conexión {id}";
+        r.CheckKnown(e, where, ConnectorAttributes, LineChildren);
+        var source = r.Guid(e, "source", where);
+        var target = r.Guid(e, "target", where);
+        if (source is null || target is null)
+        {
+            r.Warn($"Se descarta {where}: le falta el origen o el destino.");
+            return null;
+        }
+
+        return new ConnectorSnapshot
+        {
+            Id = id,
+            SourceId = source.Value,
+            TargetId = target.Value,
+            ConnectorTypeId = PartReader.Optional(e, "type") ?? string.Empty,
+            Label = PartReader.Optional(e, "label"),
+            StyleOverride = e.Element(N("style")) is { } style ? StylesXml.ReadConnectorOverride(style, $"el estilo local {De(where)}", r) : null,
+            ControlPoints = ReadPoints(e.Element(N("controlPoints")), where, r),
+        };
+    }
+
+    private static List<Point2D> ReadPoints(XElement? e, string where, PartReader r)
+    {
+        if (e is null)
+        {
+            return [];
+        }
+
+        var pointsWhere = $"los puntos de control {De(where)}";
+        r.CheckKnown(e, pointsWhere, [], PointsChildren);
+        var result = new List<Point2D>();
+        foreach (var point in e.Elements(N("point")))
+        {
+            r.CheckKnown(point, pointsWhere, PointAttributes, []);
+            var x = r.OptionalDouble(point, "x", pointsWhere);
+            var y = r.OptionalDouble(point, "y", pointsWhere);
+            if (x is null || y is null)
+            {
+                r.Warn($"Se descarta un punto de control incompleto {De(where)}.");
+                continue;
+            }
+
+            result.Add(new Point2D(x.Value, y.Value));
+        }
+
+        return result;
+    }
+
+    private static GroupSnapshot ReadGroup(XElement e, PartReader r)
+    {
+        var id = r.Guid(e, "id", "un grupo") ?? NewId(r, "un grupo");
+        var where = $"el grupo {id}";
+        r.CheckKnown(e, where, GroupAttributes, GroupChildren);
+        var members = new List<Guid>();
+        foreach (var member in e.Elements(N("member")))
+        {
+            r.CheckKnown(member, $"un miembro {De(where)}", MemberAttributes, []);
+            if (r.Guid(member, "node", $"un miembro {De(where)}") is { } nodeId)
+            {
+                members.Add(nodeId);
+            }
+        }
+
+        return new GroupSnapshot
+        {
+            Id = id,
+            MemberIds = members,
+            GroupTypeId = PartReader.Optional(e, "type") ?? string.Empty,
+        };
+    }
+
+    private static Guid NewId(PartReader r, string where)
+    {
+        var id = Guid.NewGuid();
+        r.Warn($"Se asigna el identificador nuevo {id} a {where}.");
+        return id;
+    }
+}

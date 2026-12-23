@@ -1,0 +1,211 @@
+# Formato de archivo `.tmm` (TYPSA Mind Map)
+
+Versión del formato: **1.0** · Esquema: [tmm-1.0.xsd](tmm-1.0.xsd) · Implementación: `src/SGMM.Persistence`
+
+Un archivo `.tmm` es un **paquete ZIP** con partes XML legibles y, si las hay, imágenes incrustadas. Se puede abrir con cualquier programa de ZIP para inspeccionarlo o recuperar su contenido a mano.
+
+## Contenido del paquete
+
+| Entrada | Obligatoria | Contenido |
+|---|---|---|
+| `manifest.xml` | Sí | Versión del formato y aplicación que guardó el archivo. |
+| `map.xml` | Sí | Título, metadatos, árbol de nodos, conexiones libres y grupos. |
+| `styles.xml` | No (*) | Paleta de estilos del mapa (tipos de nodo, conector y grupo) y ajustes generales. |
+| `assets/…` | No | Adjuntos binarios (imágenes incrustadas), uno por entrada. |
+
+(*) SGMM siempre la escribe. Si falta al leer, se usa la paleta predeterminada y se avisa.
+
+Reglas comunes de las partes XML:
+
+- Codificación UTF-8 sin BOM, con sangría de dos espacios y saltos de línea `\n`.
+- Espacio de nombres propio: **`urn:typsa:sgmm:tmm`** (elementos cualificados; atributos sin espacio de nombres).
+- El elemento raíz lleva el atributo **`schemaVersion="1.0"`**.
+- Números con punto decimal (`xs:double`: `12.5`, `-0`, `1E-300`, `NaN`, `INF`), booleanos `true`/`false`, fechas ISO 8601 con zona (`xs:dateTime`) e identificadores GUID con guiones en minúsculas.
+- Colores **`#RRGGBBAA`** en hexadecimal (AA es la opacidad; `FF` = opaco). Al leer también se admite `#RRGGBB`.
+- Los nombres de las enumeraciones son fijos en el formato (`roundedRectangle`, `dashed`…) y no dependen del nombre de los valores en C#.
+- Los retornos de carro de los textos se escriben como `&#xD;` y los saltos de línea de los atributos como `&#xA;`, para que se conserven exactamente.
+- Los caracteres que XML 1.0 no admite (caracteres de control distintos del tabulador y los saltos de línea) se quitan al guardar.
+
+## `manifest.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<manifest schemaVersion="1.0" xmlns="urn:typsa:sgmm:tmm">
+  <format version="1.0" />
+  <application name="SGMM" version="0.3.0" />
+</manifest>
+```
+
+- `format/@version`: versión del **formato** (`MAYOR.MENOR`). Es la que decide si el archivo se puede abrir (véase *Versiones*).
+- `application`: nombre y versión de SGMM que guardó el archivo. Es informativa.
+
+## `map.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<map schemaVersion="1.0" id="408a6a2c-b261-4661-aff1-fade34b189c6" xmlns="urn:typsa:sgmm:tmm">
+  <title>Proyecto</title>
+  <metadata author="J. Pérez" created="2026-12-23T09:00:00+01:00" modified="2026-12-23T11:45:00+01:00" />
+  <node id="12061150-…" kind="standard" type="nodo.central" x="300" y="300">
+    <text>Proyecto</text>
+    <node id="1b80b7c1-…" kind="standard" type="nodo.estandar" x="560" y="180">
+      <text>Alcance</text>
+      <links>
+        <link kind="file" target="\\servidor\proyectos\alcance.docx" label="Documento de alcance" />
+      </links>
+      <branch id="74772a17-…" type="conector.rama" />
+    </node>
+    <node id="b1f07c5b-…" kind="standard" type="nodo.estandar" x="560" y="420">
+      <text>Riesgos</text>
+      <icon key="aviso" />
+      <style fill="#FFE6E6FF" bold="true" />
+      <branch id="4a68d07a-…" type="conector.rama" />
+    </node>
+  </node>
+  <connectors>
+    <connector id="7bd876e7-…" source="b1f07c5b-…" target="1b80b7c1-…" type="conector.libre" label="afecta a" />
+  </connectors>
+  <groups>
+    <group id="ace57a0a-…" type="grupo.predeterminado">
+      <member node="1b80b7c1-…" />
+      <member node="b1f07c5b-…" />
+    </group>
+  </groups>
+</map>
+```
+
+### Árbol de nodos
+
+El primer `<node>` dentro de `<map>` es el **nodo central**. Los hijos de cada nodo son sus elementos `<node>` anidados, **en orden**. Al estar anidado, el árbol no puede tener ciclos ni nodos sueltos.
+
+Atributos de `<node>`:
+
+| Atributo | Obligatorio | Significado |
+|---|---|---|
+| `id` | Sí | GUID del nodo. |
+| `kind` | Sí | `standard` (con forma) o `plainText` (solo texto). |
+| `type` | Sí | Id del estilo de nodo en la paleta (`styles.xml`). |
+| `x`, `y` | Sí | Posición de la esquina superior izquierda en el lienzo. |
+| `width`, `height` | No | Tamaño fijo (los dos, mayores que cero). Si no están, el tamaño es automático. |
+| `collapsed` | No | `true` si los descendientes están plegados. Por defecto, `false`. |
+
+Elementos de `<node>`, en este orden:
+
+| Elemento | Veces | Contenido |
+|---|---|---|
+| `<text>` | 1 | Texto del nodo (puede estar vacío; se conservan los espacios). |
+| `<notes>` | 0–1 | Notas. |
+| `<icon key="…"/>` | 0–1 | Icono asociado (clave del catálogo de iconos). |
+| `<style …/>` | 0–1 | Cambios locales sobre su estilo: solo los atributos que cambian (los mismos que `nodeType`, salvo `id` y `name`). Un `<style/>` vacío es un cambio local sin propiedades. |
+| `<links>` | 0–1 | Enlaces: `<link kind="url\|file\|node\|map" target="…" label="…"/>`. Con `kind="node"`, `target` es el GUID de otro nodo del mapa. |
+| `<branch>` | 0–1 | Rama que une el nodo con su padre (obligatoria en todos salvo en el central). |
+| `<node>` | 0–n | Hijos. |
+
+### Ramas y conexiones libres
+
+- **Rama** (`<branch>`, dentro del nodo hijo): `id`, `type` (estilo de conector) y `label` opcional. El origen y el destino se deducen del anidamiento.
+- **Conexión libre** (`<connectors>/<connector>`): `id`, `source`, `target`, `type` y `label` opcional.
+- Las dos admiten `<style …/>` con cambios locales (`color`, `thickness`, `lineStyle`, `routing`, `startCap`, `endCap`) y `<controlPoints>` con elementos `<point x="…" y="…"/>`.
+
+### Grupos
+
+`<groups>/<group id="…" type="…">` con uno o más `<member node="GUID"/>`, en orden.
+
+## `styles.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<styles schemaVersion="1.0" xmlns="urn:typsa:sgmm:tmm">
+  <settings background="#FFFFFFFF" menuTheme="system">
+    <grid visible="false" spacing="20" color="#DCDCDCFF" snapToGrid="false" />
+  </settings>
+  <nodeTypes>
+    <nodeType id="nodo.central" name="Central" shape="roundedRectangle" fill="#005493FF" borderColor="#003C6EFF"
+              borderThickness="2" fontFamily="Segoe UI" fontSize="16" bold="true" italic="false" textColor="#FFFFFFFF" padding="14" />
+    …
+  </nodeTypes>
+  <connectorTypes>
+    <connectorType id="conector.rama" name="Rama" color="#000000FF" thickness="1.5" lineStyle="solid" routing="curved" startCap="none" endCap="none" />
+    …
+  </connectorTypes>
+  <groupTypes>
+    <groupType id="grupo.predeterminado" name="Grupo" shape="roundedRectangle" fill="#E6F0FF80" borderColor="#648CC8FF"
+               borderThickness="1" borderStyle="dashed" padding="12" />
+  </groupTypes>
+</styles>
+```
+
+Valores de las enumeraciones:
+
+| Atributo | Valores |
+|---|---|
+| `shape` | `rectangle`, `roundedRectangle`, `ellipse`, `hexagon`, `none` |
+| `lineStyle`, `borderStyle` | `solid`, `dashed`, `dotted` |
+| `routing` | `straight`, `curved`, `orthogonal` |
+| `startCap`, `endCap` | `none`, `arrow`, `circle` |
+| `menuTheme` | `system`, `light`, `dark` |
+
+SGMM escribe todos los atributos de cada estilo. Al leer, los que faltan toman su valor predeterminado, de modo que una versión menor posterior puede añadir atributos nuevos sin romper los archivos antiguos.
+
+Toda paleta contiene los estilos integrados `nodo.central`, `nodo.estandar`, `nodo.texto`, `conector.rama`, `conector.libre` y `grupo.predeterminado`. Si alguno falta al leer, se añade con sus valores predeterminados y se avisa.
+
+## `assets/`: imágenes incrustadas
+
+- Cada adjunto es una entrada `assets/<nombre>`, por ejemplo `assets/logo.png` o `assets/fotos/obra-01.jpg`.
+- Nombres válidos: hasta 200 caracteres, segmentos separados por `/` formados por letras ASCII, dígitos, `.`, `_` y `-`, sin segmentos vacíos ni `.` o `..`. Dos nombres que solo se diferencian en mayúsculas se consideran el mismo.
+- Los formatos ya comprimidos (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`) se guardan sin volver a comprimir.
+- El formato conserva los adjuntos byte a byte (`TmmDocument.Assets`). Por ahora el modelo de Core no hace referencia a ellos: cuando haya imágenes en los nodos, bastará con que el modelo guarde el nombre del adjunto, sin cambiar la versión del formato.
+
+## Versiones
+
+La versión del formato es `MAYOR.MENOR`:
+
+| Versión del archivo | Qué hace SGMM |
+|---|---|
+| Igual a la actual (1.0) | Lo abre. |
+| Menor posterior (1.1, 1.7…) | Lo abre con un aviso e ignora los datos que no reconoce. |
+| Mayor posterior (2.0…) | No lo abre (`UnsupportedVersion`): hay que actualizar SGMM. |
+| Anterior (0.9…) | Lo convierte con la cadena de migradores (`IFormatMigrator`) hasta la versión actual. Si falta un eslabón, no lo abre. |
+| Ausente o mal escrita | No lo abre (`UnsupportedVersion`). |
+
+Reglas para cambiar el formato:
+
+- **Versión menor**: solo se añaden elementos o atributos **opcionales**. Se publica un XSD nuevo (`tmm-1.1.xsd`) y no hace falta migrador.
+- **Versión mayor**: cambios incompatibles. Se publica un XSD nuevo, se añade un `IFormatMigrator` desde la versión anterior a `TmmReader.DefaultMigrators` y se añaden pruebas con archivos reales de la versión antigua. Según CLAUDE.md, un formato sin compatibilidad hacia atrás también obliga a subir la versión mayor de la aplicación.
+- Un migrador transforma las partes XML (`TmmParts`) antes de interpretarlas y debe actualizar la versión del manifiesto y los `schemaVersion`.
+
+## Lectura tolerante
+
+Si algo del archivo no se reconoce o no es coherente, SGMM lo ignora o lo corrige, conserva todo lo demás y devuelve un aviso por cada caso (`TmmLoadResult.Warnings`, con la parte y una descripción para el usuario). Ejemplos:
+
+- Atributos o elementos desconocidos, también los de otros espacios de nombres: se ignoran.
+- Valores no válidos (un color o un número mal escrito): se usa el valor predeterminado.
+- Estilos que no están en la paleta: se usa el estilo integrado que corresponde.
+- Conexiones, enlaces o miembros de grupo que apuntan a nodos que no existen: se descartan.
+- Ids que faltan o están repetidos: se asigna uno nuevo.
+- Nodos fuera del nodo central: se cuelgan de él.
+- Entradas del ZIP desconocidas o adjuntos con nombre no válido: se ignoran.
+
+El archivo **no se abre** (`TmmFormatException`) solo en estos casos:
+
+| `Kind` | Causa |
+|---|---|
+| `Corrupt` | No es un ZIP o está dañado, una parte XML está mal formada o contiene una DTD, una parte no tiene el elemento raíz esperado en el espacio de nombres del formato, o `map.xml` no tiene nodo central. |
+| `MissingPart` | Falta `manifest.xml` o `map.xml`. |
+| `UnsupportedVersion` | Véase *Versiones*. |
+
+## Guardado seguro
+
+`TmmFile.Save` nunca escribe directamente sobre el archivo de destino:
+
+1. Escribe el paquete completo en un temporal de la misma carpeta (`~<nombre>.<guid>.tmp`) y lo vuelca a disco.
+2. Comprueba que el temporal es un ZIP legible con las tres partes.
+3. Sustituye el destino por el temporal con un cambio de nombre dentro del mismo volumen, que el sistema de archivos hace de una sola vez.
+
+Si algo falla antes del paso 3 (disco lleno, falta de permisos, error al escribir), el archivo original queda intacto y se borra el temporal.
+
+## Validación
+
+Las pruebas de `tests/SGMM.Persistence.Tests` validan contra [tmm-1.0.xsd](tmm-1.0.xsd) las tres partes que escribe SGMM, con mapas de varios tamaños. El esquema comprueba además la integridad referencial dentro de `map.xml`: Ids de nodo únicos, conexiones y miembros de grupo que apuntan a nodos existentes, e Ids de conector y de grupo únicos.
+
+El XSD describe lo que **escribe** SGMM. El lector no valida contra él: es deliberadamente más tolerante (véase *Lectura tolerante*).

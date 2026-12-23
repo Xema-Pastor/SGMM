@@ -5,10 +5,17 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>SGMM.Persistence</RootNamespace>
+    <!-- Exige documentación XML en toda la API pública (CS1591 se trata como error). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\SGMM.Core\SGMM.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Las pruebas simulan un fallo durante el guardado seguro con una sobrecarga interna. -->
+    <InternalsVisibleTo Include="SGMM.Persistence.Tests" />
   </ItemGroup>
 
 </Project>
