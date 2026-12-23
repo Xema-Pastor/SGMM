@@ -22,6 +22,8 @@
   <ItemGroup>
     <!-- El esquema publicado en docs/ es la referencia: las pruebas validan contra él. -->
     <None Include="..\..\docs\formato\tmm-1.0.xsd" Link="Esquema\tmm-1.0.xsd" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Los mapas de ejemplo se abren en las pruebas: también sirven de archivos de compatibilidad. -->
+    <None Include="..\..\samples\*.tmm" LinkBase="Muestras" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
