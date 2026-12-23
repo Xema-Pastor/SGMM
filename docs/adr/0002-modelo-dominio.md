@@ -62,7 +62,7 @@ Toda la estructura se consulta y se modifica a través de `MindMap`, que mantien
 - los enlaces de los nodos restantes que apuntaban a nodos borrados;
 - los grupos que se quedan sin miembros.
 
-Los grupos que conservan algún miembro solo pierden los borrados. Devuelve un `NodeRemoval` con todo lo que ha salido del mapa (incluida la posición de cada enlace borrado): el futuro comando de borrado lo usará para deshacer.
+Los grupos que conservan algún miembro solo pierden los borrados. Devuelve un `NodeRemoval` con todo lo que ha salido del mapa (incluida la posición de cada enlace borrado): el comando de borrado (`DeleteNodesCommand`, desde la fase 5) lo usa para deshacer con `MindMap.RestoreRemoval`. Para dejar el mapa idéntico, `NodeRemoval` guarda también, en propiedades internas, la posición original de cada conector y grupo, y los miembros que tenía cada grupo afectado.
 
 ### Las modificaciones son `internal`
 

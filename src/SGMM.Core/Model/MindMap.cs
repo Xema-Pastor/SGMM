@@ -374,21 +374,38 @@ public sealed partial class MindMap
             _childIds.Remove(id);
         }
 
-        var removedConnectors = _connectors.Where(c => removedIds.Contains(c.SourceId) || removedIds.Contains(c.TargetId)).ToList();
+        var removedConnectors = new List<Connector>();
+        var connectorIndices = new List<int>();
+        for (var i = 0; i < _connectors.Count; i++)
+        {
+            var connector = _connectors[i];
+            if (removedIds.Contains(connector.SourceId) || removedIds.Contains(connector.TargetId))
+            {
+                removedConnectors.Add(connector);
+                connectorIndices.Add(i);
+            }
+        }
+
         _connectors.RemoveAll(c => removedIds.Contains(c.SourceId) || removedIds.Contains(c.TargetId));
 
         var removedGroups = new List<Group>();
+        var removedGroupIndices = new List<int>();
         var shrunkGroupIds = new List<Guid>();
-        foreach (var group in _groups)
+        var groupMembersBefore = new List<(Group, Guid[])>();
+        for (var i = 0; i < _groups.Count; i++)
         {
-            if (group.MemberList.RemoveAll(removedIds.Contains) == 0)
+            var group = _groups[i];
+            if (!group.MemberList.Exists(removedIds.Contains))
             {
                 continue;
             }
 
+            groupMembersBefore.Add((group, group.MemberList.ToArray()));
+            group.MemberList.RemoveAll(removedIds.Contains);
             if (group.MemberList.Count == 0)
             {
                 removedGroups.Add(group);
+                removedGroupIndices.Add(i);
             }
             else
             {
@@ -415,7 +432,81 @@ public sealed partial class MindMap
         // Se recorrieron hacia atrás para borrar; se devuelven en orden ascendente de posición.
         removedLinks.Reverse();
 
-        return new NodeRemoval(parentId, indexInParent, removedNodes, removedConnectors, removedGroups, shrunkGroupIds, removedLinks);
+        return new NodeRemoval(parentId, indexInParent, removedNodes, removedConnectors, removedGroups, shrunkGroupIds, removedLinks)
+        {
+            ConnectorIndices = connectorIndices,
+            RemovedGroupIndices = removedGroupIndices,
+            GroupMembersBefore = groupMembersBefore,
+        };
+    }
+
+    /// <summary>
+    /// Deshace un borrado: vuelve a poner en el mapa, en las mismas posiciones, todo lo que salió con
+    /// <see cref="RemoveNode(Guid)"/>. El mapa debe estar como quedó justo después de ese borrado.
+    /// </summary>
+    /// <param name="removal">Resultado del borrado.</param>
+    /// <exception cref="InvalidOperationException">Si el mapa ya no está como quedó tras el borrado.</exception>
+    internal void RestoreRemoval(NodeRemoval removal)
+    {
+        ArgumentNullException.ThrowIfNull(removal);
+        if (removal.Nodes.Count == 0
+            || removal.ConnectorIndices.Count != removal.Connectors.Count
+            || removal.RemovedGroupIndices.Count != removal.RemovedGroups.Count)
+        {
+            throw new InvalidOperationException("El resultado del borrado está incompleto.");
+        }
+
+        if (!_childIds.TryGetValue(removal.ParentId, out var siblings)
+            || removal.IndexInParent < 0
+            || removal.IndexInParent > siblings.Count
+            || removal.Nodes.Any(n => _nodes.ContainsKey(n.Id))
+            || removal.ConnectorIndices.Select((index, i) => index - i).Any(free => free < 0 || free > _connectors.Count)
+            || removal.RemovedGroupIndices.Select((index, i) => index - i).Any(free => free < 0 || free > _groups.Count)
+            || removal.RemovedGroups.Any(_groups.Contains)
+            || removal.GroupMembersBefore.Any(g => !removal.RemovedGroups.Contains(g.Group) && !_groups.Contains(g.Group))
+            || removal.RemovedLinks.Any(l => !_nodes.ContainsKey(l.OwnerNodeId)))
+        {
+            throw new InvalidOperationException("El mapa ha cambiado después del borrado; deshaga antes los cambios posteriores.");
+        }
+
+        foreach (var node in removal.Nodes)
+        {
+            _nodes.Add(node.Id, node);
+            _childIds.Add(node.Id, []);
+        }
+
+        // Los nodos están en preorden: al añadir cada uno al final de la lista de su padre se
+        // recupera el orden original de los hermanos.
+        for (var i = 1; i < removal.Nodes.Count; i++)
+        {
+            var node = removal.Nodes[i];
+            _childIds[node.ParentId!.Value].Add(node.Id);
+        }
+
+        siblings.Insert(removal.IndexInParent, removal.Nodes[0].Id);
+
+        // En orden ascendente: cada uno vuelve a la posición que tenía.
+        for (var i = 0; i < removal.Connectors.Count; i++)
+        {
+            _connectors.Insert(removal.ConnectorIndices[i], removal.Connectors[i]);
+        }
+
+        foreach (var (group, membersBefore) in removal.GroupMembersBefore)
+        {
+            group.MemberList.Clear();
+            group.MemberList.AddRange(membersBefore);
+        }
+
+        for (var i = 0; i < removal.RemovedGroups.Count; i++)
+        {
+            _groups.Insert(removal.RemovedGroupIndices[i], removal.RemovedGroups[i]);
+        }
+
+        // Para cada nodo, sus enlaces están en orden ascendente de posición.
+        foreach (var link in removal.RemovedLinks)
+        {
+            _nodes[link.OwnerNodeId].LinkList.Insert(link.Index, link.Link);
+        }
     }
 
     /// <summary>
