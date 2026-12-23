@@ -237,6 +237,43 @@ public sealed partial class MindMap
         return node;
     }
 
+    /// <summary>
+    /// Vuelve a colgar de su padre un nodo hoja que salió del mapa, con su conector jerárquico.
+    /// Lo usan los comandos para rehacer una creación sin cambiar los Id.
+    /// </summary>
+    /// <param name="node">Nodo, con <see cref="Node.ParentId"/> apuntando al padre.</param>
+    /// <param name="branch">Su conector jerárquico, que va del padre al nodo.</param>
+    /// <param name="index">Posición entre los hermanos.</param>
+    /// <exception cref="InvalidOperationException">Si el nodo ya está en el mapa o los datos no son coherentes.</exception>
+    internal void ReattachLeaf(Node node, Connector branch, int index)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        ArgumentNullException.ThrowIfNull(branch);
+        if (node.ParentId is not Guid parentId)
+        {
+            throw new InvalidOperationException("El nodo central no se puede volver a colgar.");
+        }
+
+        if (_nodes.ContainsKey(node.Id))
+        {
+            throw new InvalidOperationException($"El nodo {node.Id} ya está en el mapa.");
+        }
+
+        if (!branch.IsHierarchical || branch.SourceId != parentId || branch.TargetId != node.Id)
+        {
+            throw new InvalidOperationException("El conector no es la rama que une el nodo con su padre.");
+        }
+
+        var siblings = ChildIdsOf(parentId);
+        var insertAt = ResolveInsertIndex(index, siblings.Count);
+        RequireNodeType(node.NodeTypeId);
+
+        _nodes.Add(node.Id, node);
+        _childIds.Add(node.Id, []);
+        siblings.Insert(insertAt, node.Id);
+        _connectors.Add(branch);
+    }
+
     /// <summary>Crea una conexión libre entre dos nodos distintos.</summary>
     /// <param name="sourceId">Nodo de origen.</param>
     /// <param name="targetId">Nodo de destino.</param>
