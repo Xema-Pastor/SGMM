@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
@@ -203,7 +203,7 @@ public sealed class MainViewModel : ObservableObject
             return false;
         }
 
-        var document = new DocumentViewModel(result.Document.Map, Path.GetFullPath(path), result.Document.Assets, _measurer);
+        var document = new DocumentViewModel(result.Document.Map, Path.GetFullPath(path), result.Document.Assets, _measurer, _dialogs);
         Document = document;
         _recentFiles.Add(path);
         RefreshRecentFiles();
@@ -289,7 +289,7 @@ public sealed class MainViewModel : ObservableObject
     private DocumentViewModel CreateNewDocument()
     {
         var map = MindMap.Create(NewMapTitle, Environment.UserName);
-        var document = new DocumentViewModel(map, filePath: null, assets: null, _measurer);
+        var document = new DocumentViewModel(map, filePath: null, assets: null, _measurer, _dialogs);
         document.SelectOnly(map.Root.Id);
         return document;
     }

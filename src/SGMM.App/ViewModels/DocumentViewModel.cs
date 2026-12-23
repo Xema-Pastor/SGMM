@@ -19,30 +19,39 @@ public sealed class DocumentViewModel : ObservableObject
     /// <summary>Texto de un nodo recién creado.</summary>
     public const string NewNodeText = "Nuevo nodo";
 
+    /// <summary>Si un borrado afecta a más nodos que estos (contados los descendientes), se pide confirmación.</summary>
+    public const int DeleteConfirmationThreshold = 10;
+
     private readonly INodeMeasurer _measurer;
+    private readonly IDialogService _dialogs;
     private readonly HashSet<Guid> _selection = [];
     private readonly IReadOnlyDictionary<string, ReadOnlyMemory<byte>> _assets;
     private string? _filePath;
     private Guid? _primaryId;
     private Guid? _editingNodeId;
+    private IReadOnlyList<Guid>? _reparentPending;
 
     /// <summary>Crea el documento.</summary>
     /// <param name="map">Mapa.</param>
     /// <param name="filePath">Archivo del que se leyó; <see langword="null"/> si es nuevo.</param>
     /// <param name="assets">Adjuntos del archivo, que se conservan al guardar.</param>
     /// <param name="measurer">Medidas de los nodos, para colocar los nuevos.</param>
+    /// <param name="dialogs">Diálogos, para pedir confirmación antes de borrar muchos nodos.</param>
     public DocumentViewModel(
         MindMap map,
         string? filePath,
         IReadOnlyDictionary<string, ReadOnlyMemory<byte>>? assets,
-        INodeMeasurer measurer)
+        INodeMeasurer measurer,
+        IDialogService dialogs)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(measurer);
+        ArgumentNullException.ThrowIfNull(dialogs);
         Map = map;
         _filePath = filePath;
         _assets = assets ?? new Dictionary<string, ReadOnlyMemory<byte>>();
         _measurer = measurer;
+        _dialogs = dialogs;
         History.Changed += OnHistoryChanged;
 
         UndoCommand = new RelayCommand(Undo, () => History.CanUndo);
@@ -51,6 +60,14 @@ public sealed class DocumentViewModel : ObservableObject
         AddSiblingCommand = new RelayCommand(AddSibling, () => PrimarySelectionId is not null);
         EditTextCommand = new RelayCommand(() => BeginEdit(PrimarySelectionId!.Value), () => PrimarySelectionId is not null);
         SelectAllCommand = new RelayCommand(() => SetSelection(Map.Nodes.Select(n => n.Id), additive: false));
+        DeleteCommand = new RelayCommand(DeleteSelection, () => DeleteNodesCommand.TopLevel(Map, _selection).Count > 0);
+        ReparentToCommand = new RelayCommand(BeginReparentPick, () => DeleteNodesCommand.TopLevel(Map, _selection).Count > 0);
+        ToPlainTextCommand = new RelayCommand(
+            () => SetKind(NodeKind.PlainText),
+            () => SetNodeKindCommand.WouldChange(Map, _selection, NodeKind.PlainText));
+        ToStandardCommand = new RelayCommand(
+            () => SetKind(NodeKind.Standard),
+            () => SetNodeKindCommand.WouldChange(Map, _selection, NodeKind.Standard));
     }
 
     /// <summary>Se lanza cuando cambia el contenido del mapa (también al deshacer y rehacer).</summary>
@@ -126,6 +143,29 @@ public sealed class DocumentViewModel : ObservableObject
 
     /// <summary>Selecciona todos los nodos.</summary>
     public RelayCommand SelectAllCommand { get; }
+
+    /// <summary>Borra los nodos seleccionados con sus descendientes (Supr).</summary>
+    public RelayCommand DeleteCommand { get; }
+
+    /// <summary>Empieza «Reconectar a…»: el siguiente nodo en el que se haga clic será el nuevo padre de la selección.</summary>
+    public RelayCommand ReparentToCommand { get; }
+
+    /// <summary>Convierte los nodos seleccionados en nodos de texto simple.</summary>
+    public RelayCommand ToPlainTextCommand { get; }
+
+    /// <summary>Convierte los nodos seleccionados en nodos estándar.</summary>
+    public RelayCommand ToStandardCommand { get; }
+
+    /// <summary>Indica si se está esperando a que el usuario elija el nuevo padre («Reconectar a…»).</summary>
+    public bool IsPickingParent => _reparentPending is not null;
+
+    /// <summary>Nodos que se reconectarán al elegir el nuevo padre; vacío si no se está eligiendo.</summary>
+    public IReadOnlyList<Guid> PendingReparentIds => _reparentPending ?? [];
+
+    /// <summary>Indicación para la barra de estado; vacía si no hay ninguna.</summary>
+    public string StatusHint => IsPickingParent
+        ? "Haga clic en el nuevo padre (Esc para cancelar)."
+        : string.Empty;
 
     // ───────────────────────────── Selección ─────────────────────────────
 
@@ -224,6 +264,119 @@ public sealed class DocumentViewModel : ObservableObject
         History.Execute(MoveNodesCommand.WithDescendants(Map, ids, dx, dy));
     }
 
+    /// <summary>
+    /// Indica si los nodos se pueden reconectar a <paramref name="newParentId"/>: alguno cambia de
+    /// padre y ninguno es el nuevo padre ni un antepasado suyo (se crearía un ciclo).
+    /// </summary>
+    /// <param name="nodeIds">Nodos que se reconectan (se ignoran el central y los descendientes de otros de la lista).</param>
+    /// <param name="newParentId">Nuevo padre.</param>
+    public bool CanReparent(IEnumerable<Guid> nodeIds, Guid newParentId)
+    {
+        ArgumentNullException.ThrowIfNull(nodeIds);
+        if (!Map.ContainsNode(newParentId))
+        {
+            return false;
+        }
+
+        var topLevel = DeleteNodesCommand.TopLevel(Map, nodeIds.Where(Map.ContainsNode));
+        return topLevel.Count > 0
+            && topLevel.All(id => Map.CanReparent(id, newParentId))
+            && topLevel.Any(id => Map.GetNode(id).ParentId != newParentId);
+    }
+
+    /// <summary>
+    /// Reconecta los nodos (con sus subárboles) a un nuevo padre y los coloca junto a él, como un
+    /// único paso de deshacer. No hace nada si la reconexión no es posible.
+    /// </summary>
+    /// <param name="nodeIds">Nodos que se reconectan.</param>
+    /// <param name="newParentId">Nuevo padre.</param>
+    /// <returns><see langword="true"/> si se ha reconectado algún nodo.</returns>
+    public bool Reparent(IEnumerable<Guid> nodeIds, Guid newParentId)
+    {
+        ArgumentNullException.ThrowIfNull(nodeIds);
+        var ids = nodeIds.ToList();
+        if (!CanReparent(ids, newParentId))
+        {
+            return false;
+        }
+
+        CancelEdit();
+        var moving = DeleteNodesCommand.TopLevel(Map, ids.Where(Map.ContainsNode))
+            .Where(id => Map.GetNode(id).ParentId != newParentId)
+            .ToList();
+        using var transaction = History.BeginTransaction(moving.Count == 1 ? "Reconectar nodo" : "Reconectar nodos");
+        foreach (var id in moving)
+        {
+            // Se calcula antes de reconectar: así el nodo se coloca debajo de los hijos que ya tiene el nuevo padre.
+            var node = Map.GetNode(id);
+            var target = NewNodePlacement.ForChild(Map, newParentId, _measurer.SizeOf(node), _measurer.SizeOf);
+            History.Execute(new ReparentNodeCommand(Map, id, newParentId));
+            var (dx, dy) = (target.X - node.Position.X, target.Y - node.Position.Y);
+            if (dx != 0 || dy != 0)
+            {
+                History.Execute(MoveNodesCommand.WithDescendants(Map, [id], dx, dy));
+            }
+        }
+
+        transaction.Commit();
+        return true;
+    }
+
+    /// <summary>Termina «Reconectar a…» con el nodo elegido como nuevo padre.</summary>
+    /// <param name="newParentId">Nodo en el que se ha hecho clic.</param>
+    /// <returns><see langword="true"/> si se ha reconectado; si el nodo no es válido, se sigue esperando.</returns>
+    public bool CompleteReparentPick(Guid newParentId)
+    {
+        if (_reparentPending is not { } pending || !CanReparent(pending, newParentId))
+        {
+            return false;
+        }
+
+        CancelReparentPick();
+        return Reparent(pending, newParentId);
+    }
+
+    /// <summary>Cancela «Reconectar a…».</summary>
+    public void CancelReparentPick()
+    {
+        if (_reparentPending is null)
+        {
+            return;
+        }
+
+        _reparentPending = null;
+        OnPropertyChanged(nameof(IsPickingParent));
+        OnPropertyChanged(nameof(StatusHint));
+    }
+
+    /// <summary>
+    /// Indica si se puede crear una conexión libre entre dos nodos: existen, son distintos y no
+    /// están ya conectados de forma libre.
+    /// </summary>
+    /// <param name="sourceId">Nodo de origen.</param>
+    /// <param name="targetId">Nodo de destino.</param>
+    public bool CanConnect(Guid sourceId, Guid targetId) =>
+        sourceId != targetId
+        && Map.ContainsNode(sourceId)
+        && Map.ContainsNode(targetId)
+        && !AddFreeConnectorCommand.Exists(Map, sourceId, targetId);
+
+    /// <summary>Crea una conexión libre entre dos nodos, si es posible.</summary>
+    /// <param name="sourceId">Nodo de origen.</param>
+    /// <param name="targetId">Nodo de destino.</param>
+    /// <returns><see langword="true"/> si se ha creado.</returns>
+    public bool Connect(Guid sourceId, Guid targetId)
+    {
+        if (!CanConnect(sourceId, targetId))
+        {
+            return false;
+        }
+
+        CancelEdit();
+        History.Execute(new AddFreeConnectorCommand(Map, sourceId, targetId));
+        return true;
+    }
+
     /// <summary>Empieza a editar el texto de un nodo.</summary>
     /// <param name="nodeId">Id del nodo.</param>
     public void BeginEdit(Guid nodeId)
@@ -272,9 +425,60 @@ public sealed class DocumentViewModel : ObservableObject
         History.MarkSaved();
     }
 
+    private void DeleteSelection()
+    {
+        CancelEdit();
+        CancelReparentPick();
+        var topLevel = DeleteNodesCommand.TopLevel(Map, _selection);
+        if (topLevel.Count == 0)
+        {
+            return;
+        }
+
+        var count = DeleteNodesCommand.CountAffected(Map, topLevel);
+        if (count > DeleteConfirmationThreshold
+            && !_dialogs.Confirm($"Se van a borrar {count} nodos (los seleccionados y todos sus descendientes).\n\n¿Quiere continuar? Podrá deshacerlo con Ctrl+Z."))
+        {
+            return;
+        }
+
+        // Tras borrar queda seleccionado el padre del nodo principal, para seguir trabajando con el teclado.
+        var focusId = PrimarySelectionId is Guid primary && topLevel.Contains(primary) ? primary : topLevel[0];
+        var parentId = Map.GetNode(focusId).ParentId;
+        History.Execute(new DeleteNodesCommand(Map, topLevel));
+        if (parentId is Guid p && Map.ContainsNode(p))
+        {
+            SelectOnly(p);
+        }
+    }
+
+    private void BeginReparentPick()
+    {
+        CancelEdit();
+        var topLevel = DeleteNodesCommand.TopLevel(Map, _selection);
+        if (topLevel.Count == 0)
+        {
+            return;
+        }
+
+        _reparentPending = topLevel;
+        OnPropertyChanged(nameof(IsPickingParent));
+        OnPropertyChanged(nameof(StatusHint));
+    }
+
+    private void SetKind(NodeKind kind)
+    {
+        if (SetNodeKindCommand.WouldChange(Map, _selection, kind))
+        {
+            CancelEdit();
+            History.Execute(new SetNodeKindCommand(Map, [.. _selection], kind));
+        }
+    }
+
     private void Undo()
     {
         CancelEdit();
+        CancelReparentPick();
         if (History.CanUndo)
         {
             History.Undo();
@@ -284,6 +488,7 @@ public sealed class DocumentViewModel : ObservableObject
     private void Redo()
     {
         CancelEdit();
+        CancelReparentPick();
         if (History.CanRedo)
         {
             History.Redo();

@@ -45,6 +45,7 @@
         <KeyBinding Gesture="Ctrl+Y" Command="{Binding Document.RedoCommand}" />
         <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding Document.RedoCommand}" />
         <KeyBinding Gesture="Ctrl+A" Command="{Binding Document.SelectAllCommand}" />
+        <KeyBinding Gesture="Ctrl+R" Command="{Binding Document.ReparentToCommand}" />
         <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding ZoomInCommand}" />
         <KeyBinding Gesture="Ctrl+Add" Command="{Binding ZoomInCommand}" />
         <KeyBinding Gesture="Ctrl+OemMinus" Command="{Binding ZoomOutCommand}" />
@@ -82,6 +83,10 @@
                 <MenuItem Header="{Binding Document.RedoHeader}" InputGestureText="Ctrl+Y" Command="{Binding Document.RedoCommand}" />
                 <Separator />
                 <MenuItem Header="_Editar texto" InputGestureText="F2" Command="{Binding Document.EditTextCommand}" />
+                <MenuItem Header="_Borrar" InputGestureText="Supr" Command="{Binding Document.DeleteCommand}" />
+                <MenuItem Header="Re_conectar a…" InputGestureText="Ctrl+R" Command="{Binding Document.ReparentToCommand}"
+                          ToolTip="Elija con un clic el nuevo padre de los nodos seleccionados. También: Alt + arrastrar sobre el nuevo padre." />
+                <Separator />
                 <MenuItem Header="Seleccionar _todo" InputGestureText="Ctrl+A" Command="{Binding Document.SelectAllCommand}" />
             </MenuItem>
             <MenuItem Header="_Ver">
@@ -93,9 +98,14 @@
             <MenuItem Header="_Insertar">
                 <MenuItem Header="Nodo _hijo" InputGestureText="Tab" Command="{Binding Document.AddChildCommand}" />
                 <MenuItem Header="Nodo h_ermano" InputGestureText="Enter" Command="{Binding Document.AddSiblingCommand}" />
+                <Separator />
+                <MenuItem Header="Conexión libre: Ctrl + arrastrar desde el borde de un nodo" IsEnabled="False" />
             </MenuItem>
             <MenuItem Header="_Formato">
-                <MenuItem Header="(Disponible en una versión posterior)" IsEnabled="False" />
+                <MenuItem Header="_Tipo de nodo">
+                    <MenuItem Header="Nodo _estándar" Command="{Binding Document.ToStandardCommand}" />
+                    <MenuItem Header="_Texto simple" Command="{Binding Document.ToPlainTextCommand}" />
+                </MenuItem>
             </MenuItem>
             <MenuItem Header="_Disposición">
                 <MenuItem Header="(Disponible en una versión posterior)" IsEnabled="False" />
@@ -137,6 +147,9 @@
                         <TextBlock Style="{StaticResource ToolLabel}" Text="Hermano" />
                     </StackPanel>
                 </Button>
+                <Button Style="{StaticResource ToolButton}" Command="{Binding Document.DeleteCommand}" ToolTip="Borrar (Supr)">
+                    <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE74D;" />
+                </Button>
                 <Separator />
                 <Button Style="{StaticResource ToolButton}" Command="{Binding ZoomOutCommand}" ToolTip="Alejar (Ctrl+-)">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE71F;" />
@@ -159,6 +172,9 @@
             </StatusBar.ItemsPanel>
             <StatusBarItem DockPanel.Dock="Left">
                 <TextBlock Text="{Binding SelectionText}" />
+            </StatusBarItem>
+            <StatusBarItem DockPanel.Dock="Left" Margin="12,0,0,0">
+                <TextBlock Text="{Binding Document.StatusHint}" FontWeight="SemiBold" />
             </StatusBarItem>
             <StatusBarItem DockPanel.Dock="Right" ToolTip="Zoom">
                 <TextBlock Text="{Binding ZoomText}" MinWidth="48" TextAlignment="Right" />

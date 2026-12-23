@@ -53,6 +53,10 @@ public sealed class WpfDialogService(Func<Window?> owner) : IDialogService
     }
 
     /// <inheritdoc />
+    public bool Confirm(string message) =>
+        Show(message, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+
+    /// <inheritdoc />
     public void ShowError(string message) => Show(message, MessageBoxButton.OK, MessageBoxImage.Error);
 
     /// <inheritdoc />

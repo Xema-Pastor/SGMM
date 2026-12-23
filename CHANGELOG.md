@@ -7,6 +7,19 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Borrar los nodos seleccionados con Supr (también en Edición > Borrar y en la barra de herramientas). Se borran con todos sus descendientes, sus conexiones y los enlaces que apuntaban a ellos. Si el borrado afecta a más de 10 nodos, se pide confirmación. Después queda seleccionado el padre.
+- Reconectar nodos a otro padre de dos maneras: con Alt + arrastrar sobre el nuevo padre, que se resalta en verde si la reconexión es válida y en rojo si no; o con Edición > Reconectar a… (Ctrl+R) y un clic en el nuevo padre (Esc cancela). Los nodos se mueven con su subárbol y se colocan junto al nuevo padre. No se permite colgar un nodo de sí mismo ni de sus descendientes.
+- Conexiones libres entre dos nodos cualesquiera, con Ctrl + arrastrar desde el borde de un nodo hasta otro. Se ve la línea mientras se arrastra y no se repite una conexión que ya existe.
+- Formato > Tipo de nodo: convertir los nodos seleccionados en texto simple o en nodos estándar.
+- Todo lo anterior se puede deshacer y rehacer, y marca el documento como modificado.
+- En `SGMM.Core`, comandos para borrar nodos (`DeleteNodesCommand`), reconectarlos (`ReparentNodeCommand`), crear conexiones libres (`AddFreeConnectorCommand`) y cambiar su clase (`SetNodeKindCommand`). Transacciones en el historial (`UndoRedoStack.BeginTransaction`): varios comandos forman un único paso de deshacer.
+
+### Cambiado
+
+- Al cambiar el texto del nodo central cambia también el título del mapa.
+
 ## [0.4.0] - 2026-12-23
 
 ### Añadido

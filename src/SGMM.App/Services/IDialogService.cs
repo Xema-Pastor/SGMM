@@ -32,6 +32,11 @@ public interface IDialogService
     /// <param name="documentName">Nombre del documento.</param>
     SaveChangesAnswer AskSaveChanges(string documentName);
 
+    /// <summary>Pide confirmación para continuar con una acción.</summary>
+    /// <param name="message">Pregunta.</param>
+    /// <returns><see langword="true"/> si el usuario acepta.</returns>
+    bool Confirm(string message);
+
     /// <summary>Muestra un error.</summary>
     /// <param name="message">Mensaje.</param>
     void ShowError(string message);

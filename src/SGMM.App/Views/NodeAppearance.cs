@@ -31,6 +31,16 @@ internal static class NodeAppearance
     public static readonly Brush RubberBandFill = Frozen(new SolidColorBrush(Color.FromArgb(0x26, 0x33, 0x7A, 0xD6)));
     public static readonly Pen RubberBandPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x33, 0x7A, 0xD6))), 1));
 
+    /// <summary>Resalte del nodo de destino válido (nuevo padre o destino de una conexión).</summary>
+    public static readonly Pen TargetPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x2E, 0x9E, 0x5B))), 3));
+    public static readonly Brush TargetFill = Frozen(new SolidColorBrush(Color.FromArgb(0x26, 0x2E, 0x9E, 0x5B)));
+
+    /// <summary>Resalte de un destino no válido (por ejemplo, un descendiente: se crearía un ciclo).</summary>
+    public static readonly Pen InvalidTargetPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0xD1, 0x34, 0x38))), 2.5) { DashStyle = DashStyles.Dash });
+
+    /// <summary>Línea de vista previa de la rama o la conexión que se va a crear.</summary>
+    public static readonly Pen PreviewLinePen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x2E, 0x9E, 0x5B))), 2) { DashStyle = DashStyles.Dash });
+
     private const double NormalMaxTextWidth = 260;
     private const double RootMaxTextWidth = 320;
     private const double MinWidth = 48;

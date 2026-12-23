@@ -23,8 +23,10 @@ namespace SGMM.App.Views;
 /// <para>
 /// Gestos: botón central o Espacio + arrastrar para desplazarse; Ctrl + rueda para el zoom centrado en
 /// el puntero; rueda y Mayús + rueda para desplazarse en vertical y en horizontal; clic, Ctrl + clic y
-/// rectángulo para seleccionar; arrastrar para mover nodos con sus descendientes; doble clic o F2 para
-/// editar el texto; Tab para crear un hijo y Enter para crear un hermano.
+/// rectángulo para seleccionar; arrastrar para mover nodos con sus descendientes; Alt + arrastrar sobre
+/// otro nodo para reconectarlos a él; Ctrl + arrastrar desde el borde de un nodo para crear una conexión
+/// libre; doble clic o F2 para editar el texto; Tab para crear un hijo, Enter para crear un hermano y
+/// Supr para borrar.
 /// </para>
 /// </remarks>
 public sealed class MapCanvas : FrameworkElement
@@ -43,11 +45,15 @@ public sealed class MapCanvas : FrameworkElement
     private const double WheelPanFactor = 0.6;
     private const double WheelZoomBase = 1.1;
 
+    // Franja del borde de un nodo (en píxeles de pantalla) desde la que Ctrl + arrastrar crea una conexión.
+    private const double ConnectBorderBand = 7;
+
     private readonly VisualCollection _children;
     private readonly ContainerVisual _world = new();
     private readonly MatrixTransform _worldTransform = new();
     private readonly DrawingVisual _connectorsVisual = new();
     private readonly ContainerVisual _nodesLayer = new();
+    private readonly DrawingVisual _previewVisual = new();
     private readonly DrawingVisual _overlay = new();
     private readonly TextBox _editor;
     private readonly ScaleTransform _editorScale = new();
@@ -70,12 +76,20 @@ public sealed class MapCanvas : FrameworkElement
     private HashSet<Guid> _dragSet = [];
     private Vector _dragDelta;
 
+    // Destino bajo el puntero al reconectar (Alt + arrastrar o «Reconectar a…») o al conectar.
+    private Guid? _dropTarget;
+    private bool _dropValid;
+    private Guid _connectSourceId;
+    private bool _hoverBorder;
+    private bool _suppressAltUp;
+
     /// <summary>Crea el lienzo.</summary>
     public MapCanvas()
     {
         _world.Transform = _worldTransform;
         _world.Children.Add(_connectorsVisual);
         _world.Children.Add(_nodesLayer);
+        _world.Children.Add(_previewVisual);
 
         _editor = new TextBox
         {
@@ -109,7 +123,12 @@ public sealed class MapCanvas : FrameworkElement
         NodePending,
         NodeDrag,
         RubberBand,
+        Connect,
     }
+
+    private static bool AltDown => Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
+
+    private static bool CtrlDown => Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
 
     /// <summary>Documento que se muestra.</summary>
     public DocumentViewModel? Document
@@ -252,8 +271,34 @@ public sealed class MapCanvas : FrameworkElement
             return;
         }
 
-        var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
-        if (HitTestNode(ScreenToWorld(point)) is Guid nodeId)
+        var world = ScreenToWorld(point);
+        if (document.IsPickingParent)
+        {
+            // «Reconectar a…»: un clic en un nodo válido lo elige como padre; fuera de los nodos, cancela.
+            if (HitTestNode(world) is Guid parentId)
+            {
+                document.CompleteReparentPick(parentId);
+            }
+            else
+            {
+                document.CancelReparentPick();
+            }
+
+            e.Handled = true;
+            return;
+        }
+
+        var ctrl = CtrlDown;
+        if (ctrl && e.ClickCount == 1 && HitTestNodeBorder(world) is Guid sourceId)
+        {
+            _connectSourceId = sourceId;
+            StartGesture(Gesture.Connect, point);
+            UpdateConnectPreview(point);
+            e.Handled = true;
+            return;
+        }
+
+        if (HitTestNode(world) is Guid nodeId)
         {
             if (e.ClickCount == 2)
             {
@@ -322,9 +367,28 @@ public sealed class MapCanvas : FrameworkElement
             case Gesture.RubberBand:
                 DrawRubberBand(new Rect(_gestureStart, point));
                 break;
+
+            case Gesture.Connect:
+                UpdateConnectPreview(point);
+                break;
+
+            case Gesture.None:
+                UpdateHover(point);
+                break;
         }
 
         _lastPoint = point;
+    }
+
+    /// <inheritdoc />
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        if (_gesture == Gesture.None && _hoverBorder)
+        {
+            _hoverBorder = false;
+            UpdateCursor();
+        }
     }
 
     /// <inheritdoc />
@@ -356,11 +420,38 @@ public sealed class MapCanvas : FrameworkElement
                 break;
 
             case Gesture.NodeDrag when e.ChangedButton == MouseButton.Left:
+                UpdateReparentPreview(point);
                 var delta = _dragDelta;
                 var ids = _dragIds;
+                var reparentTarget = _dropTarget;
+                var reparentValid = _dropValid;
                 EndGesture();
                 ClearDragPreview();
-                document.MoveNodes(ids, delta.X, delta.Y);
+                if (reparentTarget is Guid newParentId)
+                {
+                    // Alt + soltar sobre un nodo: se reconecta si es válido; si no (ciclo), no cambia nada.
+                    if (reparentValid)
+                    {
+                        document.Reparent(ids, newParentId);
+                    }
+                }
+                else
+                {
+                    document.MoveNodes(ids, delta.X, delta.Y);
+                }
+
+                break;
+
+            case Gesture.Connect when e.ChangedButton == MouseButton.Left:
+                UpdateConnectPreview(point);
+                var connectTarget = _dropValid ? _dropTarget : null;
+                var source = _connectSourceId;
+                EndGesture();
+                if (connectTarget is Guid targetId)
+                {
+                    document.Connect(source, targetId);
+                }
+
                 break;
 
             case Gesture.RubberBand when e.ChangedButton == MouseButton.Left:
@@ -416,6 +507,20 @@ public sealed class MapCanvas : FrameworkElement
             return;
         }
 
+        if (IsModifierKey(e))
+        {
+            // Pulsar Alt o Ctrl a mitad de un gesto cambia lo que pasará al soltar: se actualiza la vista previa.
+            RefreshModifierFeedback();
+            if (_gesture == Gesture.NodeDrag && AltDown)
+            {
+                // Evita que al soltar Alt se active la barra de menús.
+                _suppressAltUp = true;
+                e.Handled = true;
+            }
+
+            return;
+        }
+
         var noModifiers = Keyboard.Modifiers == ModifierKeys.None;
         switch (e.Key)
         {
@@ -444,10 +549,19 @@ public sealed class MapCanvas : FrameworkElement
                 e.Handled = true;
                 break;
 
+            case Key.Delete when noModifiers && _gesture == Gesture.None:
+                Execute(document.DeleteCommand);
+                e.Handled = true;
+                break;
+
             case Key.Escape:
                 if (_gesture != Gesture.None)
                 {
                     CancelGesture();
+                }
+                else if (document.IsPickingParent)
+                {
+                    document.CancelReparentPick();
                 }
                 else
                 {
@@ -468,6 +582,35 @@ public sealed class MapCanvas : FrameworkElement
             _spaceDown = false;
             UpdateCursor();
             e.Handled = true;
+        }
+        else if (IsModifierKey(e))
+        {
+            RefreshModifierFeedback();
+            var key = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (_suppressAltUp && key is Key.LeftAlt or Key.RightAlt)
+            {
+                _suppressAltUp = false;
+                e.Handled = true;
+            }
+        }
+    }
+
+    private static bool IsModifierKey(KeyEventArgs e)
+    {
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        return key is Key.LeftAlt or Key.RightAlt or Key.LeftCtrl or Key.RightCtrl;
+    }
+
+    private void RefreshModifierFeedback()
+    {
+        switch (_gesture)
+        {
+            case Gesture.NodeDrag:
+                UpdateReparentPreview(_lastPoint);
+                break;
+            case Gesture.None:
+                UpdateHover(_lastPoint);
+                break;
         }
     }
 
@@ -516,6 +659,18 @@ public sealed class MapCanvas : FrameworkElement
         if (e.PropertyName == nameof(DocumentViewModel.EditingNodeId))
         {
             UpdateEditor();
+        }
+        else if (e.PropertyName == nameof(DocumentViewModel.IsPickingParent))
+        {
+            _dropTarget = null;
+            _dropValid = false;
+            ClearPreview();
+            if (Document?.IsPickingParent == true && IsMouseOver)
+            {
+                UpdateHover(Mouse.GetPosition(this));
+            }
+
+            UpdateCursor();
         }
     }
 
@@ -629,13 +784,18 @@ public sealed class MapCanvas : FrameworkElement
         return true;
     }
 
-    private Guid? HitTestNode(Point worldPoint)
+    private Guid? HitTestNode(Point worldPoint, Func<Guid, bool>? exclude = null)
     {
         // Del último dibujado (el de encima) al primero.
         var tolerance = 2 / _scale;
         for (var i = _nodesLayer.Children.Count - 1; i >= 0; i--)
         {
             var visual = (NodeVisual)_nodesLayer.Children[i];
+            if (exclude?.Invoke(visual.NodeId) == true)
+            {
+                continue;
+            }
+
             var bounds = visual.Bounds;
             bounds.Inflate(tolerance, tolerance);
             if (bounds.Contains(worldPoint))
@@ -645,6 +805,40 @@ public sealed class MapCanvas : FrameworkElement
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Nodo cuyo borde está bajo el punto: la franja exterior del nodo, desde la que Ctrl + arrastrar
+    /// crea una conexión libre. Si el punto está en el interior, devuelve <see langword="null"/>.
+    /// </summary>
+    private Guid? HitTestNodeBorder(Point worldPoint)
+    {
+        if (HitTestNode(worldPoint) is not Guid nodeId || !_visuals.TryGetValue(nodeId, out var visual))
+        {
+            return null;
+        }
+
+        var inner = visual.Bounds;
+        var band = Math.Min(ConnectBorderBand / _scale, Math.Min(inner.Width, inner.Height) / 4);
+        inner.Inflate(-band, -band);
+        return inner.Contains(worldPoint) ? null : nodeId;
+    }
+
+    /// <summary>Punto del borde del rectángulo en la dirección de <paramref name="toward"/>, visto desde su centro.</summary>
+    private static Point BorderPoint(Rect rect, Point toward)
+    {
+        var center = Center(rect);
+        var dx = toward.X - center.X;
+        var dy = toward.Y - center.Y;
+        if (dx == 0 && dy == 0)
+        {
+            return center;
+        }
+
+        var sx = dx == 0 ? double.PositiveInfinity : rect.Width / 2 / Math.Abs(dx);
+        var sy = dy == 0 ? double.PositiveInfinity : rect.Height / 2 / Math.Abs(dy);
+        var s = Math.Min(1, Math.Min(sx, sy));
+        return new Point(center.X + (dx * s), center.Y + (dy * s));
     }
 
     // ───────────────────────────── Gestos ─────────────────────────────
@@ -661,6 +855,9 @@ public sealed class MapCanvas : FrameworkElement
     private void EndGesture()
     {
         _gesture = Gesture.None;
+        _dropTarget = null;
+        _dropValid = false;
+        ClearPreview();
         if (IsMouseCaptured)
         {
             ReleaseMouseCapture();
@@ -711,6 +908,125 @@ public sealed class MapCanvas : FrameworkElement
         _dragTransform.X = _dragDelta.X;
         _dragTransform.Y = _dragDelta.Y;
         RedrawConnectors();
+        UpdateReparentPreview(point);
+    }
+
+    /// <summary>
+    /// Con Alt pulsado durante el arrastre, busca el nodo bajo el puntero (sin contar los arrastrados)
+    /// y lo resalta como nuevo padre: en verde si la reconexión es válida, en rojo si no.
+    /// </summary>
+    private void UpdateReparentPreview(Point point)
+    {
+        if (_gesture != Gesture.NodeDrag || Document is not { } document)
+        {
+            return;
+        }
+
+        if (!AltDown)
+        {
+            if (_dropTarget is not null)
+            {
+                _dropTarget = null;
+                _dropValid = false;
+                ClearPreview();
+                UpdateCursor();
+            }
+
+            return;
+        }
+
+        _suppressAltUp = true;
+        var world = ScreenToWorld(point);
+        _dropTarget = HitTestNode(world, _dragSet.Contains);
+        _dropValid = _dropTarget is Guid target && document.CanReparent(_dragIds, target);
+        DrawTargetPreview(world);
+        UpdateCursor();
+    }
+
+    private void UpdateConnectPreview(Point point)
+    {
+        if (Document is not { } document)
+        {
+            return;
+        }
+
+        var world = ScreenToWorld(point);
+        var source = _connectSourceId;
+        _dropTarget = HitTestNode(world, id => id == source);
+        _dropValid = _dropTarget is Guid target && document.CanConnect(source, target);
+
+        using (var dc = _previewVisual.RenderOpen())
+        {
+            if (_visuals.TryGetValue(source, out var sourceVisual))
+            {
+                var end = _dropValid && _visuals.TryGetValue(_dropTarget!.Value, out var targetVisual)
+                    ? BorderPoint(targetVisual.Bounds, Center(sourceVisual.Bounds))
+                    : world;
+                dc.DrawLine(NodeAppearance.PreviewLinePen, BorderPoint(sourceVisual.Bounds, end), end);
+            }
+
+            DrawTargetHighlight(dc);
+        }
+
+        UpdateCursor();
+    }
+
+    /// <summary>En reposo: resalta el nodo bajo el puntero en «Reconectar a…» o indica el borde desde el que se conecta.</summary>
+    private void UpdateHover(Point point)
+    {
+        if (Document is not { } document)
+        {
+            return;
+        }
+
+        var world = ScreenToWorld(point);
+        if (document.IsPickingParent)
+        {
+            _dropTarget = HitTestNode(world);
+            _dropValid = _dropTarget is Guid target && document.CanReparent(document.PendingReparentIds, target);
+            DrawTargetPreview(world: null);
+            _hoverBorder = false;
+        }
+        else
+        {
+            _hoverBorder = CtrlDown && HitTestNodeBorder(world) is not null;
+        }
+
+        UpdateCursor();
+    }
+
+    /// <summary>Dibuja el resalte del nuevo padre y, si es válido, la rama que se creará hasta el puntero.</summary>
+    private void DrawTargetPreview(Point? world)
+    {
+        using var dc = _previewVisual.RenderOpen();
+        if (_dropValid && world is Point pointer && _visuals.TryGetValue(_dropTarget!.Value, out var target))
+        {
+            dc.DrawLine(NodeAppearance.PreviewLinePen, BorderPoint(target.Bounds, pointer), pointer);
+        }
+
+        DrawTargetHighlight(dc);
+    }
+
+    private void DrawTargetHighlight(DrawingContext dc)
+    {
+        if (_dropTarget is not Guid id || !_visuals.TryGetValue(id, out var visual))
+        {
+            return;
+        }
+
+        var rect = visual.Bounds;
+        rect.Inflate(6, 6);
+        dc.DrawRoundedRectangle(
+            _dropValid ? NodeAppearance.TargetFill : null,
+            _dropValid ? NodeAppearance.TargetPen : NodeAppearance.InvalidTargetPen,
+            rect,
+            10,
+            10);
+    }
+
+    private void ClearPreview()
+    {
+        using var dc = _previewVisual.RenderOpen();
     }
 
     private void ClearDragPreview()
@@ -741,11 +1057,16 @@ public sealed class MapCanvas : FrameworkElement
 
     private void UpdateCursor()
     {
+        var invalidTarget = _dropTarget is not null && !_dropValid;
         Cursor = _gesture switch
         {
             Gesture.Pan => Cursors.ScrollAll,
+            Gesture.NodeDrag or Gesture.Connect when invalidTarget => Cursors.No,
             Gesture.NodeDrag => Cursors.SizeAll,
-            _ when _spaceDown => Cursors.Hand,
+            Gesture.Connect => Cursors.Cross,
+            Gesture.None when _spaceDown => Cursors.Hand,
+            Gesture.None when Document?.IsPickingParent == true => invalidTarget ? Cursors.No : _dropTarget is not null ? Cursors.Hand : Cursors.Cross,
+            Gesture.None when _hoverBorder => Cursors.Cross,
             _ => null,
         };
     }
