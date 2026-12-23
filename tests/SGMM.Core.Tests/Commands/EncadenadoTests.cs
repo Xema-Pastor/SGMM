@@ -37,6 +37,9 @@ public class EncadenadoTests
         Paso(MoveNodesCommand.WithDescendants(mapa, [nuevo], 30, -10));
         Paso(new SetNodeKindCommand(mapa, [nuevo, _arbol.A2.Id], NodeKind.PlainText));
         Paso(new SetNodeTextCommand(mapa, _arbol.Central.Id, "Proyecto"));
+        var duplicar = new DuplicateNodesCommand(mapa, [_arbol.A.Id], _ => (0, 120));
+        Paso(duplicar);
+        Paso(new SetCollapsedCommand(mapa, [_arbol.A.Id, duplicar.Copies[0].Id], collapsed: true));
         Paso(new DeleteNodesCommand(mapa, [_arbol.A1a.Id, _arbol.A2.Id]));
         Paso(new ReparentNodeCommand(mapa, _arbol.B.Id, _arbol.A.Id, index: 0));
         Paso(new DeleteNodesCommand(mapa, [_arbol.B.Id]));
