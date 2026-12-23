@@ -7,6 +7,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.4.0] - 2026-12-23
+
 ### Añadido
 
 - Ventana principal con menú (Archivo, Edición, Ver, Insertar, Formato, Disposición y Ayuda), barra de herramientas, lienzo, panel de propiedades (vacío por ahora) y barra de estado con el número de nodos, la selección y el zoom.
@@ -91,7 +93,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Integración continua en GitHub Actions (Windows).
 - Documentación: README, ADR 0001 de elección tecnológica, guía para GitHub y avisos de terceros.
 
-[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.3.0...HEAD
+[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.0.1...v0.1.0
