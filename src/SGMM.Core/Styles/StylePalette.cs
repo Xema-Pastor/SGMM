@@ -92,6 +92,28 @@ public sealed class StylePalette
         return palette;
     }
 
+    /// <summary>
+    /// Reconstruye una paleta a partir de sus estilos. Descarta los estilos sin Id o con el Id
+    /// repetido y añade los integrados que falten; cada corrección se comunica a <paramref name="problem"/>.
+    /// </summary>
+    /// <param name="nodeTypes">Estilos de nodo.</param>
+    /// <param name="connectorTypes">Estilos de conector.</param>
+    /// <param name="groupTypes">Estilos de grupo.</param>
+    /// <param name="problem">Recibe la descripción de cada corrección (puede lanzar una excepción para abortar).</param>
+    internal static StylePalette Restore(
+        IEnumerable<NodeType> nodeTypes,
+        IEnumerable<ConnectorType> connectorTypes,
+        IEnumerable<GroupType> groupTypes,
+        Action<string> problem)
+    {
+        var palette = new StylePalette();
+        var defaults = CreateDefault();
+        RestoreList(nodeTypes, palette._nodeTypes, defaults._nodeTypes, t => t.Id, "nodo", problem);
+        RestoreList(connectorTypes, palette._connectorTypes, defaults._connectorTypes, t => t.Id, "conector", problem);
+        RestoreList(groupTypes, palette._groupTypes, defaults._groupTypes, t => t.Id, "grupo", problem);
+        return palette;
+    }
+
     /// <summary>Añade un estilo de nodo nuevo.</summary>
     /// <param name="nodeType">Estilo; su Id no puede existir ya.</param>
     internal void AddNodeType(NodeType nodeType) => Add(_nodeTypes, nodeType, t => t.Id);
@@ -131,6 +153,45 @@ public sealed class StylePalette
         }
 
         list.Add(item);
+    }
+
+    private static void RestoreList<T>(
+        IEnumerable<T> source,
+        List<T> target,
+        List<T> builtIns,
+        Func<T, string> idOf,
+        string kind,
+        Action<string> problem)
+        where T : class
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        foreach (var item in source)
+        {
+            var id = item is null ? null : idOf(item);
+            if (item is null || string.IsNullOrWhiteSpace(id))
+            {
+                problem($"Se descarta un estilo de {kind} sin identificador.");
+                continue;
+            }
+
+            if (target.Exists(t => idOf(t) == id))
+            {
+                problem($"El estilo de {kind} «{id}» está repetido; se conserva el primero.");
+                continue;
+            }
+
+            target.Add(item);
+        }
+
+        foreach (var builtIn in builtIns)
+        {
+            var id = idOf(builtIn);
+            if (!target.Exists(t => idOf(t) == id))
+            {
+                problem($"Falta el estilo integrado de {kind} «{id}»; se añade con sus valores predeterminados.");
+                target.Add(builtIn);
+            }
+        }
     }
 
     private static T Replace<T>(List<T> list, T item, Func<T, string> idOf)

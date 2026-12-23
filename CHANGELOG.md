@@ -7,6 +7,10 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Reconstrucción de un mapa completo a partir de su descripción (`MindMap.ToSnapshot` y `MindMap.Restore`), comprobando todas las reglas del modelo.
+
 ### Corregido
 
 - Caracteres mal codificados en los comentarios y en los mensajes de error de `MindMap` (por ejemplo, «sÃ­ mismo» en lugar de «sí mismo»).

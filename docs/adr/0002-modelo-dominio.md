@@ -68,6 +68,16 @@ Los grupos que conservan algún miembro solo pierden los borrados. Devuelve un `
 
 Las consultas (`GetChildren`, `GetDescendants`, `GetPathToRoot`, `GetDepth`, `IsDescendantOf`, `CanReparent`, `GetEffectiveStyle`…) son públicas. Las operaciones que modifican (`AddChild`, `AddConnector`, `AddGroup`, `AddLink`, `RemoveNode`, `Reparent` y las de `StylePalette`) y los *setters* de las entidades son `internal`. Así, la regla 3 de CLAUDE.md la impone el compilador: la interfaz, Layout y Persistence **no pueden** modificar el modelo sin pasar por un comando de Core. Las pruebas acceden con `InternalsVisibleTo`.
 
+### Reconstrucción: `MapSnapshot`, `ToSnapshot` y `Restore`
+
+Persistence necesita crear un mapa completo a partir de un archivo sin acceder a los *setters*. Para eso Core ofrece una descripción inmutable del mapa (`MapSnapshot`, con `NodeSnapshot`, `BranchSnapshot`, `ConnectorSnapshot` y `GroupSnapshot`):
+
+- `MindMap.ToSnapshot()` describe un mapa existente.
+- `MindMap.Restore(snapshot, repairs)` crea un mapa **nuevo** y comprueba todas las invariantes. No modifica ningún mapa existente, así que no es un comando ni pasa por la pila de deshacer.
+- Los nodos de la descripción están **anidados** (cada uno lleva sus hijos y su rama), de modo que la jerarquía no puede tener ciclos ni nodos huérfanos.
+- **Modo estricto** (`repairs` nulo): cualquier incoherencia lanza `ArgumentException`. **Modo tolerante**: corrige lo que puede (estilos que no están en la paleta, Ids repetidos, ramas que faltan, enlaces, conexiones y miembros de grupo que apuntan a nodos que no existen…) y describe cada corrección en `repairs`. La lectura de archivos usa el modo tolerante y muestra las correcciones como avisos.
+- Los recorridos son iterativos: admite árboles de cualquier profundidad.
+
 ### Estilos: paleta del mapa y cambios locales
 
 ```
@@ -97,9 +107,8 @@ MindMap.Settings: GeneralSettings (fondo, cuadrícula y tema de menús)
 
 ## Pendiente
 
-- Comandos de dominio y pila de deshacer y rehacer (fase 3).
+- Comandos de dominio y pila de deshacer y rehacer (fase 5 del plan).
 - Borrar estilos de la paleta: se hará como comando, que deberá impedir borrar un estilo de `BuiltInStyleIds` o uno en uso (o reasignar sus elementos).
-- Vía pública para que Persistence reconstruya un mapa leído de archivo validando las invariantes (por ejemplo, `MindMap.Restore(...)`), sin exponer los *setters*.
 - `Node.Notes` existe pero no se usa todavía.
 
 ## Alternativas consideradas

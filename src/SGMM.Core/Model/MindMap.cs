@@ -22,7 +22,7 @@ namespace SGMM.Core.Model;
 /// de Core solo se podrá modificar mediante comandos que se pueden deshacer.
 /// </para>
 /// </remarks>
-public sealed class MindMap
+public sealed partial class MindMap
 {
     private readonly Dictionary<Guid, Node> _nodes = [];
     private readonly Dictionary<Guid, List<Guid>> _childIds = [];
