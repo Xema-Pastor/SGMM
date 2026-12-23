@@ -1,0 +1,113 @@
+using SGMM.Core.Commands;
+using SGMM.Core.Geometry;
+using SGMM.Core.Model;
+using SGMM.Core.Tests.Model;
+
+namespace SGMM.Core.Tests.Commands;
+
+/// <summary>
+/// Secuencias largas con todos los comandos: deshacer y rehacer encadenados deben pasar por
+/// exactamente los mismos estados del mapa.
+/// </summary>
+public class EncadenadoTests
+{
+    private readonly ArbolDePrueba _arbol = new();
+    private readonly UndoRedoStack _historial = new();
+
+    [Fact]
+    public void TodosLosComandos_DeshacerYRehacerPasoAPaso_RecorrenLosMismosEstados()
+    {
+        var mapa = _arbol.Mapa;
+        mapa.AddLink(_arbol.B.Id, LinkRef.ToNode(_arbol.A1a.Id));
+        mapa.AddGroup([_arbol.A1.Id, _arbol.B.Id]);
+        var estados = new List<string> { EstadoDelMapa.De(mapa) };
+
+        void Paso(IUndoableCommand comando)
+        {
+            _historial.Execute(comando);
+            estados.Add(EstadoDelMapa.De(mapa));
+        }
+
+        var crear = new AddChildNodeCommand(mapa, _arbol.B.Id, "Nuevo", new Point2D(200, 50));
+        Paso(crear);
+        var nuevo = crear.CreatedNode!.Id;
+        Paso(new SetNodeTextCommand(mapa, nuevo, "Renombrado"));
+        Paso(new AddFreeConnectorCommand(mapa, nuevo, _arbol.A1a.Id));
+        Paso(new ReparentNodeCommand(mapa, _arbol.A1.Id, nuevo));
+        Paso(MoveNodesCommand.WithDescendants(mapa, [nuevo], 30, -10));
+        Paso(new SetNodeKindCommand(mapa, [nuevo, _arbol.A2.Id], NodeKind.PlainText));
+        Paso(new SetNodeTextCommand(mapa, _arbol.Central.Id, "Proyecto"));
+        Paso(new DeleteNodesCommand(mapa, [_arbol.A1a.Id, _arbol.A2.Id]));
+        Paso(new ReparentNodeCommand(mapa, _arbol.B.Id, _arbol.A.Id, index: 0));
+        Paso(new DeleteNodesCommand(mapa, [_arbol.B.Id]));
+
+        for (var i = estados.Count - 2; i >= 0; i--)
+        {
+            _historial.Undo();
+            Assert.Equal(estados[i], EstadoDelMapa.De(mapa));
+        }
+
+        for (var i = 1; i < estados.Count; i++)
+        {
+            _historial.Redo();
+            Assert.Equal(estados[i], EstadoDelMapa.De(mapa));
+        }
+    }
+
+    [Fact]
+    public void Transaccion_ReconectarYRecolocar_SeDeshaceComoUnPaso()
+    {
+        var mapa = _arbol.Mapa;
+        var antes = EstadoDelMapa.De(mapa);
+
+        using (var transaccion = _historial.BeginTransaction("Reconectar nodo"))
+        {
+            _historial.Execute(new ReparentNodeCommand(mapa, _arbol.A1.Id, _arbol.B.Id));
+            _historial.Execute(MoveNodesCommand.WithDescendants(mapa, [_arbol.A1.Id], 100, 40));
+            transaccion.Commit();
+        }
+
+        var despues = EstadoDelMapa.De(mapa);
+        _historial.Undo();
+        Assert.Equal(antes, EstadoDelMapa.De(mapa));
+        _historial.Redo();
+        Assert.Equal(despues, EstadoDelMapa.De(mapa));
+    }
+
+    [Fact]
+    public void DeshacerParcialYRamaNueva_ElHistorialSigueSiendoCoherente()
+    {
+        var mapa = _arbol.Mapa;
+        var inicial = EstadoDelMapa.De(mapa);
+        _historial.Execute(new DeleteNodesCommand(mapa, [_arbol.A1.Id]));
+        _historial.Execute(new AddFreeConnectorCommand(mapa, _arbol.A2.Id, _arbol.B.Id));
+        _historial.Undo();
+        _historial.Undo();
+
+        _historial.Execute(new ReparentNodeCommand(mapa, _arbol.A1.Id, _arbol.B.Id));
+        _historial.Execute(new DeleteNodesCommand(mapa, [_arbol.B.Id]));
+        Assert.False(_historial.CanRedo);
+
+        _historial.Undo();
+        _historial.Undo();
+        Assert.Equal(inicial, EstadoDelMapa.De(mapa));
+    }
+
+    [Fact]
+    public void MarcaDeModificado_SigueAlHistorial()
+    {
+        var mapa = _arbol.Mapa;
+        _historial.Execute(new DeleteNodesCommand(mapa, [_arbol.B.Id]));
+        _historial.MarkSaved();
+        Assert.True(_historial.IsAtSavePoint);
+
+        _historial.Execute(new ReparentNodeCommand(mapa, _arbol.A2.Id, _arbol.A1.Id));
+        Assert.False(_historial.IsAtSavePoint);
+
+        _historial.Undo();
+        Assert.True(_historial.IsAtSavePoint);
+
+        _historial.Undo();
+        Assert.False(_historial.IsAtSavePoint);
+    }
+}
