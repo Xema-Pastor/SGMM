@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-23 · Versión: **0.4.0**
+> Última actualización: 2026-12-23 · Versión: **0.5.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
@@ -132,12 +132,50 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - 0.4.0: `dotnet build` sin avisos y `dotnet test` con 261 pruebas correctas (213 en la 0.3.0). Verificado a mano el 2026-12-23 por el responsable: todo funciona; la lista de recientes mostraba archivos borrados y se corrigió.
 
 ### Pendiente
-- Al guardar no se actualiza `MapMetadata.ModifiedAt`, y `MindMap.Title` no cambia con el texto del nodo central: hace falta un comando en Core (propuesto para la fase 5).
+- Al guardar no se actualiza `MapMetadata.ModifiedAt`, y `MindMap.Title` no cambia con el texto del nodo central: hace falta un comando en Core (propuesto para la fase 5). El título se resolvió en la fase 5; la fecha sigue pendiente.
 - La fase 6 prevé Espacio para plegar y desplegar ramas: hay que distinguir pulsar Espacio de mantenerlo para desplazar el lienzo.
-- Las conexiones libres que traiga un archivo se dibujan como una línea discontinua recta; su edición llega en la fase 5 (creación) y la 8 (estilos).
+- Las conexiones libres que traiga un archivo se dibujan como una línea discontinua recta; su creación llegó en la fase 5; su edición y sus estilos llegan en la fase 8.
 - La App no tiene proyecto de pruebas (CLAUDE.md solo las exige en Core, Layout y Persistence).
 
+## Fase 5: deshacer y rehacer, borrado y reconexión ✅
+
+### Hecho (0.5.0)
+- **Core**:
+  - `UndoRedoStack.BeginTransaction`: transacciones (anidables) cuyos comandos forman un único paso de deshacer. Si se liberan sin confirmar, se deshacen. Deshacer, rehacer y vaciar no se permiten con una transacción abierta.
+  - Comandos `DeleteNodesCommand` (uno o varios nodos con su subárbol), `ReparentNodeCommand` (impide ciclos), `AddFreeConnectorCommand` y `SetNodeKindCommand` (estándar o texto simple).
+  - `SetNodeTextCommand` cambia también `MindMap.Title` si el nodo es el central.
+  - `MindMap.RestoreRemoval` deshace un `RemoveNode` dejando el mapa idéntico, incluido el orden de hermanos, conectores, grupos, miembros y enlaces. Para ello `NodeRemoval` guarda las posiciones originales en propiedades internas.
+  - `MindMap.RemoveFreeConnector` e `InsertFreeConnector`, ambos internos.
+- **App**:
+  - Supr borra; se pide confirmación si se borran más de 10 nodos (`DocumentViewModel.DeleteConfirmationThreshold`).
+  - Alt + arrastrar sobre otro nodo reconecta: el destino se resalta en verde si es válido y en rojo si no, y se dibuja la rama prevista.
+  - Edición > Reconectar a… (Ctrl+R): el siguiente clic elige el nuevo padre; Esc o un clic fuera de los nodos cancela.
+  - Al reconectar, cada nodo se recoloca con su subárbol junto al nuevo padre, en una transacción (un solo paso de deshacer).
+  - Ctrl + arrastrar desde el borde de un nodo crea una conexión libre; el cursor cambia a cruz sobre el borde.
+  - Formato > Tipo de nodo.
+  - `IDialogService.Confirm`.
+
+### Decisiones tomadas
+| Decisión | Motivo |
+|---|---|
+| Transacciones en `UndoRedoStack`, además de `CompositeCommand` | Algunos pasos necesitan ver el mapa ya modificado para calcular el siguiente comando (por ejemplo, colocar varios nodos reconectados uno debajo de otro). |
+| Al reconectar, el nodo se recoloca junto al nuevo padre | Si se quedara donde estaba, la rama nueva cruzaría el lienzo. La colocación es la misma que la de un nodo nuevo (`NewNodePlacement`). |
+| Alt + soltar sobre un destino no válido no cambia nada; Alt + soltar en vacío mueve los nodos sin reconectar | Así no se pierde un arrastre por soltar Alt un momento tarde. |
+| Ctrl + clic en el interior de un nodo sigue alternando la selección; solo el borde (7 px de pantalla) inicia una conexión | El enunciado pide arrastrar «desde el borde» y así no se pierde Ctrl + clic. |
+| No se crea una conexión libre repetida entre los mismos dos nodos (en cualquier sentido) | Dos líneas superpuestas no se distinguen en el lienzo. |
+| Versión 0.5.0 | Funcionalidad nueva y compatible: borrar, reconectar, conexiones libres y cambio de tipo. El formato de archivo no cambia. |
+| Umbral de confirmación del borrado: más de 10 nodos | Es el N del enunciado. Por debajo no se pregunta porque el borrado se puede deshacer. |
+| Cambiar el tipo = cambiar la clase de nodo (estándar o texto simple) | Son las dos clases del modelo. Si el nodo usa el estilo integrado de su clase, pasa al de la otra; si usa uno propio, lo conserva. |
+
+### Verificación
+- 0.5.0: `dotnet build` sin avisos y `dotnet test` con 324 pruebas correctas (261 en la 0.4.0). Cada commit de la fase compila y pasa sus pruebas por separado. La aplicación arranca y abre `samples/ejemplo.tmm`.
+- Pendiente: que el responsable pruebe a mano los gestos (Alt + arrastrar, Ctrl + arrastrar desde el borde, Reconectar a…, Supr con más de 10 nodos).
+
+### Pendiente
+- `MapMetadata.ModifiedAt` sigue sin actualizarse al guardar. Hacerlo con un comando dejaría un paso «Guardar» en el historial; parece más adecuado que lo ponga Persistence al escribir. Queda para decidir.
+- Las conexiones libres aún no se pueden seleccionar ni borrar sueltas (se borran con sus nodos o con Deshacer). Su edición llega en la fase 8.
+- Borrar estilos de la paleta (pendiente de la fase 2): no se ha hecho porque no hay interfaz de estilos hasta la fase 7.
+
 ## Próximas fases (orientativo, según el plan de `interaccion_con_claude.md`)
-- Fase 5: resto de comandos (borrar con Supr, reconectar, cambiar tipo, conexiones libres), comando para la fecha de modificación y el título del mapa.
 - Fase 6: atajos de teclado centralizados.
 - Fase 11: algoritmos de disposición en Layout.
