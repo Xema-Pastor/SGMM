@@ -7,6 +7,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.5.0] - 2026-12-23
+
 ### Añadido
 
 - Borrar los nodos seleccionados con Supr (también en Edición > Borrar y en la barra de herramientas). Se borran con todos sus descendientes, sus conexiones y los enlaces que apuntaban a ellos. Si el borrado afecta a más de 10 nodos, se pide confirmación. Después queda seleccionado el padre.
