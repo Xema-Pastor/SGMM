@@ -1,5 +1,7 @@
 using System.Windows;
 using Microsoft.Win32;
+using SGMM.App.ViewModels;
+using SGMM.App.Views;
 
 namespace SGMM.App.Services;
 
@@ -9,6 +11,8 @@ public sealed class WpfDialogService(Func<Window?> owner) : IDialogService
 {
     private const string Caption = "SGMM";
     private const string Filter = "Mapas SGMM (*.tmm)|*.tmm|Todos los archivos (*.*)|*.*";
+
+    private Window? _activeWindow;
 
     /// <inheritdoc />
     public string? AskOpenPath()
@@ -73,9 +77,25 @@ public sealed class WpfDialogService(Func<Window?> owner) : IDialogService
         }
     }
 
+    /// <inheritdoc />
+    public void ShowKeyboardShortcuts(ShortcutsViewModel viewModel)
+    {
+        var window = new ShortcutsWindow(viewModel) { Owner = owner() };
+        _activeWindow = window;
+        try
+        {
+            window.ShowDialog();
+        }
+        finally
+        {
+            _activeWindow = null;
+        }
+    }
+
     private MessageBoxResult Show(string message, MessageBoxButton buttons, MessageBoxImage image)
     {
-        var window = owner();
+        // Con la ventana de atajos abierta, los mensajes se muestran sobre ella.
+        var window = _activeWindow ?? owner();
         return window is null
             ? MessageBox.Show(message, Caption, buttons, image)
             : MessageBox.Show(window, message, Caption, buttons, image);

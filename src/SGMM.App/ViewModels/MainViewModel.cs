@@ -3,8 +3,10 @@ using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
+using System.Windows.Input;
 using SGMM.App.Mvvm;
 using SGMM.App.Services;
+using SGMM.App.Shortcuts;
 using SGMM.Core.Model;
 using SGMM.Persistence;
 
@@ -29,6 +31,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly RecentFilesStore _recentFiles;
     private readonly INodeMeasurer _measurer;
+    private readonly KeyMapStore _keyMapStore;
     private DocumentViewModel _document;
     private double _zoom = 1.0;
 
@@ -36,14 +39,20 @@ public sealed class MainViewModel : ObservableObject
     /// <param name="dialogs">Diálogos.</param>
     /// <param name="recentFiles">Lista de archivos recientes.</param>
     /// <param name="measurer">Medidas de los nodos.</param>
-    public MainViewModel(IDialogService dialogs, RecentFilesStore recentFiles, INodeMeasurer measurer)
+    /// <param name="keyMapStore">Archivo del mapa de atajos.</param>
+    public MainViewModel(IDialogService dialogs, RecentFilesStore recentFiles, INodeMeasurer measurer, KeyMapStore keyMapStore)
     {
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(recentFiles);
         ArgumentNullException.ThrowIfNull(measurer);
+        ArgumentNullException.ThrowIfNull(keyMapStore);
         _dialogs = dialogs;
         _recentFiles = recentFiles;
         _measurer = measurer;
+        _keyMapStore = keyMapStore;
+        KeyMap = keyMapStore.Load(CommandRegistry.CreateDefault());
+        Gestures = ShortcutTexts.Gestures(KeyMap);
+        ToolTips = ShortcutTexts.ToolTips(KeyMap);
         _document = CreateNewDocument();
         _document.PropertyChanged += OnDocumentPropertyChanged;
 
@@ -58,9 +67,20 @@ public sealed class MainViewModel : ObservableObject
         ActualSizeCommand = new RelayCommand(() => Zoom = 1.0);
         FitToWindowCommand = new RelayCommand(() => FitToWindowRequested?.Invoke(this, EventArgs.Empty));
         AboutCommand = new RelayCommand(ShowAbout);
+        KeyboardShortcutsCommand = new RelayCommand(ShowKeyboardShortcuts);
+        NotAvailableCommand = new RelayCommand(() => { }, () => false);
 
         RefreshRecentFiles();
     }
+
+    /// <summary>Atajos de teclado de la aplicación.</summary>
+    public KeyMap KeyMap { get; }
+
+    /// <summary>Atajo de cada comando para los menús: <c>InputGestureText="{Binding Gestures[Delete]}"</c>.</summary>
+    public ShortcutTexts Gestures { get; }
+
+    /// <summary>Nombre y atajo de cada comando para las ayudas emergentes: <c>ToolTip="{Binding ToolTips[Delete]}"</c>.</summary>
+    public ShortcutTexts ToolTips { get; }
 
     /// <summary>Pide a la vista que ajuste el zoom para ver todo el mapa.</summary>
     public event EventHandler? FitToWindowRequested;
@@ -155,6 +175,72 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>Ayuda &gt; Acerca de.</summary>
     public RelayCommand AboutCommand { get; }
+
+    /// <summary>Ayuda &gt; Atajos de teclado.</summary>
+    public RelayCommand KeyboardShortcutsCommand { get; }
+
+    /// <summary>Opciones que llegarán en una versión posterior (imprimir, exportar, agrupar, vínculos): siempre desactivado.</summary>
+    public RelayCommand NotAvailableCommand { get; }
+
+    /// <summary>Comando que ejecuta cada entrada del registro de atajos, con el documento abierto ahora.</summary>
+    /// <param name="commandId">Identificador del registro (<see cref="CommandIds"/>).</param>
+    /// <returns>El comando, o <see langword="null"/> si el identificador no se conoce.</returns>
+    public ICommand? GetCommand(string commandId) => commandId switch
+    {
+        CommandIds.New => NewCommand,
+        CommandIds.Open => OpenCommand,
+        CommandIds.Save => SaveCommand,
+        CommandIds.SaveAs => SaveAsCommand,
+        CommandIds.Undo => Document.UndoCommand,
+        CommandIds.Redo => Document.RedoCommand,
+        CommandIds.EditText => Document.EditTextCommand,
+        CommandIds.Delete => Document.DeleteCommand,
+        CommandIds.Duplicate => Document.DuplicateCommand,
+        CommandIds.ReparentTo => Document.ReparentToCommand,
+        CommandIds.SelectAll => Document.SelectAllCommand,
+        CommandIds.AddChild => Document.AddChildCommand,
+        CommandIds.AddSibling => Document.AddSiblingCommand,
+        CommandIds.ZoomIn => ZoomInCommand,
+        CommandIds.ZoomOut => ZoomOutCommand,
+        CommandIds.ActualSize => ActualSizeCommand,
+        CommandIds.FitToWindow => FitToWindowCommand,
+        CommandIds.ToggleFold => Document.ToggleFoldCommand,
+        CommandIds.NavigateUp => Document.NavigateUpCommand,
+        CommandIds.NavigateDown => Document.NavigateDownCommand,
+        CommandIds.NavigateLeft => Document.NavigateLeftCommand,
+        CommandIds.NavigateRight => Document.NavigateRightCommand,
+        CommandIds.ToStandard => Document.ToStandardCommand,
+        CommandIds.ToPlainText => Document.ToPlainTextCommand,
+        CommandIds.KeyboardShortcuts => KeyboardShortcutsCommand,
+        CommandIds.About => AboutCommand,
+        CommandIds.Print or CommandIds.Export or CommandIds.Group or CommandIds.Ungroup or CommandIds.InsertLink => NotAvailableCommand,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Ejecuta el comando que tenga asignada la combinación, si actúa donde está el foco. La vista
+    /// lo llama con cada tecla que no ha gestionado ningún control.
+    /// </summary>
+    /// <param name="chord">Combinación pulsada.</param>
+    /// <param name="context">Dónde está el foco.</param>
+    /// <returns>
+    /// <see langword="true"/> si la combinación pertenece a un comando que actúa ahí (aunque ahora no
+    /// se pueda ejecutar): la tecla ya no debe hacer nada más.
+    /// </returns>
+    public bool TryExecuteShortcut(KeyChord chord, KeyboardContext context)
+    {
+        if (ShortcutRouter.Resolve(KeyMap, chord, context) is not { } definition || GetCommand(definition.Id) is not { } command)
+        {
+            return false;
+        }
+
+        if (command.CanExecute(null))
+        {
+            command.Execute(null);
+        }
+
+        return true;
+    }
 
     /// <summary>
     /// Si hay cambios sin guardar, pregunta si se guardan. Devuelve <see langword="true"/> si se puede
@@ -324,6 +410,12 @@ public sealed class MainViewModel : ObservableObject
         _dialogs.ShowInfo(
             "Acerca de SGMM",
             $"SGMM - Sistema de Gestión de Mapas Mentales\nVersión {version}\n\n© TYPSA. Uso interno exclusivo.");
+    }
+
+    private void ShowKeyboardShortcuts()
+    {
+        Document.CancelEdit();
+        _dialogs.ShowKeyboardShortcuts(new ShortcutsViewModel(KeyMap, _keyMapStore, _dialogs));
     }
 
     private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)

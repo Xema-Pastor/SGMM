@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using SGMM.App.Shortcuts;
 using SGMM.App.ViewModels;
 using SGMM.Core.Commands;
 using SGMM.Core.Model;
@@ -25,8 +26,13 @@ namespace SGMM.App.Views;
 /// el puntero; rueda y Mayús + rueda para desplazarse en vertical y en horizontal; clic, Ctrl + clic y
 /// rectángulo para seleccionar; arrastrar para mover nodos con sus descendientes; Alt + arrastrar sobre
 /// otro nodo para reconectarlos a él; Ctrl + arrastrar desde el borde de un nodo para crear una conexión
-/// libre; doble clic o F2 para editar el texto; Tab para crear un hijo, Enter para crear un hermano y
-/// Supr para borrar.
+/// libre; doble clic para editar el texto; clic en el indicador de una rama plegada para desplegarla.
+/// </para>
+/// <para>
+/// Los atajos de teclado (Tab, Enter, F2, Supr, flechas…) no se gestionan aquí: la ventana los resuelve
+/// con el mapa de atajos. El lienzo solo se ocupa de Esc, de Espacio (mantenerlo y arrastrar desplaza;
+/// pulsarlo y soltarlo sin arrastrar lanza <see cref="ShortcutRequested"/>) y de Tab mientras se edita.
+/// Los descendientes de las ramas plegadas no se dibujan.
 /// </para>
 /// </remarks>
 public sealed class MapCanvas : FrameworkElement
@@ -65,6 +71,7 @@ public sealed class MapCanvas : FrameworkElement
     private bool _updatingZoom;
     private bool _fitPending = true;
     private bool _spaceDown;
+    private bool _spacePanned;
 
     private Gesture _gesture;
     private Point _gestureStart;
@@ -143,6 +150,19 @@ public sealed class MapCanvas : FrameworkElement
         get => (double)GetValue(ZoomProperty);
         set => SetValue(ZoomProperty, value);
     }
+
+    /// <summary>
+    /// Pide ejecutar el atajo de una combinación que el lienzo recibe de forma especial: Espacio pulsado
+    /// y soltado sin arrastrar, o Tab (con o sin modificadores) mientras se edita el texto de un nodo,
+    /// después de confirmarlo.
+    /// </summary>
+    public event EventHandler<KeyChordEventArgs>? ShortcutRequested;
+
+    /// <summary>Indica si hay un gesto del ratón en curso (arrastre, selección, conexión…).</summary>
+    public bool IsGestureActive => _gesture != Gesture.None;
+
+    /// <summary>Indica si se está editando el texto de un nodo.</summary>
+    public bool IsEditingText => _editor.IsKeyboardFocusWithin;
 
     /// <inheritdoc />
     protected override int VisualChildrenCount => _children.Count;
@@ -261,6 +281,7 @@ public sealed class MapCanvas : FrameworkElement
         var point = e.GetPosition(this);
         if (e.ChangedButton == MouseButton.Middle || (e.ChangedButton == MouseButton.Left && _spaceDown))
         {
+            _spacePanned |= _spaceDown;
             StartGesture(Gesture.Pan, point);
             e.Handled = true;
             return;
@@ -272,6 +293,13 @@ public sealed class MapCanvas : FrameworkElement
         }
 
         var world = ScreenToWorld(point);
+        if (!document.IsPickingParent && HitTestFoldBadge(world) is Guid foldedId)
+        {
+            // Clic en el indicador de una rama plegada: se despliega.
+            document.ToggleFold(foldedId);
+            e.Handled = true;
+            return;
+        }
         if (document.IsPickingParent)
         {
             // «Reconectar a…»: un clic en un nodo válido lo elige como padre; fuera de los nodos, cancela.
@@ -521,36 +549,19 @@ public sealed class MapCanvas : FrameworkElement
             return;
         }
 
-        var noModifiers = Keyboard.Modifiers == ModifierKeys.None;
+        // Los demás atajos (Tab, Enter, F2, Supr, flechas…) los resuelve la ventana con el mapa de atajos.
         switch (e.Key)
         {
-            case Key.Space:
-                if (!e.IsRepeat)
+            case Key.Space when Keyboard.Modifiers == ModifierKeys.None:
+                // Mantener Espacio y arrastrar desplaza el lienzo; pulsarlo y soltarlo sin arrastrar
+                // ejecuta su atajo (por defecto, plegar o desplegar), al soltar.
+                if (!e.IsRepeat && !_spaceDown)
                 {
                     _spaceDown = true;
+                    _spacePanned = false;
                     UpdateCursor();
                 }
 
-                e.Handled = true;
-                break;
-
-            case Key.Tab when noModifiers:
-                Execute(document.AddChildCommand);
-                e.Handled = true;
-                break;
-
-            case Key.Enter when noModifiers:
-                Execute(document.AddSiblingCommand);
-                e.Handled = true;
-                break;
-
-            case Key.F2 when noModifiers:
-                Execute(document.EditTextCommand);
-                e.Handled = true;
-                break;
-
-            case Key.Delete when noModifiers && _gesture == Gesture.None:
-                Execute(document.DeleteCommand);
                 e.Handled = true;
                 break;
 
@@ -577,11 +588,16 @@ public sealed class MapCanvas : FrameworkElement
     protected override void OnKeyUp(KeyEventArgs e)
     {
         base.OnKeyUp(e);
-        if (e.Key == Key.Space)
+        if (e.Key == Key.Space && _spaceDown)
         {
+            var tapped = !_spacePanned && _gesture == Gesture.None && !_editor.IsKeyboardFocusWithin;
             _spaceDown = false;
             UpdateCursor();
             e.Handled = true;
+            if (tapped)
+            {
+                ShortcutRequested?.Invoke(this, new KeyChordEventArgs(new KeyChord(Key.Space)));
+            }
         }
         else if (IsModifierKey(e))
         {
@@ -634,6 +650,7 @@ public sealed class MapCanvas : FrameworkElement
             oldDocument.MapChanged -= OnMapChanged;
             oldDocument.SelectionChanged -= OnMapChanged;
             oldDocument.PropertyChanged -= OnDocumentPropertyChanged;
+            oldDocument.BringIntoViewRequested -= OnBringIntoViewRequested;
         }
 
         CancelGesture();
@@ -645,6 +662,7 @@ public sealed class MapCanvas : FrameworkElement
             newDocument.MapChanged += OnMapChanged;
             newDocument.SelectionChanged += OnMapChanged;
             newDocument.PropertyChanged += OnDocumentPropertyChanged;
+            newDocument.BringIntoViewRequested += OnBringIntoViewRequested;
         }
 
         Sync();
@@ -653,6 +671,34 @@ public sealed class MapCanvas : FrameworkElement
     }
 
     private void OnMapChanged(object? sender, EventArgs e) => Sync();
+
+    /// <summary>Desplaza el lienzo lo justo para que el nodo se vea entero, con un pequeño margen.</summary>
+    private void OnBringIntoViewRequested(object? sender, Guid nodeId)
+    {
+        if (!_visuals.TryGetValue(nodeId, out var visual) || ActualWidth <= 0 || ActualHeight <= 0)
+        {
+            return;
+        }
+
+        const double Margin = 24;
+        var bounds = visual.Bounds;
+        var left = (bounds.Left * _scale) + _offset.X;
+        var top = (bounds.Top * _scale) + _offset.Y;
+        var right = (bounds.Right * _scale) + _offset.X;
+        var bottom = (bounds.Bottom * _scale) + _offset.Y;
+
+        static double Shift(double start, double end, double size) =>
+            start < Margin || end - start > size - (2 * Margin) ? Margin - start
+            : end > size - Margin ? size - Margin - end
+            : 0;
+
+        var shift = new Vector(Shift(left, right, ActualWidth), Shift(top, bottom, ActualHeight));
+        if (shift.X != 0 || shift.Y != 0)
+        {
+            _offset += shift;
+            UpdateWorldTransform();
+        }
+    }
 
     private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -688,17 +734,30 @@ public sealed class MapCanvas : FrameworkElement
         var map = document.Map;
         var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
-        if (_visuals.Count > map.Nodes.Count || _visuals.Keys.Any(id => !map.ContainsNode(id)))
+        // Los descendientes de las ramas plegadas no se dibujan; sus conectores tampoco, porque les falta un extremo.
+        var hidden = new HashSet<Guid>();
+        foreach (var node in map.Nodes)
         {
-            foreach (var id in _visuals.Keys.Where(id => !map.ContainsNode(id)).ToList())
+            if (node.IsCollapsed)
             {
-                _nodesLayer.Children.Remove(_visuals[id]);
-                _visuals.Remove(id);
+                hidden.UnionWith(map.GetDescendants(node.Id).Select(n => n.Id));
             }
         }
 
+        foreach (var id in _visuals.Keys.Where(id => !map.ContainsNode(id) || hidden.Contains(id)).ToList())
+        {
+            _nodesLayer.Children.Remove(_visuals[id]);
+            _visuals.Remove(id);
+        }
+
+        var rootCenterX = map.Root.Position.X + (NodeAppearance.SizeOf(map.Root).Width / 2);
         foreach (var node in map.Nodes)
         {
+            if (hidden.Contains(node.Id))
+            {
+                continue;
+            }
+
             if (!_visuals.TryGetValue(node.Id, out var visual))
             {
                 visual = new NodeVisual(node.Id);
@@ -706,7 +765,9 @@ public sealed class MapCanvas : FrameworkElement
                 _nodesLayer.Children.Add(visual);
             }
 
-            visual.Update(node, document.IsSelected(node.Id), pixelsPerDip);
+            var foldedCount = node.IsCollapsed ? map.GetDescendants(node.Id).Count : 0;
+            var badgeOnLeft = !node.IsRoot && node.Position.X + (NodeAppearance.SizeOf(node).Width / 2) < rootCenterX;
+            visual.Update(node, document.IsSelected(node.Id), pixelsPerDip, foldedCount, badgeOnLeft);
         }
 
         RedrawConnectors();
@@ -801,6 +862,25 @@ public sealed class MapCanvas : FrameworkElement
             if (bounds.Contains(worldPoint))
             {
                 return visual.NodeId;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Nodo plegado cuyo indicador (el círculo con el número de nodos ocultos) está bajo el punto.</summary>
+    private Guid? HitTestFoldBadge(Point worldPoint)
+    {
+        var tolerance = 2 / _scale;
+        foreach (var visual in _visuals.Values)
+        {
+            if (visual.BadgeBounds is Rect badge)
+            {
+                badge.Inflate(tolerance, tolerance);
+                if (badge.Contains(worldPoint))
+                {
+                    return visual.NodeId;
+                }
             }
         }
 
@@ -1071,14 +1151,6 @@ public sealed class MapCanvas : FrameworkElement
         };
     }
 
-    private static void Execute(ICommand command)
-    {
-        if (command.CanExecute(null))
-        {
-            command.Execute(null);
-        }
-    }
-
     // ───────────────────────────── Vista ─────────────────────────────
 
     private Point ScreenToWorld(Point point) => new((point.X - _offset.X) / _scale, (point.Y - _offset.Y) / _scale);
@@ -1186,11 +1258,13 @@ public sealed class MapCanvas : FrameworkElement
                 break;
 
             case Key.Tab:
-                // Confirma el texto y crea un hijo del nodo editado, como en otros editores de mapas.
+                // Confirma el texto y ejecuta el atajo de la combinación con Tab (por defecto, Tab crea
+                // un hijo del nodo editado), como en otros editores de mapas.
                 if (Document is { } document)
                 {
+                    var chord = new KeyChord(Key.Tab, Keyboard.Modifiers);
                     document.CommitEdit(_editor.Text);
-                    Execute(document.AddChildCommand);
+                    ShortcutRequested?.Invoke(this, new KeyChordEventArgs(chord));
                 }
 
                 e.Handled = true;

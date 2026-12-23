@@ -7,6 +7,22 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Ventana Ayuda > Atajos de teclado (Ctrl+Mayús+L): lista de todos los comandos por categoría con su atajo, buscador (por nombre, categoría o atajo, sin distinguir mayúsculas ni tildes) y cambio de atajos. Al pulsar una combinación se avisa si ya la usa otro comando y, si se asigna, se le quita a ese comando. También se pueden añadir atajos alternativos, quitar los de un comando y volver a los de por defecto. Los cambios se aplican al aceptar.
+- Los atajos cambiados se guardan en `%APPDATA%\TYPSA\SGMM\keymap.xml`. Solo se guardan los que difieren de los de por defecto.
+- Atajos por defecto parecidos a los de XMind y MindManager: Tab (hijo), Enter (hermano), F2 (editar), Supr (borrar), Ctrl+D (duplicar), Ctrl+0 (ajustar a la ventana), Ctrl+más y Ctrl+menos (zoom, también con el teclado numérico), flechas (navegar entre nodos) y Espacio (plegar y desplegar). Ctrl+G, Ctrl+Mayús+G, Ctrl+L, Ctrl+P y Ctrl+E quedan reservados para agrupar, desagrupar, insertar un vínculo, imprimir y exportar, que llegarán en versiones posteriores; sus opciones ya aparecen, desactivadas, en los menús.
+- Edición > Duplicar (Ctrl+D): copia los nodos seleccionados con todos sus descendientes y los coloca debajo del original. Se copian también sus estilos, enlaces y conexiones internas.
+- Ver > Plegar o desplegar rama (Espacio): oculta o vuelve a mostrar los descendientes de los nodos seleccionados. Un nodo plegado muestra un círculo con el número de nodos ocultos; al pulsarlo, la rama se despliega. Mantener Espacio y arrastrar sigue desplazando el lienzo.
+- Ver > Ir a (flechas): izquierda y derecha suben al padre o bajan al hijo según el lado del mapa, y arriba y abajo pasan al hermano o, si no hay, al nodo más cercano. El lienzo se desplaza para que se vea el nodo elegido.
+- En `SGMM.Core`, comandos para duplicar nodos (`DuplicateNodesCommand`) y plegar o desplegar ramas (`SetCollapsedCommand`), y la consulta `MindMap.IsHidden`. En `SGMM.Layout`, la navegación con flechas (`NodeNavigation`).
+
+### Cambiado
+
+- Todos los atajos de teclado están en un único registro de comandos y cada opción de menú muestra su atajo actual, también después de cambiarlo.
+- Al crear un hijo de un nodo plegado, o al reconectar nodos a él, la rama se despliega en el mismo paso de deshacer.
+- Seleccionar todo (Ctrl+A) solo selecciona los nodos visibles.
+
 ## [0.5.0] - 2026-12-23
 
 ### Añadido
@@ -109,6 +125,7 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Documentación: README, ADR 0001 de elección tecnológica, guía para GitHub y avisos de terceros.
 
 [Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.4.0...HEAD
+[0.5.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.1.0...v0.2.0

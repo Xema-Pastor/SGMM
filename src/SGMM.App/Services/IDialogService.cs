@@ -45,4 +45,8 @@ public interface IDialogService
     /// <param name="title">Título.</param>
     /// <param name="message">Mensaje.</param>
     void ShowInfo(string title, string message);
+
+    /// <summary>Muestra la ventana Atajos de teclado y espera a que se cierre.</summary>
+    /// <param name="viewModel">ViewModel de la ventana.</param>
+    void ShowKeyboardShortcuts(ViewModels.ShortcutsViewModel viewModel);
 }

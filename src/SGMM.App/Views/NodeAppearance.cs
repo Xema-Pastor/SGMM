@@ -38,6 +38,10 @@ internal static class NodeAppearance
     /// <summary>Resalte de un destino no válido (por ejemplo, un descendiente: se crearía un ciclo).</summary>
     public static readonly Pen InvalidTargetPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0xD1, 0x34, 0x38))), 2.5) { DashStyle = DashStyles.Dash });
 
+    /// <summary>Indicador de rama plegada: círculo con el número de nodos ocultos.</summary>
+    public static readonly Brush FoldBadgeFill = Brushes.White;
+    public static readonly Brush FoldBadgeText = Frozen(new SolidColorBrush(Color.FromRgb(0x1F, 0x4E, 0x79)));
+
     /// <summary>Línea de vista previa de la rama o la conexión que se va a crear.</summary>
     public static readonly Pen PreviewLinePen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x2E, 0x9E, 0x5B))), 2) { DashStyle = DashStyles.Dash });
 

@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using SGMM.App.Services;
+using SGMM.App.Shortcuts;
 using SGMM.App.ViewModels;
 using SGMM.App.Views;
 
@@ -19,7 +20,7 @@ public partial class App : Application
         DispatcherUnhandledException += OnDispatcherUnhandledException;
 
         var dialogs = new WpfDialogService(() => MainWindow);
-        var viewModel = new MainViewModel(dialogs, new RecentFilesStore(), new NodeMeasurer());
+        var viewModel = new MainViewModel(dialogs, new RecentFilesStore(), new NodeMeasurer(), new KeyMapStore());
         var window = new MainWindow(viewModel);
         MainWindow = window;
         window.Show();

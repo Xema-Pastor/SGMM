@@ -1,5 +1,8 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using SGMM.App.Shortcuts;
 using SGMM.App.ViewModels;
 
 namespace SGMM.App;
@@ -23,7 +26,41 @@ public partial class MainWindow : Window
 
         viewModel.FitToWindowRequested += (_, _) => Canvas.FitToWindow();
         viewModel.CloseRequested += (_, _) => Close();
+        Canvas.ShortcutRequested += (_, e) => viewModel.TryExecuteShortcut(e.Chord, KeyboardContext.Map);
         Loaded += (_, _) => Canvas.Focus();
+    }
+
+    /// <summary>
+    /// Atajos de teclado: cada tecla que no ha gestionado ningún control (el cuadro de texto de un nodo,
+    /// un menú abierto…) se pasa al ViewModel con el contexto en el que se ha pulsado.
+    /// </summary>
+    /// <inheritdoc />
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled)
+        {
+            return;
+        }
+
+        KeyboardContext context;
+        if (Keyboard.FocusedElement is TextBoxBase || Canvas.IsEditingText)
+        {
+            context = KeyboardContext.Typing;
+        }
+        else if (Canvas.IsKeyboardFocused && !Canvas.IsGestureActive)
+        {
+            context = KeyboardContext.Map;
+        }
+        else
+        {
+            context = KeyboardContext.Other;
+        }
+
+        if (_viewModel.TryExecuteShortcut(KeyChord.FromEvent(e), context))
+        {
+            e.Handled = true;
+        }
     }
 
     private void OnFileMenuOpened(object sender, RoutedEventArgs e)

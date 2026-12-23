@@ -59,8 +59,14 @@ public sealed class DocumentViewModel : ObservableObject
         AddChildCommand = new RelayCommand(AddChild, () => PrimarySelectionId is not null);
         AddSiblingCommand = new RelayCommand(AddSibling, () => PrimarySelectionId is not null);
         EditTextCommand = new RelayCommand(() => BeginEdit(PrimarySelectionId!.Value), () => PrimarySelectionId is not null);
-        SelectAllCommand = new RelayCommand(() => SetSelection(Map.Nodes.Select(n => n.Id), additive: false));
+        SelectAllCommand = new RelayCommand(() => SetSelection(Map.Nodes.Where(n => !Map.IsHidden(n.Id)).Select(n => n.Id), additive: false));
         DeleteCommand = new RelayCommand(DeleteSelection, () => DeleteNodesCommand.TopLevel(Map, _selection).Count > 0);
+        DuplicateCommand = new RelayCommand(DuplicateSelection, () => DeleteNodesCommand.TopLevel(Map, _selection).Count > 0);
+        ToggleFoldCommand = new RelayCommand(ToggleFoldSelection, () => SetCollapsedCommand.ToggleTarget(Map, _selection) is not null);
+        NavigateUpCommand = new RelayCommand(() => Navigate(NavigationDirection.Up));
+        NavigateDownCommand = new RelayCommand(() => Navigate(NavigationDirection.Down));
+        NavigateLeftCommand = new RelayCommand(() => Navigate(NavigationDirection.Left));
+        NavigateRightCommand = new RelayCommand(() => Navigate(NavigationDirection.Right));
         ReparentToCommand = new RelayCommand(BeginReparentPick, () => DeleteNodesCommand.TopLevel(Map, _selection).Count > 0);
         ToPlainTextCommand = new RelayCommand(
             () => SetKind(NodeKind.PlainText),
@@ -75,6 +81,12 @@ public sealed class DocumentViewModel : ObservableObject
 
     /// <summary>Se lanza cuando cambia la selección.</summary>
     public event EventHandler? SelectionChanged;
+
+    /// <summary>
+    /// Pide a la vista que desplace el lienzo, si hace falta, para que se vea el nodo indicado
+    /// (por ejemplo, al llegar a él con las flechas).
+    /// </summary>
+    public event EventHandler<Guid>? BringIntoViewRequested;
 
     /// <summary>Mapa.</summary>
     public MindMap Map { get; }
@@ -146,6 +158,24 @@ public sealed class DocumentViewModel : ObservableObject
 
     /// <summary>Borra los nodos seleccionados con sus descendientes (Supr).</summary>
     public RelayCommand DeleteCommand { get; }
+
+    /// <summary>Duplica los nodos seleccionados con sus descendientes (Ctrl+D).</summary>
+    public RelayCommand DuplicateCommand { get; }
+
+    /// <summary>Pliega las ramas de los nodos seleccionados o, si ya están plegadas, las despliega (Espacio).</summary>
+    public RelayCommand ToggleFoldCommand { get; }
+
+    /// <summary>Selecciona el nodo de arriba (flecha arriba).</summary>
+    public RelayCommand NavigateUpCommand { get; }
+
+    /// <summary>Selecciona el nodo de abajo (flecha abajo).</summary>
+    public RelayCommand NavigateDownCommand { get; }
+
+    /// <summary>Selecciona el nodo de la izquierda (flecha izquierda).</summary>
+    public RelayCommand NavigateLeftCommand { get; }
+
+    /// <summary>Selecciona el nodo de la derecha (flecha derecha).</summary>
+    public RelayCommand NavigateRightCommand { get; }
 
     /// <summary>Empieza «Reconectar a…»: el siguiente nodo en el que se haga clic será el nuevo padre de la selección.</summary>
     public RelayCommand ReparentToCommand { get; }
@@ -305,6 +335,7 @@ public sealed class DocumentViewModel : ObservableObject
             .Where(id => Map.GetNode(id).ParentId != newParentId)
             .ToList();
         using var transaction = History.BeginTransaction(moving.Count == 1 ? "Reconectar nodo" : "Reconectar nodos");
+        ExpandIfCollapsed(newParentId);
         foreach (var id in moving)
         {
             // Se calcula antes de reconectar: así el nodo se coloca debajo de los hijos que ya tiene el nuevo padre.
@@ -425,6 +456,86 @@ public sealed class DocumentViewModel : ObservableObject
         History.MarkSaved();
     }
 
+    /// <summary>
+    /// Pliega la rama del nodo o, si está plegada, la despliega (por ejemplo, al pulsar su indicador).
+    /// </summary>
+    /// <param name="nodeId">Nodo.</param>
+    /// <returns><see langword="true"/> si ha cambiado.</returns>
+    public bool ToggleFold(Guid nodeId)
+    {
+        if (SetCollapsedCommand.ToggleTarget(Map, [nodeId]) is not bool collapse)
+        {
+            return false;
+        }
+
+        CancelEdit();
+        History.Execute(new SetCollapsedCommand(Map, [nodeId], collapse));
+        return true;
+    }
+
+    private void ToggleFoldSelection()
+    {
+        if (SetCollapsedCommand.ToggleTarget(Map, _selection) is not bool collapse)
+        {
+            return;
+        }
+
+        CancelEdit();
+        CancelReparentPick();
+        History.Execute(new SetCollapsedCommand(Map, [.. _selection], collapse));
+    }
+
+    private void ExpandIfCollapsed(Guid nodeId)
+    {
+        if (SetCollapsedCommand.WouldChange(Map, [nodeId], collapsed: false))
+        {
+            History.Execute(new SetCollapsedCommand(Map, [nodeId], collapsed: false));
+        }
+    }
+
+    private void DuplicateSelection()
+    {
+        CancelEdit();
+        CancelReparentPick();
+        var topLevel = DeleteNodesCommand.TopLevel(Map, _selection);
+        if (topLevel.Count == 0)
+        {
+            return;
+        }
+
+        // Cada copia se coloca justo debajo del subárbol de su original.
+        var command = new DuplicateNodesCommand(Map, topLevel, id =>
+        {
+            var node = Map.GetNode(id);
+            var bottom = Map.GetDescendants(id).Append(node).Max(n => n.Position.Y + _measurer.SizeOf(n).Height);
+            return (0, bottom - node.Position.Y + NewNodePlacement.VerticalGap);
+        });
+        History.Execute(command);
+        SetSelection(command.Copies.Select(c => c.Id), additive: false);
+        if (PrimarySelectionId is Guid primary)
+        {
+            BringIntoViewRequested?.Invoke(this, primary);
+        }
+    }
+
+    private void Navigate(NavigationDirection direction)
+    {
+        CancelEdit();
+        if (PrimarySelectionId is not Guid from || !Map.ContainsNode(from))
+        {
+            // Sin selección, las flechas empiezan por el nodo central.
+            SelectOnly(Map.Root.Id);
+            BringIntoViewRequested?.Invoke(this, Map.Root.Id);
+            return;
+        }
+
+        if (NodeNavigation.Find(Map, from, direction, _measurer.SizeOf) is Guid target)
+        {
+            SelectOnly(target);
+            BringIntoViewRequested?.Invoke(this, target);
+        }
+    }
+
     private void DeleteSelection()
     {
         CancelEdit();
@@ -437,7 +548,7 @@ public sealed class DocumentViewModel : ObservableObject
 
         var count = DeleteNodesCommand.CountAffected(Map, topLevel);
         if (count > DeleteConfirmationThreshold
-            && !_dialogs.Confirm($"Se van a borrar {count} nodos (los seleccionados y todos sus descendientes).\n\n¿Quiere continuar? Podrá deshacerlo con Ctrl+Z."))
+            && !_dialogs.Confirm($"Se van a borrar {count} nodos (los seleccionados y todos sus descendientes).\n\n¿Quiere continuar? Podrá deshacerlo con Edición > Deshacer."))
         {
             return;
         }
@@ -533,20 +644,33 @@ public sealed class DocumentViewModel : ObservableObject
         var size = _measurer.SizeOfStandardNode(NewNodeText);
         var position = NewNodePlacement.ForChild(Map, parentId, size, _measurer.SizeOf);
         var command = new AddChildNodeCommand(Map, parentId, NewNodeText, position, index);
-        History.Execute(command);
+        if (Map.GetNode(parentId).IsCollapsed)
+        {
+            // Un hijo de una rama plegada no se vería: se despliega en el mismo paso de deshacer.
+            using var transaction = History.BeginTransaction(command.Description);
+            ExpandIfCollapsed(parentId);
+            History.Execute(command);
+            transaction.Commit();
+        }
+        else
+        {
+            History.Execute(command);
+        }
+
         BeginEdit(command.CreatedNode!.Id);
+        BringIntoViewRequested?.Invoke(this, command.CreatedNode.Id);
     }
 
     private void OnHistoryChanged(object? sender, EventArgs e)
     {
-        // Lo que se deshizo puede haber quitado nodos seleccionados.
-        var removed = _selection.RemoveWhere(id => !Map.ContainsNode(id));
-        if (_primaryId is Guid p && !Map.ContainsNode(p))
+        // Lo que se deshizo puede haber quitado nodos seleccionados, y al plegar una rama sus nodos dejan de verse.
+        var removed = _selection.RemoveWhere(id => !Map.ContainsNode(id) || Map.IsHidden(id));
+        if (_primaryId is Guid p && !_selection.Contains(p))
         {
             _primaryId = _selection.Count > 0 ? _selection.Last() : null;
         }
 
-        if (EditingNodeId is Guid editing && !Map.ContainsNode(editing))
+        if (EditingNodeId is Guid editing && (!Map.ContainsNode(editing) || Map.IsHidden(editing)))
         {
             EditingNodeId = null;
         }

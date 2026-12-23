@@ -36,30 +36,18 @@
         </Style>
     </Window.Resources>
 
-    <Window.InputBindings>
-        <KeyBinding Gesture="Ctrl+N" Command="{Binding NewCommand}" />
-        <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenCommand}" />
-        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
-        <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" />
-        <KeyBinding Gesture="Ctrl+Z" Command="{Binding Document.UndoCommand}" />
-        <KeyBinding Gesture="Ctrl+Y" Command="{Binding Document.RedoCommand}" />
-        <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding Document.RedoCommand}" />
-        <KeyBinding Gesture="Ctrl+A" Command="{Binding Document.SelectAllCommand}" />
-        <KeyBinding Gesture="Ctrl+R" Command="{Binding Document.ReparentToCommand}" />
-        <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding ZoomInCommand}" />
-        <KeyBinding Gesture="Ctrl+Add" Command="{Binding ZoomInCommand}" />
-        <KeyBinding Gesture="Ctrl+OemMinus" Command="{Binding ZoomOutCommand}" />
-        <KeyBinding Gesture="Ctrl+Subtract" Command="{Binding ZoomOutCommand}" />
-        <KeyBinding Gesture="Ctrl+D0" Command="{Binding FitToWindowCommand}" />
-        <KeyBinding Gesture="Ctrl+NumPad0" Command="{Binding FitToWindowCommand}" />
-    </Window.InputBindings>
+    <!--
+        Los atajos de teclado no se declaran aquí: los resuelve MainWindow.OnKeyDown con el mapa de
+        atajos (Ayuda > Atajos de teclado). Los menús muestran el atajo actual de cada comando con
+        Gestures[Id], y las ayudas emergentes de la barra de herramientas, con ToolTips[Id].
+    -->
 
     <DockPanel>
         <!-- Menú principal -->
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="_Archivo" SubmenuOpened="OnFileMenuOpened">
-                <MenuItem Header="_Nuevo" InputGestureText="Ctrl+N" Command="{Binding NewCommand}" />
-                <MenuItem Header="_Abrir…" InputGestureText="Ctrl+O" Command="{Binding OpenCommand}" />
+                <MenuItem Header="_Nuevo" InputGestureText="{Binding Gestures[New]}" Command="{Binding NewCommand}" />
+                <MenuItem Header="_Abrir…" InputGestureText="{Binding Gestures[Open]}" Command="{Binding OpenCommand}" />
                 <MenuItem Header="Abrir _reciente"
                           IsEnabled="{Binding HasRecentFiles}"
                           ItemsSource="{Binding RecentFiles}">
@@ -73,91 +61,118 @@
                     </MenuItem.ItemContainerStyle>
                 </MenuItem>
                 <Separator />
-                <MenuItem Header="_Guardar" InputGestureText="Ctrl+S" Command="{Binding SaveCommand}" />
-                <MenuItem Header="Guardar _como…" InputGestureText="Ctrl+Mayús+S" Command="{Binding SaveAsCommand}" />
+                <MenuItem Header="_Guardar" InputGestureText="{Binding Gestures[Save]}" Command="{Binding SaveCommand}" />
+                <MenuItem Header="Guardar _como…" InputGestureText="{Binding Gestures[SaveAs]}" Command="{Binding SaveAsCommand}" />
                 <Separator />
+                <MenuItem Header="_Imprimir…" InputGestureText="{Binding Gestures[Print]}" Command="{Binding NotAvailableCommand}"
+                          ToolTip="Disponible en una versión posterior." ToolTipService.ShowOnDisabled="True" />
+                <MenuItem Header="_Exportar…" InputGestureText="{Binding Gestures[Export]}" Command="{Binding NotAvailableCommand}"
+                          ToolTip="Disponible en una versión posterior." ToolTipService.ShowOnDisabled="True" />
+                <Separator />
+                <!-- Alt+F4 es del sistema: no está en el registro de atajos ni se puede cambiar. -->
                 <MenuItem Header="_Salir" InputGestureText="Alt+F4" Command="{Binding ExitCommand}" />
             </MenuItem>
             <MenuItem Header="_Edición">
-                <MenuItem Header="{Binding Document.UndoHeader}" InputGestureText="Ctrl+Z" Command="{Binding Document.UndoCommand}" />
-                <MenuItem Header="{Binding Document.RedoHeader}" InputGestureText="Ctrl+Y" Command="{Binding Document.RedoCommand}" />
+                <MenuItem Header="{Binding Document.UndoHeader}" InputGestureText="{Binding Gestures[Undo]}" Command="{Binding Document.UndoCommand}" />
+                <MenuItem Header="{Binding Document.RedoHeader}" InputGestureText="{Binding Gestures[Redo]}" Command="{Binding Document.RedoCommand}" />
                 <Separator />
-                <MenuItem Header="_Editar texto" InputGestureText="F2" Command="{Binding Document.EditTextCommand}" />
-                <MenuItem Header="_Borrar" InputGestureText="Supr" Command="{Binding Document.DeleteCommand}" />
-                <MenuItem Header="Re_conectar a…" InputGestureText="Ctrl+R" Command="{Binding Document.ReparentToCommand}"
+                <MenuItem Header="_Editar texto" InputGestureText="{Binding Gestures[EditText]}" Command="{Binding Document.EditTextCommand}" />
+                <MenuItem Header="_Borrar" InputGestureText="{Binding Gestures[Delete]}" Command="{Binding Document.DeleteCommand}" />
+                <MenuItem Header="_Duplicar" InputGestureText="{Binding Gestures[Duplicate]}" Command="{Binding Document.DuplicateCommand}"
+                          ToolTip="Copia los nodos seleccionados con todos sus descendientes y los coloca debajo." />
+                <MenuItem Header="Re_conectar a…" InputGestureText="{Binding Gestures[ReparentTo]}" Command="{Binding Document.ReparentToCommand}"
                           ToolTip="Elija con un clic el nuevo padre de los nodos seleccionados. También: Alt + arrastrar sobre el nuevo padre." />
                 <Separator />
-                <MenuItem Header="Seleccionar _todo" InputGestureText="Ctrl+A" Command="{Binding Document.SelectAllCommand}" />
+                <MenuItem Header="A_grupar" InputGestureText="{Binding Gestures[Group]}" Command="{Binding NotAvailableCommand}"
+                          ToolTip="Disponible en una versión posterior." ToolTipService.ShowOnDisabled="True" />
+                <MenuItem Header="Desagr_upar" InputGestureText="{Binding Gestures[Ungroup]}" Command="{Binding NotAvailableCommand}"
+                          ToolTip="Disponible en una versión posterior." ToolTipService.ShowOnDisabled="True" />
+                <Separator />
+                <MenuItem Header="Seleccionar _todo" InputGestureText="{Binding Gestures[SelectAll]}" Command="{Binding Document.SelectAllCommand}" />
             </MenuItem>
             <MenuItem Header="_Ver">
-                <MenuItem Header="_Acercar" InputGestureText="Ctrl++" Command="{Binding ZoomInCommand}" />
-                <MenuItem Header="A_lejar" InputGestureText="Ctrl+-" Command="{Binding ZoomOutCommand}" />
-                <MenuItem Header="_Tamaño real (100 %)" Command="{Binding ActualSizeCommand}" />
-                <MenuItem Header="Ajustar a la _ventana" InputGestureText="Ctrl+0" Command="{Binding FitToWindowCommand}" />
+                <MenuItem Header="_Acercar" InputGestureText="{Binding Gestures[ZoomIn]}" Command="{Binding ZoomInCommand}" />
+                <MenuItem Header="A_lejar" InputGestureText="{Binding Gestures[ZoomOut]}" Command="{Binding ZoomOutCommand}" />
+                <MenuItem Header="_Tamaño real (100 %)" InputGestureText="{Binding Gestures[ActualSize]}" Command="{Binding ActualSizeCommand}" />
+                <MenuItem Header="Ajustar a la _ventana" InputGestureText="{Binding Gestures[FitToWindow]}" Command="{Binding FitToWindowCommand}" />
+                <Separator />
+                <MenuItem Header="_Plegar o desplegar rama" InputGestureText="{Binding Gestures[ToggleFold]}" Command="{Binding Document.ToggleFoldCommand}"
+                          ToolTip="Oculta o vuelve a mostrar los descendientes de los nodos seleccionados. También: clic en el círculo con el número de nodos ocultos." />
+                <MenuItem Header="_Ir a">
+                    <MenuItem Header="Nodo de _arriba" InputGestureText="{Binding Gestures[NavigateUp]}" Command="{Binding Document.NavigateUpCommand}" />
+                    <MenuItem Header="Nodo de a_bajo" InputGestureText="{Binding Gestures[NavigateDown]}" Command="{Binding Document.NavigateDownCommand}" />
+                    <MenuItem Header="Nodo de la _izquierda" InputGestureText="{Binding Gestures[NavigateLeft]}" Command="{Binding Document.NavigateLeftCommand}" />
+                    <MenuItem Header="Nodo de la _derecha" InputGestureText="{Binding Gestures[NavigateRight]}" Command="{Binding Document.NavigateRightCommand}" />
+                </MenuItem>
             </MenuItem>
             <MenuItem Header="_Insertar">
-                <MenuItem Header="Nodo _hijo" InputGestureText="Tab" Command="{Binding Document.AddChildCommand}" />
-                <MenuItem Header="Nodo h_ermano" InputGestureText="Enter" Command="{Binding Document.AddSiblingCommand}" />
+                <MenuItem Header="Nodo _hijo" InputGestureText="{Binding Gestures[AddChild]}" Command="{Binding Document.AddChildCommand}" />
+                <MenuItem Header="Nodo h_ermano" InputGestureText="{Binding Gestures[AddSibling]}" Command="{Binding Document.AddSiblingCommand}" />
+                <Separator />
+                <MenuItem Header="_Vínculo…" InputGestureText="{Binding Gestures[InsertLink]}" Command="{Binding NotAvailableCommand}"
+                          ToolTip="Disponible en una versión posterior." ToolTipService.ShowOnDisabled="True" />
                 <Separator />
                 <MenuItem Header="Conexión libre: Ctrl + arrastrar desde el borde de un nodo" IsEnabled="False" />
             </MenuItem>
             <MenuItem Header="_Formato">
                 <MenuItem Header="_Tipo de nodo">
-                    <MenuItem Header="Nodo _estándar" Command="{Binding Document.ToStandardCommand}" />
-                    <MenuItem Header="_Texto simple" Command="{Binding Document.ToPlainTextCommand}" />
+                    <MenuItem Header="Nodo _estándar" InputGestureText="{Binding Gestures[ToStandard]}" Command="{Binding Document.ToStandardCommand}" />
+                    <MenuItem Header="_Texto simple" InputGestureText="{Binding Gestures[ToPlainText]}" Command="{Binding Document.ToPlainTextCommand}" />
                 </MenuItem>
             </MenuItem>
             <MenuItem Header="_Disposición">
                 <MenuItem Header="(Disponible en una versión posterior)" IsEnabled="False" />
             </MenuItem>
             <MenuItem Header="A_yuda">
-                <MenuItem Header="_Acerca de SGMM" Command="{Binding AboutCommand}" />
+                <MenuItem Header="_Atajos de teclado…" InputGestureText="{Binding Gestures[KeyboardShortcuts]}" Command="{Binding KeyboardShortcutsCommand}" />
+                <Separator />
+                <MenuItem Header="A_cerca de SGMM" InputGestureText="{Binding Gestures[About]}" Command="{Binding AboutCommand}" />
             </MenuItem>
         </Menu>
 
         <!-- Barra de herramientas -->
         <ToolBarTray DockPanel.Dock="Top" IsLocked="True">
             <ToolBar>
-                <Button Style="{StaticResource ToolButton}" Command="{Binding NewCommand}" ToolTip="Nuevo (Ctrl+N)">
+                <Button Style="{StaticResource ToolButton}" Command="{Binding NewCommand}" ToolTip="{Binding ToolTips[New]}">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE8A5;" />
                 </Button>
-                <Button Style="{StaticResource ToolButton}" Command="{Binding OpenCommand}" ToolTip="Abrir (Ctrl+O)">
+                <Button Style="{StaticResource ToolButton}" Command="{Binding OpenCommand}" ToolTip="{Binding ToolTips[Open]}">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE8E5;" />
                 </Button>
-                <Button Style="{StaticResource ToolButton}" Command="{Binding SaveCommand}" ToolTip="Guardar (Ctrl+S)">
+                <Button Style="{StaticResource ToolButton}" Command="{Binding SaveCommand}" ToolTip="{Binding ToolTips[Save]}">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE74E;" />
                 </Button>
                 <Separator />
-                <Button Style="{StaticResource ToolButton}" Command="{Binding Document.UndoCommand}" ToolTip="Deshacer (Ctrl+Z)">
+                <Button Style="{StaticResource ToolButton}" Command="{Binding Document.UndoCommand}" ToolTip="{Binding ToolTips[Undo]}">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE7A7;" />
                 </Button>
-                <Button Style="{StaticResource ToolButton}" Command="{Binding Document.RedoCommand}" ToolTip="Rehacer (Ctrl+Y)">
+                <Button Style="{StaticResource ToolButton}" Command="{Binding Document.RedoCommand}" ToolTip="{Binding ToolTips[Redo]}">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE7A6;" />
                 </Button>
                 <Separator />
-                <Button Style="{StaticResource ToolButton}" Command="{Binding Document.AddChildCommand}" ToolTip="Insertar nodo hijo (Tab)">
+                <Button Style="{StaticResource ToolButton}" Command="{Binding Document.AddChildCommand}" ToolTip="{Binding ToolTips[AddChild]}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE710;" />
                         <TextBlock Style="{StaticResource ToolLabel}" Text="Hijo" />
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource ToolButton}" Command="{Binding Document.AddSiblingCommand}" ToolTip="Insertar nodo hermano (Enter)">
+                <Button Style="{StaticResource ToolButton}" Command="{Binding Document.AddSiblingCommand}" ToolTip="{Binding ToolTips[AddSibling]}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE710;" />
                         <TextBlock Style="{StaticResource ToolLabel}" Text="Hermano" />
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource ToolButton}" Command="{Binding Document.DeleteCommand}" ToolTip="Borrar (Supr)">
+                <Button Style="{StaticResource ToolButton}" Command="{Binding Document.DeleteCommand}" ToolTip="{Binding ToolTips[Delete]}">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE74D;" />
                 </Button>
                 <Separator />
-                <Button Style="{StaticResource ToolButton}" Command="{Binding ZoomOutCommand}" ToolTip="Alejar (Ctrl+-)">
+                <Button Style="{StaticResource ToolButton}" Command="{Binding ZoomOutCommand}" ToolTip="{Binding ToolTips[ZoomOut]}">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE71F;" />
                 </Button>
-                <Button Style="{StaticResource ToolButton}" Command="{Binding ZoomInCommand}" ToolTip="Acercar (Ctrl++)">
+                <Button Style="{StaticResource ToolButton}" Command="{Binding ZoomInCommand}" ToolTip="{Binding ToolTips[ZoomIn]}">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE8A3;" />
                 </Button>
-                <Button Style="{StaticResource ToolButton}" Command="{Binding FitToWindowCommand}" ToolTip="Ajustar a la ventana (Ctrl+0)">
+                <Button Style="{StaticResource ToolButton}" Command="{Binding FitToWindowCommand}" ToolTip="{Binding ToolTips[FitToWindow]}">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE9A6;" />
                 </Button>
             </ToolBar>
