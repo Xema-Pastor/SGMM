@@ -162,6 +162,27 @@ public sealed partial class MindMap
     }
 
     /// <summary>
+    /// Indica si el nodo está oculto porque algún antepasado suyo tiene la rama plegada
+    /// (<see cref="Node.IsCollapsed"/>). El propio nodo plegado sigue visible; se ocultan sus descendientes.
+    /// </summary>
+    /// <param name="nodeId">Id del nodo.</param>
+    /// <exception cref="KeyNotFoundException">Si el nodo no existe.</exception>
+    public bool IsHidden(Guid nodeId)
+    {
+        var current = GetNode(nodeId);
+        while (current.ParentId is Guid parentId)
+        {
+            current = _nodes[parentId];
+            if (current.IsCollapsed)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Indica si el nodo se puede colgar de <paramref name="newParentId"/>: ambos existen,
     /// el nodo no es el central y el nuevo padre no es el propio nodo ni uno de sus descendientes.
     /// </summary>
