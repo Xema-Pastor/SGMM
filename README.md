@@ -48,6 +48,7 @@ SGMM.sln
 │   ├── SGMM.Persistence/    Lectura y escritura del formato .tmm (→ Core)
 │   └── SGMM.App/            Aplicación WPF, patrón MVVM (→ Core, Layout, Persistence)
 ├── tests/
+│   ├── SGMM.App.Tests/      Atajos de teclado y ventana de atajos (sin abrir ventanas)
 │   ├── SGMM.Core.Tests/
 │   ├── SGMM.Layout.Tests/
 │   └── SGMM.Persistence.Tests/

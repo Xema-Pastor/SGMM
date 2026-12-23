@@ -16,7 +16,7 @@ SGMM usa el mínimo posible de dependencias externas. Solo se admiten licencias 
 - **Repositorio:** https://github.com/xunit/xunit
 - **Licencia:** Apache License 2.0, https://github.com/xunit/xunit/blob/main/LICENSE
 - **Copyright:** .NET Foundation and Contributors
-- **Usado en:** `tests/SGMM.Core.Tests`, `tests/SGMM.Layout.Tests`, `tests/SGMM.Persistence.Tests`
+- **Usado en:** `tests/SGMM.Core.Tests`, `tests/SGMM.Layout.Tests`, `tests/SGMM.Persistence.Tests`, `tests/SGMM.App.Tests`
 - **Justificación:** las pruebas de Core, Layout y Persistence son obligatorias y hace falta un marco de pruebas. xUnit es el estándar de facto en .NET y en la versión 3 se ejecuta sobre Microsoft Testing Platform con un único paquete, sin necesidad de `Microsoft.NET.Test.Sdk` ni de un adaptador VSTest aparte. Es una dependencia **solo de pruebas**: no forma parte de la aplicación que se distribuye.
 - **Dependencias transitivas** (también solo de pruebas y sin distribuir):
 
