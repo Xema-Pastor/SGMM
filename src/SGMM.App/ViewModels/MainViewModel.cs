@@ -1,21 +1,370 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
 using SGMM.App.Mvvm;
+using SGMM.App.Services;
+using SGMM.Core.Model;
+using SGMM.Persistence;
 
 namespace SGMM.App.ViewModels;
 
 /// <summary>
-/// ViewModel de la ventana principal.
+/// ViewModel de la ventana principal: archivos, documento abierto, zoom y barra de estado.
 /// </summary>
 public sealed class MainViewModel : ObservableObject
 {
-    private string _title = "SGMM - Sistema de Gestión de Mapas Mentales";
+    /// <summary>Zoom mínimo (10 %).</summary>
+    public const double MinZoom = 0.1;
 
-    /// <summary>Título de la ventana.</summary>
-    public string Title
+    /// <summary>Zoom máximo (400 %).</summary>
+    public const double MaxZoom = 4.0;
+
+    /// <summary>Factor de cada paso de Acercar y Alejar.</summary>
+    public const double ZoomStep = 1.2;
+
+    private const string NewMapTitle = "Idea central";
+
+    private readonly IDialogService _dialogs;
+    private readonly RecentFilesStore _recentFiles;
+    private readonly INodeMeasurer _measurer;
+    private DocumentViewModel _document;
+    private double _zoom = 1.0;
+
+    /// <summary>Crea el ViewModel con un mapa nuevo.</summary>
+    /// <param name="dialogs">Diálogos.</param>
+    /// <param name="recentFiles">Lista de archivos recientes.</param>
+    /// <param name="measurer">Medidas de los nodos.</param>
+    public MainViewModel(IDialogService dialogs, RecentFilesStore recentFiles, INodeMeasurer measurer)
     {
-        get => _title;
-        set => SetProperty(ref _title, value);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(recentFiles);
+        ArgumentNullException.ThrowIfNull(measurer);
+        _dialogs = dialogs;
+        _recentFiles = recentFiles;
+        _measurer = measurer;
+        _document = CreateNewDocument();
+        _document.PropertyChanged += OnDocumentPropertyChanged;
+
+        NewCommand = new RelayCommand(New);
+        OpenCommand = new RelayCommand(Open);
+        OpenRecentCommand = new RelayCommand<RecentFileItem>(item => { if (item is not null) { OpenRecent(item); } });
+        SaveCommand = new RelayCommand(() => Save());
+        SaveAsCommand = new RelayCommand(() => SaveAs());
+        ExitCommand = new RelayCommand(() => CloseRequested?.Invoke(this, EventArgs.Empty));
+        ZoomInCommand = new RelayCommand(() => Zoom *= ZoomStep, () => Zoom < MaxZoom);
+        ZoomOutCommand = new RelayCommand(() => Zoom /= ZoomStep, () => Zoom > MinZoom);
+        ActualSizeCommand = new RelayCommand(() => Zoom = 1.0);
+        FitToWindowCommand = new RelayCommand(() => FitToWindowRequested?.Invoke(this, EventArgs.Empty));
+        AboutCommand = new RelayCommand(ShowAbout);
+
+        RefreshRecentFiles();
     }
 
-    /// <summary>Texto provisional mostrado en el lienzo vacío.</summary>
-    public string WelcomeText => "SGMM: estructura inicial";
+    /// <summary>Pide a la vista que ajuste el zoom para ver todo el mapa.</summary>
+    public event EventHandler? FitToWindowRequested;
+
+    /// <summary>Pide a la vista que cierre la ventana (que preguntará por los cambios sin guardar).</summary>
+    public event EventHandler? CloseRequested;
+
+    /// <summary>Documento abierto.</summary>
+    public DocumentViewModel Document
+    {
+        get => _document;
+        private set
+        {
+            var old = _document;
+            if (SetProperty(ref _document, value))
+            {
+                old.PropertyChanged -= OnDocumentPropertyChanged;
+                value.PropertyChanged += OnDocumentPropertyChanged;
+                OnPropertyChanged(nameof(Title));
+                OnPropertyChanged(nameof(NodeCountText));
+                OnPropertyChanged(nameof(SelectionText));
+                RelayCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    /// <summary>Título de la ventana: nombre del documento, un asterisco si tiene cambios, y la aplicación.</summary>
+    public string Title => $"{Document.DisplayName}{(Document.IsModified ? " *" : string.Empty)} - SGMM";
+
+    /// <summary>Zoom del lienzo (1 = 100 %), entre <see cref="MinZoom"/> y <see cref="MaxZoom"/>.</summary>
+    public double Zoom
+    {
+        get => _zoom;
+        set
+        {
+            if (SetProperty(ref _zoom, Math.Clamp(value, MinZoom, MaxZoom)))
+            {
+                OnPropertyChanged(nameof(ZoomText));
+            }
+        }
+    }
+
+    /// <summary>Zoom para la barra de estado.</summary>
+    public string ZoomText => string.Create(CultureInfo.CurrentCulture, $"{Math.Round(Zoom * 100)} %");
+
+    /// <summary>Número de nodos para la barra de estado.</summary>
+    public string NodeCountText => Document.NodeCount == 1 ? "1 nodo" : $"{Document.NodeCount} nodos";
+
+    /// <summary>Selección para la barra de estado.</summary>
+    public string SelectionText => Document.SelectionCount switch
+    {
+        0 => string.Empty,
+        1 => "1 seleccionado",
+        var n => $"{n} seleccionados",
+    };
+
+    /// <summary>Archivos recientes para el menú Archivo.</summary>
+    public ObservableCollection<RecentFileItem> RecentFiles { get; } = [];
+
+    /// <summary>Indica si hay archivos recientes.</summary>
+    public bool HasRecentFiles => RecentFiles.Count > 0;
+
+    /// <summary>Archivo &gt; Nuevo.</summary>
+    public RelayCommand NewCommand { get; }
+
+    /// <summary>Archivo &gt; Abrir.</summary>
+    public RelayCommand OpenCommand { get; }
+
+    /// <summary>Abre un archivo de la lista de recientes.</summary>
+    public RelayCommand<RecentFileItem> OpenRecentCommand { get; }
+
+    /// <summary>Archivo &gt; Guardar.</summary>
+    public RelayCommand SaveCommand { get; }
+
+    /// <summary>Archivo &gt; Guardar como.</summary>
+    public RelayCommand SaveAsCommand { get; }
+
+    /// <summary>Archivo &gt; Salir.</summary>
+    public RelayCommand ExitCommand { get; }
+
+    /// <summary>Ver &gt; Acercar.</summary>
+    public RelayCommand ZoomInCommand { get; }
+
+    /// <summary>Ver &gt; Alejar.</summary>
+    public RelayCommand ZoomOutCommand { get; }
+
+    /// <summary>Ver &gt; Tamaño real.</summary>
+    public RelayCommand ActualSizeCommand { get; }
+
+    /// <summary>Ver &gt; Ajustar a la ventana.</summary>
+    public RelayCommand FitToWindowCommand { get; }
+
+    /// <summary>Ayuda &gt; Acerca de.</summary>
+    public RelayCommand AboutCommand { get; }
+
+    /// <summary>
+    /// Si hay cambios sin guardar, pregunta si se guardan. Devuelve <see langword="true"/> si se puede
+    /// continuar (cerrar, abrir otro archivo…).
+    /// </summary>
+    public bool ConfirmDiscardChanges()
+    {
+        if (!Document.IsModified)
+        {
+            return true;
+        }
+
+        return _dialogs.AskSaveChanges(Document.DisplayName) switch
+        {
+            SaveChangesAnswer.Save => Save(),
+            SaveChangesAnswer.Discard => true,
+            _ => false,
+        };
+    }
+
+    /// <summary>Abre un archivo sin preguntar por los cambios (por ejemplo, el de la línea de órdenes).</summary>
+    /// <param name="path">Ruta del archivo.</param>
+    /// <returns><see langword="true"/> si se ha abierto.</returns>
+    public bool OpenFile(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        TmmLoadResult result;
+        try
+        {
+            result = TmmFile.Load(path);
+        }
+        catch (TmmFormatException e)
+        {
+            _dialogs.ShowError(OpenErrorMessage(path, e));
+            return false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _dialogs.ShowError($"No se puede abrir «{Path.GetFileName(path)}».\n\n{e.Message}");
+            if (!File.Exists(path))
+            {
+                _recentFiles.Remove(path);
+                RefreshRecentFiles();
+            }
+
+            return false;
+        }
+
+        var document = new DocumentViewModel(result.Document.Map, Path.GetFullPath(path), result.Document.Assets, _measurer);
+        Document = document;
+        _recentFiles.Add(path);
+        RefreshRecentFiles();
+        FitToWindowRequested?.Invoke(this, EventArgs.Empty);
+
+        if (result.Warnings.Count > 0)
+        {
+            var lines = string.Join("\n", result.Warnings.Take(15).Select(w => $"• {w}"));
+            var more = result.Warnings.Count > 15 ? $"\n… y {result.Warnings.Count - 15} avisos más." : string.Empty;
+            _dialogs.ShowInfo(
+                "Archivo abierto con avisos",
+                $"«{document.DisplayName}» se ha abierto, pero tenía partes que no se reconocen o no eran coherentes. " +
+                $"Se han ignorado o corregido; el resto del mapa está completo.\n\n{lines}{more}");
+        }
+
+        return true;
+    }
+
+    /// <summary>Guarda el documento; si es nuevo, pregunta dónde.</summary>
+    /// <returns><see langword="true"/> si se ha guardado.</returns>
+    public bool Save() => Document.FilePath is { } path ? SaveTo(path) : SaveAs();
+
+    /// <summary>Guarda el documento en un archivo que elige el usuario.</summary>
+    /// <returns><see langword="true"/> si se ha guardado.</returns>
+    public bool SaveAs()
+    {
+        var suggested = Document.FilePath is { } current ? Path.GetFileName(current) : $"{SafeFileName(Document.Map.Root.Text)}.tmm";
+        var path = _dialogs.AskSavePath(suggested, Document.FilePath is { } p ? Path.GetDirectoryName(p) : null);
+        return path is not null && SaveTo(path);
+    }
+
+    private bool SaveTo(string path)
+    {
+        Document.CancelEdit();
+        try
+        {
+            Document.SaveTo(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _dialogs.ShowError($"No se puede guardar «{Path.GetFileName(path)}». El archivo anterior no se ha modificado.\n\n{e.Message}");
+            return false;
+        }
+
+        _recentFiles.Add(path);
+        RefreshRecentFiles();
+        return true;
+    }
+
+    private void New()
+    {
+        if (!ConfirmDiscardChanges())
+        {
+            return;
+        }
+
+        Document = CreateNewDocument();
+        Zoom = 1.0;
+        FitToWindowRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void Open()
+    {
+        if (!ConfirmDiscardChanges())
+        {
+            return;
+        }
+
+        if (_dialogs.AskOpenPath() is { } path)
+        {
+            OpenFile(path);
+        }
+    }
+
+    private void OpenRecent(RecentFileItem item)
+    {
+        if (ConfirmDiscardChanges())
+        {
+            OpenFile(item.Path);
+        }
+    }
+
+    private DocumentViewModel CreateNewDocument()
+    {
+        var map = MindMap.Create(NewMapTitle, Environment.UserName);
+        var document = new DocumentViewModel(map, filePath: null, assets: null, _measurer);
+        document.SelectOnly(map.Root.Id);
+        return document;
+    }
+
+    /// <summary>
+    /// Pone al día la lista de recientes y quita los archivos que ya no existen. La vista la llama
+    /// al abrir el menú Archivo, para que no aparezcan archivos borrados mientras SGMM estaba abierto.
+    /// </summary>
+    public void RefreshRecentFiles()
+    {
+        _recentFiles.RemoveMissing();
+        RecentFiles.Clear();
+        var number = 1;
+        foreach (var path in _recentFiles.Paths)
+        {
+            RecentFiles.Add(new RecentFileItem(path, number++));
+        }
+
+        OnPropertyChanged(nameof(HasRecentFiles));
+    }
+
+    private void ShowAbout()
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "?";
+        var plus = version.IndexOf('+', StringComparison.Ordinal);
+        if (plus >= 0)
+        {
+            version = version[..plus];
+        }
+
+        _dialogs.ShowInfo(
+            "Acerca de SGMM",
+            $"SGMM - Sistema de Gestión de Mapas Mentales\nVersión {version}\n\n© TYPSA. Uso interno exclusivo.");
+    }
+
+    private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(DocumentViewModel.IsModified):
+            case nameof(DocumentViewModel.DisplayName):
+                OnPropertyChanged(nameof(Title));
+                break;
+            case nameof(DocumentViewModel.NodeCount):
+                OnPropertyChanged(nameof(NodeCountText));
+                break;
+            case nameof(DocumentViewModel.SelectionCount):
+                OnPropertyChanged(nameof(SelectionText));
+                break;
+        }
+    }
+
+    private static string OpenErrorMessage(string path, TmmFormatException e)
+    {
+        var name = Path.GetFileName(path);
+        var reason = e.Kind switch
+        {
+            TmmErrorKind.Corrupt => "El archivo está dañado o no es un mapa de SGMM.",
+            TmmErrorKind.MissingPart => "Al archivo le falta una parte obligatoria.",
+            TmmErrorKind.UnsupportedVersion => "El archivo se guardó con una versión de SGMM más moderna que esta. Actualice SGMM para abrirlo.",
+            _ => "El archivo no se puede leer.",
+        };
+        return $"No se puede abrir «{name}».\n\n{reason}\n\nDetalle: {e.Message}";
+    }
+
+    private static string SafeFileName(string text)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var cleaned = new string([.. text.Select(c => invalid.Contains(c) || char.IsControl(c) ? ' ' : c)]).Trim();
+        if (cleaned.Length > 60)
+        {
+            cleaned = cleaned[..60].TrimEnd();
+        }
+
+        return cleaned.Length == 0 ? "Mapa" : cleaned;
+    }
 }

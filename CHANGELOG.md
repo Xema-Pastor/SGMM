@@ -7,6 +7,22 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Ventana principal con menú (Archivo, Edición, Ver, Insertar, Formato, Disposición y Ayuda), barra de herramientas, lienzo, panel de propiedades (vacío por ahora) y barra de estado con el número de nodos, la selección y el zoom.
+- Lienzo infinito: desplazamiento con el botón central, con Espacio + arrastrar o con la rueda (Mayús + rueda en horizontal), zoom con Ctrl + rueda centrado en el puntero, Acercar, Alejar, Tamaño real y Ajustar a la ventana (Ctrl+0).
+- Dibujo ligero de nodos y ramas, fluido con mapas de 500 nodos. Por ahora todos los nodos usan un estilo fijo.
+- Selección con clic, Ctrl + clic y rectángulo de selección; Seleccionar todo (Ctrl+A).
+- Mover nodos arrastrándolos: se mueven con todos sus descendientes.
+- Edición del texto en el propio nodo con doble clic o F2: Enter confirma, Esc cancela y Mayús + Enter añade una línea.
+- Crear un nodo hijo con Tab y un hermano con Enter. El nodo nuevo se coloca junto a su padre sin taparse con los demás y queda listo para escribir.
+- Deshacer y rehacer (Ctrl+Z, Ctrl+Y) de la creación de nodos, los cambios de texto y los movimientos.
+- Archivo > Nuevo, Abrir, Guardar, Guardar como y Abrir reciente (los 10 últimos archivos; los que ya no existen se quitan de la lista). Antes de cerrar, abrir otro mapa o crear uno nuevo, se pregunta si se quieren guardar los cambios.
+- Al abrir un archivo con partes que no se reconocen, se muestra la lista de avisos de la lectura tolerante.
+- Mapas de ejemplo en `samples/`: `ejemplo.tmm` y `rendimiento-500-nodos.tmm`.
+- En `SGMM.Core`, sistema de comandos que se pueden deshacer: historial de deshacer y rehacer con punto de guardado (`UndoRedoStack`), comandos compuestos (`CompositeCommand`) y los comandos para crear un nodo hijo (`AddChildNodeCommand`), cambiar su texto (`SetNodeTextCommand`) y moverlo con sus descendientes (`MoveNodesCommand`).
+- En `SGMM.Layout`, colocación inicial de los nodos nuevos junto a su padre (`NewNodePlacement`).
+
 ## [0.3.0] - 2026-12-23
 
 ### Añadido
