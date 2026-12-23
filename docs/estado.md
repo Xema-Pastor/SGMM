@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-22 · Versión: **0.2.0**
+> Última actualización: 2026-12-23 · Versión: **0.3.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
@@ -67,12 +67,41 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - 0.1.0: `dotnet build` sin avisos y `dotnet test` con 74 pruebas correctas. Verificado a mano el 2026-12-22: la aplicación arranca y `src/SGMM.App/bin/Debug/net10.0-windows/SGMM.exe` tiene la versión 0.1.0.0.
 - 0.2.0: `dotnet build` sin avisos y `dotnet test` con 94 pruebas correctas. Verificado a mano el 2026-12-22: la aplicación arranca (ventana vacía, sin nodo central ni menús, como corresponde mientras la interfaz no usa el modelo) y `SGMM.exe` tiene la versión 0.2.0.0.
 
-### Pendiente (pasa a la fase 3)
+### Pendiente (pasa a la fase 5)
 - Comandos de dominio y pila de deshacer y rehacer.
 - Borrar estilos de la paleta (sin borrar los integrados ni los que están en uso).
-- Vía pública para reconstruir un mapa desde Persistence.
-## Próximas fases (orientativo)
-- Fase 3: comandos de dominio (crear, borrar, mover, cambiar de padre, editar texto y estilo, compuesto) y pila de deshacer y rehacer.
-- Formato de archivo propio en Persistence.
-- Lienzo de edición en App.
-- Algoritmos de disposición en Layout.
+
+## Fase 3: formato de archivo propio ✅
+
+### Hecho (0.3.0)
+- Formato `.tmm` 1.0 en `SGMM.Persistence`: un ZIP con `manifest.xml`, `map.xml`, `styles.xml` y `assets/`, en XML legible con el espacio de nombres `urn:typsa:sgmm:tmm` y el atributo `schemaVersion`. Especificación en [docs/formato/README.md](formato/README.md) y esquema en [tmm-1.0.xsd](formato/tmm-1.0.xsd).
+- API: `TmmFile` (abrir y guardar en disco), `TmmReader` y `TmmWriter` (flujos), `TmmDocument` (mapa más adjuntos), `TmmLoadResult` con sus avisos y `TmmFormatException` con su tipo (`Corrupt`, `MissingPart` o `UnsupportedVersion`).
+- Guardado seguro: escribe un temporal en la misma carpeta, lo comprueba y después sustituye el original.
+- Lectura tolerante: lo que no reconoce lo ignora o lo corrige con un aviso, y conserva el resto.
+- `IFormatMigrator` y una cadena de migradores, vacía por ahora porque solo existe la versión 1.0.
+- En Core, `MapSnapshot`, `MindMap.ToSnapshot()` y `MindMap.Restore(snapshot, repairs)` reconstruyen un mapa comprobando las invariantes, en modo estricto o tolerante.
+- Corregida la codificación de caracteres de `MindMap.cs`.
+- Se ha eliminado la clase marcador `PersistenceAssembly`. Persistence exige documentación XML en su API pública.
+
+### Decisiones tomadas
+| Decisión | Motivo |
+|---|---|
+| Nodos anidados en `map.xml` y en `MapSnapshot` | Con la jerarquía en el propio XML no puede haber ciclos ni nodos huérfanos, y el archivo se lee mejor. |
+| `MindMap.Restore` no es un comando | Crea un mapa nuevo y no modifica ninguno existente, así que no hay nada que deshacer. Los *setters* siguen siendo `internal`. |
+| El lector no valida contra el XSD | El XSD describe lo que escribe SGMM; el lector es más tolerante a propósito. Las pruebas sí validan contra el XSD lo que se escribe. |
+| Versión menor del formato: se abre con un aviso; versión mayor posterior: no se abre | Las versiones menores solo añaden datos opcionales. Véase la sección *Versiones* del formato. |
+| Adjuntos conservados byte a byte, sin referencia desde el modelo | Las imágenes en nodos se eliminaron del alcance. Si vuelven, bastará con guardar el nombre del adjunto, sin cambiar la versión del formato. |
+| Sin dependencias nuevas | Solo `System.IO.Compression` y `System.Xml.Linq`, del propio .NET (las pruebas validan con `System.Xml.Schema`). |
+| Versión 0.3.0 | Funcionalidad nueva y compatible: leer y guardar mapas. |
+
+### Verificación
+- 0.3.0: `dotnet build` sin avisos y `dotnet test` con 213 pruebas correctas (94 en la 0.2.0).
+
+### Pendiente
+- La interfaz todavía no abre ni guarda archivos: llegará con la ventana principal (fase 4).
+- Pruebas de compatibilidad con archivos reales de versiones anteriores: harán falta cuando exista una versión 2.0 del formato.
+
+## Próximas fases (orientativo, según el plan de `interaccion_con_claude.md`)
+- Fase 4: ventana principal y lienzo de edición (incluye Abrir y Guardar `.tmm`).
+- Fase 5: comandos de dominio y pila de deshacer y rehacer, borrado y reconexión.
+- Fase 11: algoritmos de disposición en Layout.
