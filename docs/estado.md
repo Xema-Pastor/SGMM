@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-23 · Versión: **0.5.0**
+> Última actualización: 2026-12-23 · Versión: **0.6.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
@@ -133,9 +133,9 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 
 ### Pendiente
 - Al guardar no se actualiza `MapMetadata.ModifiedAt`, y `MindMap.Title` no cambia con el texto del nodo central: hace falta un comando en Core (propuesto para la fase 5). El título se resolvió en la fase 5; la fecha sigue pendiente.
-- La fase 6 prevé Espacio para plegar y desplegar ramas: hay que distinguir pulsar Espacio de mantenerlo para desplazar el lienzo.
+- ~~La fase 6 prevé Espacio para plegar y desplegar ramas: hay que distinguir pulsar Espacio de mantenerlo para desplazar el lienzo~~: resuelto en la fase 6.
 - Las conexiones libres que traiga un archivo se dibujan como una línea discontinua recta; su creación llegó en la fase 5; su edición y sus estilos llegan en la fase 8.
-- La App no tiene proyecto de pruebas (CLAUDE.md solo las exige en Core, Layout y Persistence).
+- ~~La App no tiene proyecto de pruebas~~: desde la fase 6 existe `tests/SGMM.App.Tests` para la lógica que no necesita ventanas.
 
 ## Fase 5: deshacer y rehacer, borrado y reconexión ✅
 
@@ -176,6 +176,47 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - Las conexiones libres aún no se pueden seleccionar ni borrar sueltas (se borran con sus nodos o con Deshacer). Su edición llega en la fase 8.
 - Borrar estilos de la paleta (pendiente de la fase 2): no se ha hecho porque no hay interfaz de estilos hasta la fase 7.
 
+## Fase 6: atajos de teclado centralizados ✅
+
+### Hecho (0.6.0)
+- **App** (`Shortcuts/`):
+  - `CommandRegistry`: todos los comandos con Id fijo, nombre, categoría, ámbito (toda la ventana o solo el lienzo) y atajos por defecto.
+  - `KeyChord`: combinación de teclas con texto en español («Ctrl+Mayús+G», «Supr») y forma neutra para el archivo. El teclado numérico cuenta como el principal.
+  - `KeyMap`: atajos en uso, con conflictos y restablecimiento. `KeyMapStore` lo guarda en `%APPDATA%\TYPSA\SGMM\keymap.xml` (guardado seguro y lectura tolerante).
+  - `ShortcutRouter`: decide qué comando ejecuta una tecla según dónde está el foco (lienzo, cuadro de texto u otro control). Ya no hay `KeyBinding` en la ventana ni teclas fijas en el lienzo.
+  - Ayuda > Atajos de teclado (Ctrl+Mayús+L): buscador sin distinguir mayúsculas ni tildes, captura de la combinación con aviso de conflicto, atajos alternativos, quitar, restablecer uno o todos. Los cambios se aplican al aceptar.
+  - Cada opción de menú y cada botón de la barra muestran el atajo actual.
+  - Duplicar (Ctrl+D), Plegar o desplegar rama (Espacio, con un círculo que cuenta los nodos ocultos y que despliega al pulsarlo) y navegar con las flechas (el lienzo se desplaza hasta el nodo).
+- **Core**: `SetCollapsedCommand`, `DuplicateNodesCommand` y `MindMap.IsHidden`. Añadidos a las pruebas encadenadas de deshacer y rehacer.
+- **Layout**: `NodeNavigation.Find` (destino de las flechas).
+- **Pruebas**: nuevo proyecto `tests/SGMM.App.Tests` (atajos, `keymap.xml` y ViewModel de la ventana de atajos), con el mismo `xunit.v3`.
+
+### Decisiones tomadas
+| Decisión | Motivo |
+|---|---|
+| Agrupar, desagrupar, vínculo, imprimir y exportar se registran ya, desactivados | Sus atajos quedan reservados y las opciones se ven en los menús («Disponible en una versión posterior»). |
+| `keymap.xml` guarda solo los atajos cambiados | Un comando nuevo de una versión posterior trae su atajo por defecto aunque el usuario ya tenga el archivo. |
+| Espacio: pulsar y soltar pliega; mantener y arrastrar desplaza | Conserva el gesto de desplazamiento de la fase 4. La pulsación se reconoce al soltar si no ha habido arrastre. |
+| Teclas reservadas: Esc, tecla Windows, Alt+F4, Alt+Tab, Alt+Espacio, F10, tecla de menú | Son del sistema o de la propia ventana de atajos. |
+| Salir no está en el registro; el menú muestra «Alt+F4» | Alt+F4 es del sistema y no tiene sentido cambiarlo. |
+| Ctrl+Mayús+L abre los atajos | Como en XMind 8; el enunciado no pedía ninguno. |
+| En un cuadro de texto solo funcionan los atajos con Ctrl, Alt o teclas de función | Tab, Enter, Supr, Espacio y las flechas deben escribir o mover el cursor. |
+| Ámbito «lienzo» para los comandos de edición | Supr o las flechas no deben actuar sobre el mapa con el foco en otro control. |
+| Al crear un hijo de un nodo plegado, o reconectar a él, se despliega en el mismo paso de deshacer | Si no, el nodo nuevo quedaría oculto. |
+| Proyecto de pruebas para la App | La lógica de atajos es lo bastante compleja para probarla; no añade paquetes. |
+| Versión 0.6.0 | Funcionalidad nueva y compatible. El formato de archivo no cambia. |
+
+### Verificación
+- 0.6.0: `dotnet build` sin avisos y `dotnet test` con 469 pruebas correctas (324 en la 0.5.0). Cada commit de la fase compila y pasa sus pruebas por separado. La aplicación arranca, abre `samples/ejemplo.tmm`, Ctrl+Mayús+L abre la ventana de atajos y el buscador filtra.
+- Pendiente: que el responsable pruebe a mano los gestos y la ventana de atajos.
+
+### Pendiente
+- Duplicar coloca la copia debajo del original y puede taparse con otros nodos hasta que lleguen las disposiciones automáticas (fase 11).
+- Las opciones desactivadas (agrupar, desagrupar, vínculo, imprimir y exportar) se activarán en sus fases.
+- Siguen pendientes de fases anteriores: `MapMetadata.ModifiedAt` al guardar, seleccionar y borrar conexiones libres sueltas y borrar estilos de la paleta.
+
 ## Próximas fases (orientativo, según el plan de `interaccion_con_claude.md`)
-- Fase 6: atajos de teclado centralizados.
-- Fase 11: algoritmos de disposición en Layout.
+- Fase 7: tipos de nodo y configuración general.
+- Fases 8 a 10: tipos de conector, bibliotecas de estilos, grupos y nodos de texto plano (activa Agrupar y Desagrupar).
+- Fase 11: disposiciones automáticas.
+- Fases 13 y 14: vínculos (activa Insertar vínculo), impresión y exportación (activan Imprimir y Exportar).
