@@ -7,6 +7,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.6.0] - 2026-12-23
+
 ### Añadido
 
 - Ventana Ayuda > Atajos de teclado (Ctrl+Mayús+L): lista de todos los comandos por categoría con su atajo, buscador (por nombre, categoría o atajo, sin distinguir mayúsculas ni tildes) y cambio de atajos. Al pulsar una combinación se avisa si ya la usa otro comando y, si se asigna, se le quita a ese comando. También se pueden añadir atajos alternativos, quitar los de un comando y volver a los de por defecto. Los cambios se aplican al aceptar.
@@ -124,7 +126,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Integración continua en GitHub Actions (Windows).
 - Documentación: README, ADR 0001 de elección tecnológica, guía para GitHub y avisos de terceros.
 
-[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.4.0...HEAD
+[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.2.0...v0.3.0
