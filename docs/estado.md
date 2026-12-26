@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-26 · Versión: **0.12.0**
+> Última actualización: 2026-12-26 · Versión: **0.13.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
@@ -461,6 +461,54 @@ Están detalladas en el [ADR 0003](adr/0003-disposiciones-automaticas.md).
 - Decidir si los mapas nuevos empiezan con la disposición de mapa mental en lugar de la libre.
 - Mientras se arrastra en una disposición automática, no se ve el lugar en el que caerá el nodo: solo se ve al soltarlo.
 - Los puntos de control de las conexiones libres no se recolocan cuando la disposición automática mueve sus nodos.
+
+## Fase 12: imágenes e iconos ✅
+
+### Hecho (0.13.0)
+- **Core**:
+  - `NodeImage` (adjunto, tamaño natural y tamaño dibujado, que mantiene la proporción) y `Node.Image`.
+  - `IconRef` con color, tamaño y posición respecto al texto (`IconPlacement`).
+  - Comandos `SetNodeImageCommand` y `SetNodeIconCommand`. `AddChildNodeCommand` y `AddFloatingNodeCommand` admiten imagen e icono. Todo incluido en las pruebas encadenadas.
+- **Persistence**:
+  - Formato `.tmm` 1.5 ([tmm-1.5.xsd](formato/tmm-1.5.xsd)), con el elemento `<image>` y los atributos `color`, `size` y `placement` de `<icon>`.
+  - Lectura tolerante: corrige la proporción y los tamaños fuera de rango, y avisa si falta el adjunto.
+  - `Migrator14To15` solo cambia la versión. Hay una prueba de compatibilidad con un archivo 1.4 real.
+- **App**:
+  - Imágenes en un nodo, como nodo hijo o libres (menú Insertar y arrastrar archivos). Se redimensionan con un tirador o desde el panel, y los formatos admitidos son PNG, JPG, BMP, GIF y SVG básico (`Svg/`).
+  - Límite de tamaño en Herramientas > Opciones (`AppPreferencesStore`).
+  - Biblioteca de iconos (`Icons/`): `IIconProvider`, `IconCatalog` y `TablerIconProvider`, con 250 iconos incluidos y descarga verificada de la colección completa.
+  - Pestaña Iconos con buscador y categorías, y sección Icono en Propiedades (color, tamaño y posición).
+  - El `.tmm` guarda una copia de cada icono usado.
+  - `tools/tabler/` regenera el subconjunto. Tabler Icons está registrado en [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
+
+### Decisiones tomadas
+Están detalladas en el [ADR 0004](adr/0004-imagenes-e-iconos.md). Esta fase **revisa la decisión de la 0.2.0** de quitar imágenes e iconos del alcance.
+
+| Decisión | Motivo |
+|---|---|
+| Un nodo imagen o icono es un nodo de texto simple sin texto; uno libre, un nodo libre | Todo lo que ya existe (selección, grupos, disposiciones, deshacer…) funciona sin código nuevo. |
+| El tamaño de la imagen se guarda en el modelo | Un nodo se mide sin leer la imagen, y las disposiciones siguen siendo puras. |
+| Las imágenes se guardan con un nombre sacado de su huella (`images/<sha256>.<ext>`) y las que no se usan se descartan al guardar | Una imagen repetida se guarda una vez, y deshacer no necesita volver a leer el archivo. |
+| El límite de tamaño es una preferencia del usuario, no del mapa | Controla el peso de los archivos que se crean en cada equipo. |
+| Intérprete propio de SVG y de trazados, sin DTD | No hace falta ningún paquete NuGet, y un SVG no puede leer archivos del equipo. |
+| Clave `biblioteca:nombre` e `IIconProvider` | Para añadir una biblioteca no hay que tocar Core ni el formato. |
+| Copia de los iconos usados dentro del `.tmm` | El mapa se ve igual sin la biblioteca completa. |
+| 250 iconos incluidos, sin los de la categoría «Brand» | Los logotipos de marcas comerciales no se incluyen. |
+| Descarga de 3 archivos de la versión fijada 3.62.0, con huella SHA-256 | Una descarga alterada o de otra versión se rechaza. |
+| Versión 0.13.0 | Funcionalidad nueva y compatible: el formato pasa a la 1.5 y los archivos anteriores se siguen abriendo. |
+
+### Verificación
+- 0.13.0: `dotnet build` sin avisos y `dotnet test` con 1439 pruebas correctas (1294 en la 0.12.0).
+- La aplicación arranca sin errores. Se probó a mano el cambio entre las pestañas Propiedades e Iconos, tras corregir el fallo que dejaba el panel bloqueado en Iconos.
+- No se ha hecho la descarga real de la biblioteca completa desde la aplicación. Sí se comprobaron la licencia, la ruta de jsDelivr y las huellas de los archivos.
+- Pendiente: que el responsable pruebe a mano la inserción y el redimensionado de imágenes, el panel de iconos y la descarga.
+
+### Pendiente
+- Decidir si se filtran también los iconos «Brand» de la descarga completa.
+- Las imágenes no se reducen al insertarlas: una foto grande ocupa en el `.tmm` lo mismo que el archivo original, dentro del límite.
+- Un GIF animado se ve quieto, y el SVG solo se dibuja en su versión básica (sin texto, degradados ni `<use>`).
+- No se puede pegar una imagen desde el portapapeles.
+- Mientras se escribe el texto de un nodo con imagen, el cuadro de edición tapa la imagen.
 
 ## Próximas fases (orientativo, según el plan de `interaccion_con_claude.md`)
 - Fases 13 y 14: vínculos (activa Insertar vínculo), impresión y exportación (activan Imprimir y Exportar).

@@ -7,6 +7,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.13.0] - 2026-12-26
+
 ### Añadido
 
 - Imágenes en los mapas. Admite PNG, JPG, BMP, GIF (primer fotograma) y SVG básico. Desde el menú Insertar se pueden poner en los nodos seleccionados, como nodo hijo que solo muestra la imagen, o libres en el lienzo. También se puede arrastrar el archivo sobre un nodo o sobre una zona vacía. La imagen se ve encima del texto del nodo y se guarda dentro del archivo `.tmm`.
@@ -251,7 +253,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Integración continua en GitHub Actions (Windows).
 - Documentación: README, ADR 0001 de elección tecnológica, guía para GitHub y avisos de terceros.
 
-[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.12.0...HEAD
+[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.9.0...v0.10.0
