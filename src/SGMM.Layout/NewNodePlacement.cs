@@ -31,8 +31,13 @@ public static class NewNodePlacement
     /// <param name="parentId">Padre del nodo nuevo.</param>
     /// <param name="newNodeSize">Tamaño del nodo nuevo.</param>
     /// <param name="sizeOf">Tamaño con el que se dibuja cada nodo existente.</param>
+    /// <param name="toRight">
+    /// Lado en el que se coloca: a la derecha (<see langword="true"/>) o a la izquierda del padre;
+    /// <see langword="null"/> para el de siempre (hacia fuera del nodo central). Sirve para los hijos del
+    /// central, que pueden ir a cualquiera de los dos lados.
+    /// </param>
     /// <exception cref="KeyNotFoundException">Si el padre no existe.</exception>
-    public static Point2D ForChild(MindMap map, Guid parentId, Size2D newNodeSize, Func<Node, Size2D> sizeOf)
+    public static Point2D ForChild(MindMap map, Guid parentId, Size2D newNodeSize, Func<Node, Size2D> sizeOf, bool? toRight = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(sizeOf);
@@ -40,18 +45,18 @@ public static class NewNodePlacement
         var parent = map.GetNode(parentId);
         var parentRect = new Rect2D(parent.Position, sizeOf(parent));
         var rootCenterX = new Rect2D(map.Root.Position, sizeOf(map.Root)).Center.X;
-        var toRight = parent.IsRoot || parentRect.Center.X >= rootCenterX;
+        var right = toRight ?? (parent.IsRoot || parentRect.Center.X >= rootCenterX);
 
-        var x = toRight
+        var x = right
             ? parentRect.Right + HorizontalGap
             : parentRect.Left - HorizontalGap - newNodeSize.Width;
 
         double? lowestBottom = null;
         foreach (var child in map.GetChildren(parentId))
         {
-            if (parent.IsRoot && RectOf(child, sizeOf).Center.X < rootCenterX)
+            if (parent.IsRoot && (RectOf(child, sizeOf).Center.X >= rootCenterX) != right)
             {
-                // Hijo del central en el lado izquierdo: no cuenta para el lado derecho.
+                // Hijo del central en el otro lado: no cuenta para este.
                 continue;
             }
 

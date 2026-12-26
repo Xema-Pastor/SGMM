@@ -66,6 +66,27 @@ public class NewNodePlacementTests
     }
 
     [Fact]
+    public void ForChild_CentralHaciaLaIzquierda_LoColocaALaIzquierdaDebajoDeLosHijosDeEseLado()
+    {
+        Hijo(_mapa.Root, -300, 500);   // a la izquierda: su borde inferior es 540
+        Hijo(_mapa.Root, 300, 900);    // a la derecha: no cuenta
+
+        var posicion = NewNodePlacement.ForChild(_mapa, _mapa.Root.Id, Normal, TamanoDe, toRight: false);
+
+        Assert.Equal(new Point2D(0 - NewNodePlacement.HorizontalGap - 100, 540 + NewNodePlacement.VerticalGap), posicion);
+    }
+
+    [Fact]
+    public void ForChild_CentralHaciaLaDerecha_NoTieneEnCuentaLosHijosDeLaIzquierda()
+    {
+        Hijo(_mapa.Root, -300, 500);
+
+        var posicion = NewNodePlacement.ForChild(_mapa, _mapa.Root.Id, Normal, TamanoDe, toRight: true);
+
+        Assert.Equal(new Point2D(200 + NewNodePlacement.HorizontalGap, 10), posicion);
+    }
+
+    [Fact]
     public void ForChild_PadreALaDerecha_ColocaDebajoDeSusHijos()
     {
         var derecha = Hijo(_mapa.Root, 300, 0);
