@@ -267,6 +267,7 @@
             <Border Grid.Column="2"
                     BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}"
                     BorderThickness="1,0,0,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <StackPanel Margin="12">
                     <TextBlock Margin="0,0,0,10"
                                FontSize="15"
@@ -312,7 +313,7 @@
                         <Label Padding="0" Margin="0,10,0,4" Content="E_tiqueta:" Target="{Binding ElementName=ConnectorLabelBox}" />
                         <TextBox x:Name="ConnectorLabelBox"
                                  Text="{Binding Document.ConnectorLabel, UpdateSourceTrigger=LostFocus}"
-                                 KeyDown="OnConnectorLabelKeyDown"
+                                 KeyDown="OnPanelTextBoxKeyDown"
                                  ToolTip="Texto que se muestra en el centro del conector. Intro para aplicarlo." />
                         <Button Margin="0,10,0,0"
                                 Padding="10,3"
@@ -330,7 +331,108 @@
                             Content="Editar t_ipos de conector…"
                             Command="{Binding ConnectorTypesCommand}"
                             ToolTip="{Binding ToolTips[ConnectorTypes]}" />
+
+                    <!-- Formato de la selección: cambios locales de estilo, sin cambiar el tipo -->
+                    <Separator Margin="0,14,0,10" />
+                    <TextBlock Margin="0,0,0,6" FontWeight="SemiBold" Text="Formato de la selección" />
+                    <TextBlock Margin="0,0,0,8" Opacity="0.7" TextWrapping="Wrap" Text="{Binding SelectionFormat.Hint}" />
+
+                    <!-- Nodos -->
+                    <Grid DataContext="{Binding SelectionFormat}"
+                          Visibility="{Binding IsNodeFormat, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Label Grid.Row="0" Padding="0" Margin="0,0,8,6" VerticalAlignment="Center" Content="For_ma:" Target="{Binding ElementName=FormatShapeBox}" />
+                        <ComboBox x:Name="FormatShapeBox" Grid.Row="0" Grid.Column="1" Margin="0,0,0,6"
+                                  ItemsSource="{Binding Shapes}" DisplayMemberPath="Name" SelectedValuePath="Value"
+                                  SelectedValue="{Binding Shape}" DropDownClosed="OnNodeTypeDropDownClosed" />
+
+                        <Label Grid.Row="1" Padding="0" Margin="0,0,8,6" VerticalAlignment="Center" Content="Relleno:" />
+                        <views:ColorEditor Grid.Row="1" Grid.Column="1" Margin="0,0,0,6" DataContext="{Binding Fill}" />
+
+                        <Label Grid.Row="2" Padding="0" Margin="0,0,8,6" VerticalAlignment="Center" Content="Borde:" />
+                        <views:ColorEditor Grid.Row="2" Grid.Column="1" Margin="0,0,0,6" DataContext="{Binding BorderColor}" />
+
+                        <Label Grid.Row="3" Padding="0" Margin="0,0,8,6" VerticalAlignment="Center" Content="Grosor del _borde:" Target="{Binding ElementName=FormatBorderThicknessBox}" />
+                        <TextBox x:Name="FormatBorderThicknessBox" Grid.Row="3" Grid.Column="1" Margin="0,0,0,6" VerticalContentAlignment="Center"
+                                 Text="{Binding BorderThickness, UpdateSourceTrigger=LostFocus}" KeyDown="OnPanelTextBoxKeyDown"
+                                 ToolTip="De 0 (sin borde) a 20. Intro para aplicarlo." />
+
+                        <Label Grid.Row="4" Padding="0" Margin="0,0,8,6" VerticalAlignment="Center" Content="Texto:" />
+                        <views:ColorEditor Grid.Row="4" Grid.Column="1" Margin="0,0,0,6" DataContext="{Binding TextColor}" />
+
+                        <Label Grid.Row="5" Padding="0" Margin="0,0,8,6" VerticalAlignment="Center" Content="Tamaño de _letra:" Target="{Binding ElementName=FormatFontSizeBox}" />
+                        <TextBox x:Name="FormatFontSizeBox" Grid.Row="5" Grid.Column="1" Margin="0,0,0,6" VerticalContentAlignment="Center"
+                                 Text="{Binding FontSize, UpdateSourceTrigger=LostFocus}" KeyDown="OnPanelTextBoxKeyDown"
+                                 ToolTip="En puntos, de 4 a 200. Intro para aplicarlo." />
+
+                        <StackPanel Grid.Row="6" Grid.Column="1" Margin="0,0,0,6" Orientation="Horizontal">
+                            <CheckBox Margin="0,0,14,0" Focusable="False" Content="Ne_grita" IsChecked="{Binding IsBold}" />
+                            <CheckBox Focusable="False" Content="C_ursiva" IsChecked="{Binding IsItalic}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Conectores -->
+                    <Grid DataContext="{Binding SelectionFormat}"
+                          Visibility="{Binding IsConnectorFormat, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Label Grid.Row="0" Padding="0" Margin="0,0,8,6" VerticalAlignment="Center" Content="Color:" />
+                        <views:ColorEditor Grid.Row="0" Grid.Column="1" Margin="0,0,0,6" DataContext="{Binding LineColor}" />
+
+                        <Label Grid.Row="1" Padding="0" Margin="0,0,8,6" VerticalAlignment="Center" Content="_Grosor:" Target="{Binding ElementName=FormatLineThicknessBox}" />
+                        <TextBox x:Name="FormatLineThicknessBox" Grid.Row="1" Grid.Column="1" Margin="0,0,0,6" VerticalContentAlignment="Center"
+                                 Text="{Binding LineThickness, UpdateSourceTrigger=LostFocus}" KeyDown="OnPanelTextBoxKeyDown"
+                                 ToolTip="De 0,25 a 20. Intro para aplicarlo." />
+
+                        <Label Grid.Row="2" Padding="0" Margin="0,0,8,6" VerticalAlignment="Center" Content="_Patrón:" Target="{Binding ElementName=FormatLineStyleBox}" />
+                        <ComboBox x:Name="FormatLineStyleBox" Grid.Row="2" Grid.Column="1" Margin="0,0,0,6"
+                                  ItemsSource="{x:Static vm:SelectionFormatViewModel.LineStyles}" DisplayMemberPath="Name" SelectedValuePath="Value"
+                                  SelectedValue="{Binding LineStyle}" DropDownClosed="OnNodeTypeDropDownClosed" />
+
+                        <Label Grid.Row="3" Padding="0" Margin="0,0,8,6" VerticalAlignment="Center" Content="_Origen:" Target="{Binding ElementName=FormatStartCapBox}" />
+                        <ComboBox x:Name="FormatStartCapBox" Grid.Row="3" Grid.Column="1" Margin="0,0,0,6"
+                                  ItemsSource="{x:Static vm:SelectionFormatViewModel.LineCaps}" DisplayMemberPath="Name" SelectedValuePath="Value"
+                                  SelectedValue="{Binding StartCap}" DropDownClosed="OnNodeTypeDropDownClosed" />
+
+                        <Label Grid.Row="4" Padding="0" Margin="0,0,8,6" VerticalAlignment="Center" Content="De_stino:" Target="{Binding ElementName=FormatEndCapBox}" />
+                        <ComboBox x:Name="FormatEndCapBox" Grid.Row="4" Grid.Column="1" Margin="0,0,0,6"
+                                  ItemsSource="{x:Static vm:SelectionFormatViewModel.LineCaps}" DisplayMemberPath="Name" SelectedValuePath="Value"
+                                  SelectedValue="{Binding EndCap}" DropDownClosed="OnNodeTypeDropDownClosed" />
+                    </Grid>
+
+                    <Button Margin="0,4,0,0"
+                            Padding="10,3"
+                            HorizontalAlignment="Left"
+                            Focusable="False"
+                            Content="_Quitar cambios de formato"
+                            Command="{Binding Document.ClearStyleOverridesCommand}"
+                            ToolTip="Los elementos seleccionados vuelven a verse como su tipo. Se puede deshacer."
+                            ToolTipService.ShowOnDisabled="True" />
                 </StackPanel>
+                </ScrollViewer>
             </Border>
         </Grid>
     </DockPanel>

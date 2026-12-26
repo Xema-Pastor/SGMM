@@ -69,9 +69,9 @@ public partial class MainWindow : Window
         }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
-    private void OnConnectorLabelKeyDown(object sender, KeyEventArgs e)
+    private void OnPanelTextBoxKeyDown(object sender, KeyEventArgs e)
     {
-        // Intro aplica la etiqueta y devuelve el teclado al lienzo; Escape descarta lo escrito.
+        // Intro aplica lo escrito (etiqueta o número del panel) y devuelve el teclado al lienzo; Escape lo descarta.
         if (e.Key == Key.Enter && sender is TextBox box)
         {
             box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();

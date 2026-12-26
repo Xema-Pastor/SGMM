@@ -90,6 +90,7 @@ public sealed class DocumentViewModel : ObservableObject
         ResetConnectorRouteCommand = new RelayCommand(
             ResetConnectorRoute,
             () => _connectorSelection.Any(id => Map.FindConnector(id) is { ControlPoints.Count: > 0 }));
+        ClearStyleOverridesCommand = new RelayCommand(ClearStyleOverrides, () => SelectionHasStyleOverrides);
         RefreshNodeTypeChoices();
         RefreshConnectorTypeChoices();
     }
@@ -285,6 +286,12 @@ public sealed class DocumentViewModel : ObservableObject
 
     /// <summary>Quita los puntos de control de los conectores seleccionados: vuelven a su recorrido automático.</summary>
     public RelayCommand ResetConnectorRouteCommand { get; }
+
+    /// <summary>
+    /// Quita los cambios locales de estilo de los nodos seleccionados o, si no hay nodos seleccionados,
+    /// de los conectores seleccionados: vuelven a verse como su tipo.
+    /// </summary>
+    public RelayCommand ClearStyleOverridesCommand { get; }
 
     /// <summary>Tipos de conector de la paleta del mapa (Id y nombre), para el panel lateral y el menú Formato.</summary>
     public IReadOnlyList<Option<string>> ConnectorTypeChoices
@@ -907,6 +914,63 @@ public sealed class DocumentViewModel : ObservableObject
 
         History.Execute(command);
         return command;
+    }
+
+    /// <summary>
+    /// Cambia los cambios locales de estilo de los nodos seleccionados (un paso de deshacer). No hace
+    /// nada si no hay nodos seleccionados o si ninguno cambiaría.
+    /// </summary>
+    /// <param name="change">Calcula los cambios locales nuevos de un nodo a partir de los actuales.</param>
+    /// <param name="description">Descripción para el menú Deshacer.</param>
+    /// <returns><see langword="true"/> si se ha cambiado algo.</returns>
+    public bool ApplyNodeStyleOverride(Func<NodeStyleOverride?, NodeStyleOverride?> change, string description)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        if (!SetNodeStyleOverrideCommand.WouldChange(Map, _selection, change))
+        {
+            return false;
+        }
+
+        CancelEdit();
+        History.Execute(new SetNodeStyleOverrideCommand(Map, [.. _selection], change, description));
+        return true;
+    }
+
+    /// <summary>
+    /// Cambia los cambios locales de estilo de los conectores seleccionados (un paso de deshacer). No
+    /// hace nada si no hay conectores seleccionados o si ninguno cambiaría.
+    /// </summary>
+    /// <param name="change">Calcula los cambios locales nuevos de un conector a partir de los actuales.</param>
+    /// <param name="description">Descripción para el menú Deshacer.</param>
+    /// <returns><see langword="true"/> si se ha cambiado algo.</returns>
+    public bool ApplyConnectorStyleOverride(Func<ConnectorStyleOverride?, ConnectorStyleOverride?> change, string description)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        if (!SetConnectorStyleOverrideCommand.WouldChange(Map, _connectorSelection, change))
+        {
+            return false;
+        }
+
+        CancelEdit();
+        History.Execute(new SetConnectorStyleOverrideCommand(Map, [.. _connectorSelection], change, description));
+        return true;
+    }
+
+    /// <summary>Indica si alguno de los nodos o conectores seleccionados tiene cambios locales de estilo.</summary>
+    public bool SelectionHasStyleOverrides =>
+        _selection.Any(id => Map.TryGetNode(id, out var node) && node.StyleOverride is not null)
+        || _connectorSelection.Any(id => Map.FindConnector(id)?.StyleOverride is not null);
+
+    private void ClearStyleOverrides()
+    {
+        if (_selection.Count > 0)
+        {
+            ApplyNodeStyleOverride(_ => null, "Quitar los cambios de formato");
+        }
+        else
+        {
+            ApplyConnectorStyleOverride(_ => null, "Quitar los cambios de formato");
+        }
     }
 
     private void ApplyNodeType(string nodeTypeId)

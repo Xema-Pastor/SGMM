@@ -36,6 +36,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly StyleOptions _styleOptions;
     private readonly StyleLibraryStore _styleLibraries;
     private DocumentViewModel _document;
+    private SelectionFormatViewModel _selectionFormat;
     private double _zoom = 1.0;
 
     /// <summary>Crea el ViewModel con un mapa nuevo.</summary>
@@ -70,6 +71,7 @@ public sealed class MainViewModel : ObservableObject
         ToolTips = ShortcutTexts.ToolTips(KeyMap);
         _document = CreateNewDocument();
         _document.PropertyChanged += OnDocumentPropertyChanged;
+        _selectionFormat = new SelectionFormatViewModel(_document, _styleOptions, _dialogs);
 
         NewCommand = new RelayCommand(New);
         OpenCommand = new RelayCommand(Open);
@@ -118,6 +120,8 @@ public sealed class MainViewModel : ObservableObject
             {
                 old.PropertyChanged -= OnDocumentPropertyChanged;
                 value.PropertyChanged += OnDocumentPropertyChanged;
+                _selectionFormat.Dispose();
+                SelectionFormat = new SelectionFormatViewModel(value, _styleOptions, _dialogs);
                 OnPropertyChanged(nameof(Title));
                 OnPropertyChanged(nameof(NodeCountText));
                 OnPropertyChanged(nameof(SelectionText));
@@ -125,6 +129,13 @@ public sealed class MainViewModel : ObservableObject
                 RelayCommand.RaiseCanExecuteChanged();
             }
         }
+    }
+
+    /// <summary>Sección «Formato de la selección» del panel Propiedades, para el documento abierto.</summary>
+    public SelectionFormatViewModel SelectionFormat
+    {
+        get => _selectionFormat;
+        private set => SetProperty(ref _selectionFormat, value);
     }
 
     /// <summary>Título de la ventana: nombre del documento, un asterisco si tiene cambios, y la aplicación.</summary>
