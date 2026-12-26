@@ -65,6 +65,26 @@ public interface IDialogService
     /// <returns><see langword="true"/> si el usuario acepta los cambios.</returns>
     bool ShowGeneralSettings(ViewModels.GeneralSettingsViewModel viewModel);
 
+    /// <summary>Muestra la ventana Formato &gt; Estilos y espera a que se cierre.</summary>
+    /// <param name="viewModel">ViewModel de la ventana.</param>
+    /// <returns><see langword="true"/> si el usuario ha elegido aplicar una biblioteca al mapa.</returns>
+    bool ShowStyleLibraries(ViewModels.StyleLibrariesViewModel viewModel);
+
+    /// <summary>Pide al usuario una biblioteca de estilos (<c>.tmmstyle</c>) para importar.</summary>
+    /// <returns>La ruta elegida, o <see langword="null"/> si cancela.</returns>
+    string? AskOpenStyleLibraryPath();
+
+    /// <summary>Pide al usuario dónde exportar una biblioteca de estilos.</summary>
+    /// <param name="suggestedFileName">Nombre propuesto, sin carpeta.</param>
+    /// <returns>La ruta elegida, o <see langword="null"/> si cancela.</returns>
+    string? AskSaveStyleLibraryPath(string suggestedFileName);
+
+    /// <summary>Pide al usuario una carpeta.</summary>
+    /// <param name="title">Título del diálogo.</param>
+    /// <param name="initialFolder">Carpeta inicial, si se conoce.</param>
+    /// <returns>La carpeta elegida, o <see langword="null"/> si cancela.</returns>
+    string? AskFolder(string title, string? initialFolder);
+
     /// <summary>Muestra el selector de colores de Windows.</summary>
     /// <param name="initial">Color inicial.</param>
     /// <returns>El color elegido (opaco), o <see langword="null"/> si el usuario cancela.</returns>

@@ -163,6 +163,8 @@
                 <Separator />
                 <MenuItem Header="Configuración _general…" InputGestureText="{Binding Gestures[GeneralSettings]}" Command="{Binding GeneralSettingsCommand}"
                           ToolTip="Fondo del lienzo, cuadrícula, tema de la interfaz y color de selección." />
+                <MenuItem Header="E_stilos…" InputGestureText="{Binding Gestures[StyleLibraries]}" Command="{Binding StyleLibrariesCommand}"
+                          ToolTip="Guardar el estilo del mapa como biblioteca, aplicar una biblioteca, importar, exportar y elegir la predeterminada para los mapas nuevos." />
             </MenuItem>
             <MenuItem Header="_Disposición">
                 <MenuItem Header="(Disponible en una versión posterior)" IsEnabled="False" />

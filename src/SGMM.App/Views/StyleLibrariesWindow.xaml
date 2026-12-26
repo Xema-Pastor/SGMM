@@ -1,0 +1,208 @@
+<Window x:Class="SGMM.App.Views.StyleLibrariesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:SGMM.App.ViewModels"
+        xmlns:views="clr-namespace:SGMM.App.Views"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:StyleLibrariesViewModel}"
+        Title="Estilos"
+        Width="980"
+        Height="720"
+        MinWidth="780"
+        MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        ResizeMode="CanResizeWithGrip">
+
+    <Window.Resources>
+        <Style x:Key="DialogButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinWidth" Value="88" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+        </Style>
+        <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+        </Style>
+        <Style x:Key="SectionHeader" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,10,0,6" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="Secondary" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <views:ColorBrushConverter x:Key="ColorBrush" />
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </Window.Resources>
+
+    <DockPanel Margin="12">
+        <!-- Aplicar y cerrar -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}"
+                    Content="Cerrar" IsCancel="True" Command="{Binding CloseCommand}" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}"
+                    Content="_Aplicar al mapa" Command="{Binding ApplyCommand}"
+                    ToolTip="Aplica la biblioteca seleccionada al mapa abierto y cierra la ventana." />
+            <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" Style="{StaticResource Secondary}"
+                       Text="Al aplicar una biblioteca, sus tipos sustituyen a los del mapa con el mismo nombre y se añaden los que falten. Se puede deshacer." />
+        </DockPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Lista de bibliotecas y guardar el estilo actual -->
+            <DockPanel Grid.Column="0">
+                <Label DockPanel.Dock="Top" Padding="0" Margin="0,0,0,6" Content="_Lista de bibliotecas:" Target="{Binding ElementName=LibraryList}" />
+
+                <StackPanel DockPanel.Dock="Bottom">
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button Style="{StaticResource SmallButton}" Content="_Importar…" Command="{Binding ImportCommand}"
+                                ToolTip="Copia un archivo .tmmstyle a Mis estilos." />
+                    </WrapPanel>
+                    <GroupBox Margin="0,4,0,0" Header="Guardar el estilo actual del mapa">
+                        <StackPanel Margin="0,4,0,0">
+                            <Label Padding="0" Margin="0,0,0,4" Content="_Nombre:" Target="{Binding ElementName=NewNameBox}" />
+                            <TextBox x:Name="NewNameBox" Margin="0,0,0,6" VerticalContentAlignment="Center"
+                                     Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" />
+                            <Label Padding="0" Margin="0,0,0,4" Content="D_escripción (opcional):" Target="{Binding ElementName=NewDescriptionBox}" />
+                            <TextBox x:Name="NewDescriptionBox" Margin="0,0,0,6" VerticalContentAlignment="Center"
+                                     Text="{Binding NewDescription, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button HorizontalAlignment="Left" Padding="8,3" Content="_Guardar en Mis estilos" Command="{Binding SaveCurrentCommand}"
+                                    ToolTip="Guarda los tipos de nodo, de conector y de grupo y la configuración general del mapa como una biblioteca." />
+                        </StackPanel>
+                    </GroupBox>
+                </StackPanel>
+
+                <ListBox x:Name="LibraryList"
+                         ItemsSource="{Binding Libraries}"
+                         SelectedItem="{Binding Selected}"
+                         HorizontalContentAlignment="Stretch"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:StyleLibraryItem}">
+                            <Grid Margin="2,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="22" Height="16" Margin="0,0,8,0" VerticalAlignment="Center" CornerRadius="3"
+                                        Background="{Binding Background, Converter={StaticResource ColorBrush}}"
+                                        BorderBrush="{Binding PreviewNodeStyle.BorderColor, Converter={StaticResource ColorBrush}}"
+                                        BorderThickness="1.5" />
+                                <StackPanel Grid.Column="1">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Margin="6,0,0,0" FontWeight="SemiBold" Text="★"
+                                                   ToolTip="Predeterminada para los mapas nuevos"
+                                                   Visibility="{Binding IsDefault, Converter={StaticResource BoolToVisibility}}" />
+                                    </StackPanel>
+                                    <TextBlock FontSize="11" Opacity="0.7" Text="{Binding SourceText}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- Detalle, acciones y vista previa de la biblioteca seleccionada -->
+            <DockPanel Grid.Column="2">
+                <!-- Carpetas -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                    <TextBlock Style="{StaticResource SectionHeader}" Margin="0,0,0,4" Text="Carpetas" />
+                    <TextBlock Style="{StaticResource Secondary}">
+                        <Run Text="Mis estilos:" /> <Run Text="{Binding UserFolder, Mode=OneWay}" />
+                    </TextBlock>
+                    <DockPanel Margin="0,4,0,0">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Margin="6,0,0,0" Content="_Quitar"
+                                Command="{Binding ClearCorporateFolderCommand}"
+                                ToolTip="Deja de usar la carpeta configurada (se usa la de la variable de entorno, si la hay)."
+                                ToolTipService.ShowOnDisabled="True" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Margin="6,0,0,0" Content="_Cambiar…"
+                                Command="{Binding BrowseCorporateFolderCommand}"
+                                ToolTip="Carpeta compartida con las bibliotecas comunes de TYPSA (por ejemplo, en un servidor de archivos). Sus bibliotecas son de solo lectura." />
+                        <TextBlock VerticalAlignment="Center" Style="{StaticResource Secondary}">
+                            <Run Text="Carpeta corporativa:" /> <Run Text="{Binding CorporateFolderText, Mode=OneWay}" />
+                        </TextBlock>
+                    </DockPanel>
+                    <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="DarkOrange"
+                               Text="{Binding ProblemsText}"
+                               Visibility="{Binding HasProblems, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+
+                <Grid IsEnabled="{Binding HasSelection}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0">
+                        <TextBlock FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Selected.Name}" />
+                        <TextBlock Margin="0,2,0,0" Style="{StaticResource Secondary}">
+                            <Run Text="{Binding Selected.SourceText, Mode=OneWay}" /> · <Run Text="{Binding Selected.ContentText, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock Margin="0,2,0,0" Style="{StaticResource Secondary}" FontSize="11" Text="{Binding Selected.LocationText}" />
+                        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding Selected.DescriptionText}" />
+                    </StackPanel>
+
+                    <WrapPanel Grid.Row="1" Margin="0,10,0,0">
+                        <Button Style="{StaticResource SmallButton}" Content="{Binding DefaultButtonText}" Command="{Binding ToggleDefaultCommand}"
+                                ToolTip="Los mapas nuevos se crean con el estilo de esta biblioteca." />
+                        <Button Style="{StaticResource SmallButton}" Content="E_xportar…" Command="{Binding ExportCommand}"
+                                ToolTip="Guarda una copia de la biblioteca en un archivo .tmmstyle para compartirla." />
+                        <Button Style="{StaticResource SmallButton}" Content="_Borrar" Command="{Binding DeleteCommand}"
+                                ToolTip="Borra la biblioteca de Mis estilos. Los ejemplos y las bibliotecas corporativas no se pueden borrar."
+                                ToolTipService.ShowOnDisabled="True" />
+                    </WrapPanel>
+
+                    <GroupBox Grid.Row="2" Margin="0,6,0,0" Header="Vista previa">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <Border Padding="6" Background="{Binding Selected.Background, Converter={StaticResource ColorBrush}}">
+                                <StackPanel>
+                                    <ItemsControl ItemsSource="{Binding Selected.Library.NodeTypes}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <views:NodeTypePreview Width="170" Height="80" Margin="2"
+                                                                       NodeStyle="{Binding}"
+                                                                       Text="{Binding Name}"
+                                                                       CanvasBrush="Transparent" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <ItemsControl ItemsSource="{Binding Selected.Library.ConnectorTypes}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <views:ConnectorTypePreview Width="260" Height="110" Margin="2"
+                                                                            ConnectorStyle="{Binding}"
+                                                                            NodeStyle="{Binding DataContext.Selected.PreviewNodeStyle, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                            Label="{Binding Name}"
+                                                                            CanvasBrush="Transparent" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </ScrollViewer>
+                    </GroupBox>
+                </Grid>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

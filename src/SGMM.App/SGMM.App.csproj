@@ -11,6 +11,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Estilos de ejemplo (Formato > Estilos): se leen de los recursos con ExampleStyleLibraries. -->
+    <EmbeddedResource Include="Styles\*.tmmstyle" LogicalName="SGMM.App.Styles.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SGMM.Core\SGMM.Core.csproj" />
     <ProjectReference Include="..\SGMM.Layout\SGMM.Layout.csproj" />
     <ProjectReference Include="..\SGMM.Persistence\SGMM.Persistence.csproj" />

@@ -30,7 +30,13 @@ public partial class App : Application
             new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(CultureInfo.CurrentCulture.IetfLanguageTag)));
 
         var dialogs = new WpfDialogService(() => MainWindow);
-        var viewModel = new MainViewModel(dialogs, new RecentFilesStore(), new NodeMeasurer(), new KeyMapStore(), CreateStyleOptions());
+        var viewModel = new MainViewModel(
+            dialogs,
+            new RecentFilesStore(),
+            new NodeMeasurer(),
+            new KeyMapStore(),
+            CreateStyleOptions(),
+            new StyleLibraryStore(ExampleStyleLibraries.Load()));
         var window = new MainWindow(viewModel);
         MainWindow = window;
         window.Show();

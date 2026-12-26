@@ -888,6 +888,27 @@ public sealed class DocumentViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Aplica una biblioteca de estilos al mapa en un único paso de deshacer (véase
+    /// <see cref="ApplyStyleLibraryCommand"/>: los tipos se emparejan por nombre).
+    /// </summary>
+    /// <param name="library">Biblioteca.</param>
+    /// <returns>El comando aplicado, o <see langword="null"/> si el mapa ya tenía ese estilo.</returns>
+    public ApplyStyleLibraryCommand? ApplyStyleLibrary(StyleLibrary library)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+        CancelEdit();
+        CancelReparentPick();
+        var command = new ApplyStyleLibraryCommand(Map, library);
+        if (!command.HasChanges)
+        {
+            return null;
+        }
+
+        History.Execute(command);
+        return command;
+    }
+
     private void ApplyNodeType(string nodeTypeId)
     {
         if (Map.Palette.FindNodeType(nodeTypeId) is not null && SetNodeTypeCommand.WouldChange(Map, _selection, nodeTypeId))

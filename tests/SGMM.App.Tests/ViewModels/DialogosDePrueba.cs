@@ -39,9 +39,7 @@ internal sealed class DialogosDePrueba : IDialogService
 
     public void ShowError(string message) => throw new InvalidOperationException(message);
 
-    public void ShowInfo(string title, string message)
-    {
-    }
+    public void ShowInfo(string title, string message) => Informaciones.Add(message);
 
     public void ShowKeyboardShortcuts(ShortcutsViewModel viewModel)
     {
@@ -54,4 +52,27 @@ internal sealed class DialogosDePrueba : IDialogService
     public bool ShowGeneralSettings(GeneralSettingsViewModel viewModel) => EnConfiguracionGeneral?.Invoke(viewModel) ?? false;
 
     public ColorRgba? PickColor(ColorRgba initial) => ColorElegido;
+
+    /// <summary>Lo que hace el «usuario» en la ventana Estilos; devuelve si elige aplicar.</summary>
+    public Func<StyleLibrariesViewModel, bool>? EnEstilos { get; set; }
+
+    /// <summary>Archivo que se elige al importar una biblioteca; <see langword="null"/> = el usuario cancela.</summary>
+    public string? RutaParaImportar { get; set; }
+
+    /// <summary>Archivo que se elige al exportar una biblioteca; <see langword="null"/> = el usuario cancela.</summary>
+    public string? RutaParaExportar { get; set; }
+
+    /// <summary>Carpeta que se elige; <see langword="null"/> = el usuario cancela.</summary>
+    public string? CarpetaElegida { get; set; }
+
+    /// <summary>Mensajes informativos mostrados.</summary>
+    public List<string> Informaciones { get; } = [];
+
+    public bool ShowStyleLibraries(StyleLibrariesViewModel viewModel) => EnEstilos?.Invoke(viewModel) ?? false;
+
+    public string? AskOpenStyleLibraryPath() => RutaParaImportar;
+
+    public string? AskSaveStyleLibraryPath(string suggestedFileName) => RutaParaExportar;
+
+    public string? AskFolder(string title, string? initialFolder) => CarpetaElegida;
 }

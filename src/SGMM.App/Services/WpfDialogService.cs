@@ -13,6 +13,7 @@ public sealed class WpfDialogService(Func<Window?> owner) : IDialogService
 {
     private const string Caption = "SGMM";
     private const string Filter = "Mapas SGMM (*.tmm)|*.tmm|Todos los archivos (*.*)|*.*";
+    private const string StyleFilter = "Bibliotecas de estilos SGMM (*.tmmstyle)|*.tmmstyle|Todos los archivos (*.*)|*.*";
 
     private Window? _activeWindow;
 
@@ -68,7 +69,7 @@ public sealed class WpfDialogService(Func<Window?> owner) : IDialogService
     /// <inheritdoc />
     public void ShowInfo(string title, string message)
     {
-        var window = owner();
+        var window = _activeWindow ?? owner();
         if (window is null)
         {
             MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Information);
@@ -102,6 +103,43 @@ public sealed class WpfDialogService(Func<Window?> owner) : IDialogService
 
     /// <inheritdoc />
     public bool ShowGeneralSettings(GeneralSettingsViewModel viewModel) => ShowDialog(new GeneralSettingsWindow(viewModel));
+
+    /// <inheritdoc />
+    public bool ShowStyleLibraries(StyleLibrariesViewModel viewModel) => ShowDialog(new StyleLibrariesWindow(viewModel));
+
+    /// <inheritdoc />
+    public string? AskOpenStyleLibraryPath()
+    {
+        var dialog = new OpenFileDialog { Filter = StyleFilter, Title = "Importar biblioteca de estilos" };
+        return dialog.ShowDialog(_activeWindow ?? owner()) == true ? dialog.FileName : null;
+    }
+
+    /// <inheritdoc />
+    public string? AskSaveStyleLibraryPath(string suggestedFileName)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Filter = StyleFilter,
+            Title = "Exportar biblioteca de estilos",
+            FileName = suggestedFileName,
+            DefaultExt = ".tmmstyle",
+            AddExtension = true,
+            OverwritePrompt = true,
+        };
+        return dialog.ShowDialog(_activeWindow ?? owner()) == true ? dialog.FileName : null;
+    }
+
+    /// <inheritdoc />
+    public string? AskFolder(string title, string? initialFolder)
+    {
+        var dialog = new OpenFolderDialog { Title = title };
+        if (!string.IsNullOrEmpty(initialFolder) && System.IO.Directory.Exists(initialFolder))
+        {
+            dialog.InitialDirectory = initialFolder;
+        }
+
+        return dialog.ShowDialog(_activeWindow ?? owner()) == true ? dialog.FolderName : null;
+    }
 
     /// <inheritdoc />
     public ColorRgba? PickColor(ColorRgba initial)

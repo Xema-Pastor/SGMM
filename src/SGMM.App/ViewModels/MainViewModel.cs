@@ -34,6 +34,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly INodeMeasurer _measurer;
     private readonly KeyMapStore _keyMapStore;
     private readonly StyleOptions _styleOptions;
+    private readonly StyleLibraryStore _styleLibraries;
     private DocumentViewModel _document;
     private double _zoom = 1.0;
 
@@ -43,10 +44,19 @@ public sealed class MainViewModel : ObservableObject
     /// <param name="measurer">Medidas de los nodos.</param>
     /// <param name="keyMapStore">Archivo del mapa de atajos.</param>
     /// <param name="styleOptions">Formas y fuentes para el editor de tipos de nodo.</param>
-    public MainViewModel(IDialogService dialogs, RecentFilesStore recentFiles, INodeMeasurer measurer, KeyMapStore keyMapStore, StyleOptions styleOptions)
+    /// <param name="styleLibraries">Bibliotecas de estilos (Formato &gt; Estilos) y la predeterminada para los mapas nuevos.</param>
+    public MainViewModel(
+        IDialogService dialogs,
+        RecentFilesStore recentFiles,
+        INodeMeasurer measurer,
+        KeyMapStore keyMapStore,
+        StyleOptions styleOptions,
+        StyleLibraryStore styleLibraries)
     {
         ArgumentNullException.ThrowIfNull(styleOptions);
         _styleOptions = styleOptions;
+        ArgumentNullException.ThrowIfNull(styleLibraries);
+        _styleLibraries = styleLibraries;
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(recentFiles);
         ArgumentNullException.ThrowIfNull(measurer);
@@ -77,6 +87,7 @@ public sealed class MainViewModel : ObservableObject
         NodeTypesCommand = new RelayCommand(() => Document.EditNodeTypes(_styleOptions));
         ConnectorTypesCommand = new RelayCommand(() => Document.EditConnectorTypes(_styleOptions));
         GeneralSettingsCommand = new RelayCommand(() => Document.EditGeneralSettings());
+        StyleLibrariesCommand = new RelayCommand(ShowStyleLibraries);
 
         RefreshRecentFiles();
     }
@@ -199,6 +210,9 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Formato &gt; Configuración general.</summary>
     public RelayCommand GeneralSettingsCommand { get; }
 
+    /// <summary>Formato &gt; Estilos.</summary>
+    public RelayCommand StyleLibrariesCommand { get; }
+
     /// <summary>Tema de la interfaz del documento abierto (se guarda en su configuración general).</summary>
     public MenuTheme Theme => Document.Theme;
 
@@ -237,6 +251,7 @@ public sealed class MainViewModel : ObservableObject
         CommandIds.NodeTypes => NodeTypesCommand,
         CommandIds.ConnectorTypes => ConnectorTypesCommand,
         CommandIds.GeneralSettings => GeneralSettingsCommand,
+        CommandIds.StyleLibraries => StyleLibrariesCommand,
         CommandIds.KeyboardShortcuts => KeyboardShortcutsCommand,
         CommandIds.About => AboutCommand,
         CommandIds.Print or CommandIds.Export or CommandIds.Group or CommandIds.Ungroup or CommandIds.InsertLink => NotAvailableCommand,
@@ -402,8 +417,30 @@ public sealed class MainViewModel : ObservableObject
     {
         var map = MindMap.Create(NewMapTitle, Environment.UserName);
         var document = new DocumentViewModel(map, filePath: null, assets: null, _measurer, _dialogs);
+
+        // El estilo predeterminado forma parte del mapa nuevo: no es un paso que se pueda deshacer.
+        if (_styleLibraries.LoadDefault() is { } library && document.ApplyStyleLibrary(library) is not null)
+        {
+            document.History.Clear();
+        }
+
         document.SelectOnly(map.Root.Id);
         return document;
+    }
+
+    private void ShowStyleLibraries()
+    {
+        Document.CancelEdit();
+        var viewModel = new StyleLibrariesViewModel(_styleLibraries, Document.Map, _dialogs);
+        if (!_dialogs.ShowStyleLibraries(viewModel) || viewModel.LibraryToApply is not { } library)
+        {
+            return;
+        }
+
+        if (Document.ApplyStyleLibrary(library) is null)
+        {
+            _dialogs.ShowInfo("Estilos", $"El mapa ya tiene el estilo «{library.Name}»: no hay nada que cambiar.");
+        }
     }
 
     /// <summary>
