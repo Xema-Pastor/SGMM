@@ -6,17 +6,18 @@ using static SGMM.Persistence.Xml.XmlValues;
 namespace SGMM.Persistence.Xml;
 
 /// <summary>
-/// Escritura y lectura de <c>map.xml</c>: título, metadatos, árbol de nodos (anidado), nodos libres (cada uno
-/// con su subárbol, desde la versión 1.3), conexiones libres y grupos.
+/// Escritura y lectura de <c>map.xml</c>: título, metadatos, disposición (desde la versión 1.4), árbol de nodos
+/// (anidado), nodos libres (cada uno con su subárbol, desde la versión 1.3), conexiones libres y grupos.
 /// </summary>
 /// <remarks>Los recorridos del árbol son iterativos para admitir mapas muy profundos.</remarks>
 internal static class MapXml
 {
     private static readonly string[] RootAttributes = ["schemaVersion", "id"];
-    private static readonly string[] RootChildren = ["title", "metadata", "node", "floatingNodes", "connectors", "groups"];
+    private static readonly string[] RootChildren = ["title", "metadata", "layout", "node", "floatingNodes", "connectors", "groups"];
     private static readonly string[] FloatingNodesChildren = ["node"];
     private static readonly string[] MetadataAttributes = ["author", "created", "modified"];
-    private static readonly string[] NodeAttributes = ["id", "kind", "type", "x", "y", "width", "height", "collapsed"];
+    private static readonly string[] LayoutAttributes = ["kind", "horizontalSpacing", "verticalSpacing"];
+    private static readonly string[] NodeAttributes = ["id", "kind", "type", "x", "y", "width", "height", "collapsed", "layout"];
     private static readonly string[] NodeChildren = ["text", "notes", "icon", "style", "links", "branch", "node"];
     private static readonly string[] IconAttributes = ["key"];
     private static readonly string[] LinksChildren = ["link"];
@@ -51,11 +52,18 @@ internal static class MapXml
                     new XAttribute("author", Clean(map.Metadata.Author)),
                     new XAttribute("created", Format(map.Metadata.CreatedAt)),
                     new XAttribute("modified", Format(map.Metadata.ModifiedAt))),
+                WriteLayout(map.Layout ?? new LayoutSettings()),
                 rootElement,
                 floatingNodes.Count == 0 ? null : new XElement(N("floatingNodes"), floatingNodes.Select(WriteTree)),
                 map.FreeConnectors.Count == 0 ? null : new XElement(N("connectors"), map.FreeConnectors.Select(WriteConnector)),
                 map.Groups.Count == 0 ? null : new XElement(N("groups"), map.Groups.Select(WriteGroup))));
     }
+
+    private static XElement WriteLayout(LayoutSettings layout) => new(
+        N("layout"),
+        new XAttribute("kind", LayoutKinds.ToXml(layout.Kind)),
+        new XAttribute("horizontalSpacing", Format(layout.HorizontalSpacing)),
+        new XAttribute("verticalSpacing", Format(layout.VerticalSpacing)));
 
     /// <summary>Elemento de un nodo con todo su subárbol anidado.</summary>
     private static XElement WriteTree(NodeSnapshot top)
@@ -86,6 +94,7 @@ internal static class MapXml
         n.Size.IsAuto ? null : new XAttribute("width", Format(n.Size.FixedSize.Width)),
         n.Size.IsAuto ? null : new XAttribute("height", Format(n.Size.FixedSize.Height)),
         n.IsCollapsed ? new XAttribute("collapsed", Format(true)) : null,
+        n.BranchLayout is LayoutKind layout ? new XAttribute("layout", LayoutKinds.ToXml(layout)) : null,
         new XElement(N("text"), Clean(n.Text)),
         n.Notes is null ? null : new XElement(N("notes"), Clean(n.Notes)),
         n.Icon is null ? null : new XElement(N("icon"), new XAttribute("key", Clean(n.Icon.Key))),
@@ -151,6 +160,7 @@ internal static class MapXml
             Id = id,
             Title = titleElement?.Value ?? string.Empty,
             Metadata = ReadMetadata(root.Element(N("metadata")), r),
+            Layout = ReadLayout(root.Element(N("layout")), r),
             Root = ReadRootTree(root, r),
             FloatingNodes = [.. root.Elements(N("floatingNodes"))
                 .SelectMany(e => ListItems(e, "node", "la lista de nodos libres", FloatingNodesChildren, r))
@@ -180,6 +190,28 @@ internal static class MapXml
             PartReader.Optional(e, "author") ?? string.Empty,
             ReadDate(e, "created", where, r),
             ReadDate(e, "modified", where, r));
+    }
+
+    /// <summary>
+    /// Disposición del mapa. Si falta (archivos anteriores a la 1.4), es la libre, para que ningún nodo
+    /// cambie de sitio al abrir el mapa. Los valores fuera de rango los corrige el modelo, que avisa.
+    /// </summary>
+    private static LayoutSettings ReadLayout(XElement? e, PartReader r)
+    {
+        var defaults = new LayoutSettings();
+        if (e is null)
+        {
+            return defaults;
+        }
+
+        const string where = "la disposición del mapa";
+        r.CheckKnown(e, where, LayoutAttributes, []);
+        return new LayoutSettings
+        {
+            Kind = r.Enum(e, "kind", LayoutKinds, where, defaults.Kind),
+            HorizontalSpacing = r.Double(e, "horizontalSpacing", where, defaults.HorizontalSpacing),
+            VerticalSpacing = r.Double(e, "verticalSpacing", where, defaults.VerticalSpacing),
+        };
     }
 
     private static DateTimeOffset ReadDate(XElement e, string attribute, string where, PartReader r)
@@ -280,6 +312,7 @@ internal static class MapXml
             Position = new Point2D(r.Double(e, "x", where, 0), r.Double(e, "y", where, 0)),
             Size = ReadSize(e, where, r),
             IsCollapsed = r.Bool(e, "collapsed", where, false),
+            BranchLayout = r.OptionalEnum(e, "layout", LayoutKinds, where),
             Notes = e.Element(N("notes"))?.Value,
             Icon = ReadIcon(e.Element(N("icon")), where, r),
             StyleOverride = e.Element(N("style")) is { } style ? StylesXml.ReadNodeOverride(style, $"el estilo local {De(where)}", r) : null,

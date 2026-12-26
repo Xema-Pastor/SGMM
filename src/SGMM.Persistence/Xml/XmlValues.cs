@@ -16,6 +16,15 @@ internal static class XmlValues
         (NodeKind.Standard, "standard"),
         (NodeKind.PlainText, "plainText"));
 
+    public static readonly EnumMap<LayoutKind> LayoutKinds = new(
+        (LayoutKind.Free, "free"),
+        (LayoutKind.MindMap, "mindMap"),
+        (LayoutKind.VerticalTree, "verticalTree"),
+        (LayoutKind.HorizontalTree, "horizontalTree"),
+        (LayoutKind.OrgChart, "orgChart"),
+        (LayoutKind.Fishbone, "fishbone"),
+        (LayoutKind.Radial, "radial"));
+
     public static readonly EnumMap<FillStyle> FillStyles = new(
         (FillStyle.Solid, "solid"),
         (FillStyle.VerticalGradient, "verticalGradient"),

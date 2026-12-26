@@ -29,7 +29,7 @@ public static class TmmFormat
     public const string ApplicationName = "SGMM";
 
     /// <summary>Versión del formato que escribe esta versión de la aplicación.</summary>
-    public static FormatVersion CurrentVersion { get; } = new(1, 3);
+    public static FormatVersion CurrentVersion { get; } = new(1, 4);
 
     /// <summary>
     /// Versión de la aplicación que se escribe en el manifiesto (<c>Version</c> de <c>Directory.Build.props</c>,

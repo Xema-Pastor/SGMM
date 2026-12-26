@@ -78,9 +78,9 @@ internal static class MapasDePrueba
         };
         var vacio = Nodo(string.Empty) with { Notes = string.Empty };
         var nieto = Nodo("Nieto");
-        var padre = Nodo("Padre", nieto, vacio);
+        var padre = Nodo("Padre", nieto, vacio) with { BranchLayout = LayoutKind.Fishbone };
         var hijoDeLibre = Nodo("Hijo de un nodo libre");
-        var notaLibre = Nodo("Nota libre") with { Kind = NodeKind.PlainText, NodeTypeId = BuiltInStyleIds.PlainTextNode, Branch = null, Position = new Point2D(-250, 40.5), Children = [hijoDeLibre] };
+        var notaLibre = Nodo("Nota libre") with { Kind = NodeKind.PlainText, NodeTypeId = BuiltInStyleIds.PlainTextNode, Branch = null, Position = new Point2D(-250, 40.5), BranchLayout = LayoutKind.Radial, Children = [hijoDeLibre] };
         var ideaLibre = Nodo("Idea libre") with { NodeTypeId = BuiltInStyleIds.MainNode, Branch = null, Position = new Point2D(600, -120) };
         hijo = hijo with
         {
@@ -98,6 +98,7 @@ internal static class MapasDePrueba
             Id = Guid.NewGuid(),
             Title = "Título «completo»\r\ncon dos líneas",
             Metadata = new MapMetadata("Autora \"de\" pruebas", Fecha, Fecha.AddDays(3).AddTicks(7)),
+            Layout = new LayoutSettings { Kind = LayoutKind.OrgChart, HorizontalSpacing = 12.25, VerticalSpacing = 0 },
             Settings = new GeneralSettings
             {
                 Background = new ColorRgba(250, 250, 240, 255),
@@ -304,6 +305,7 @@ internal static class MapasDePrueba
         var sb = new StringBuilder();
         Linea(sb, 0, $"mapa {s.Id} «{s.Title}» {s.Metadata.Author} {s.Metadata.CreatedAt:O} {s.Metadata.ModifiedAt:O}");
         Linea(sb, 0, $"ajustes {s.Settings} {s.Settings.Grid}");
+        Linea(sb, 0, $"disposición {s.Layout}");
         foreach (var t in s.NodeTypes)
         {
             Linea(sb, 0, $"estilo nodo {t}");
@@ -330,7 +332,7 @@ internal static class MapasDePrueba
         {
             var n = actual.Nodo;
             var prefijo = actual.Nivel == 0 && n != s.Root ? "libre " : string.Empty;
-            Linea(sb, actual.Nivel, $"{prefijo}nodo {n.Id} {n.Kind} «{n.Text}» {D(n.Position.X)},{D(n.Position.Y)} {n.Size} {n.NodeTypeId} {n.StyleOverride} {n.Icon} plegado={n.IsCollapsed} notas={(n.Notes is null ? "null" : $"«{n.Notes}»")}");
+            Linea(sb, actual.Nivel, $"{prefijo}nodo {n.Id} {n.Kind} «{n.Text}» {D(n.Position.X)},{D(n.Position.Y)} {n.Size} {n.NodeTypeId} {n.StyleOverride} {n.Icon} plegado={n.IsCollapsed} disposición={n.BranchLayout} notas={(n.Notes is null ? "null" : $"«{n.Notes}»")}");
             foreach (var enlace in n.Links)
             {
                 Linea(sb, actual.Nivel + 1, $"enlace {enlace.Kind} «{enlace.Target}» {enlace.TargetNodeId} {(enlace.Label is null ? "null" : $"«{enlace.Label}»")}");

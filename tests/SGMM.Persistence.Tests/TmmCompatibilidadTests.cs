@@ -14,6 +14,7 @@ public class TmmCompatibilidadTests
     private const string Ejemplo10 = "ejemplo-formato-1.0.tmm";
     private const string Ejemplo11 = "ejemplo-formato-1.1.tmm";
     private const string Ejemplo12 = "ejemplo-formato-1.2.tmm";
+    private const string Ejemplo13 = "ejemplo-formato-1.3.tmm";
 
     private static readonly Guid HojaA1 = Guid.Parse("11111111-1111-1111-1111-000000000030");
     private static readonly Guid RamaA = Guid.Parse("11111111-1111-1111-1111-000000000020");
@@ -242,5 +243,36 @@ public class TmmCompatibilidadTests
         Assert.Empty(resultado.Warnings);
         Assert.Equal(TmmFormat.CurrentVersion, resultado.FileVersion);
         Assert.Equal(Describir(mapa), Describir(resultado.Document.Map));
+    }
+
+    [Fact]
+    public void Read_Archivo13_SeAbreSinAvisosConDisposicionLibreYSinMoverNada()
+    {
+        var resultado = Abrir(Leer(Ejemplo13));
+        var mapa = resultado.Document.Map;
+
+        Assert.Empty(resultado.Warnings);
+        Assert.Equal(new FormatVersion(1, 3), resultado.FileVersion);
+        Assert.Equal(new LayoutSettings(), mapa.Layout);
+        Assert.All(mapa.Nodes, n => Assert.Null(n.BranchLayout));
+        Assert.Equal(7, mapa.Nodes.Count);
+        Assert.Equal(new Point2D(-260, 0), mapa.Nodes.Single(n => n.Text == "Plazos").Position);
+        Assert.True(mapa.Nodes.Single(n => n.Text == "Plazos").IsCollapsed);
+        Assert.Equal("Nota", Assert.Single(mapa.FloatingNodes).Text);
+        Assert.Equal("Fase 1", Assert.Single(mapa.Groups).Title);
+    }
+
+    [Fact]
+    public void ReadWrite_Archivo13_SeGuardaEnLaVersionActualYSeVuelveAAbrirIgual()
+    {
+        var mapa = Abrir(Leer(Ejemplo13)).Document.Map;
+
+        var paquete = Guardar(mapa);
+        var resultado = Abrir(paquete);
+
+        Assert.Empty(resultado.Warnings);
+        Assert.Equal(TmmFormat.CurrentVersion, resultado.FileVersion);
+        Assert.Equal(Describir(mapa), Describir(resultado.Document.Map));
+        Assert.Contains("<layout kind=\"free\"", LeerEntrada(paquete, TmmFormat.MapEntry), StringComparison.Ordinal);
     }
 }

@@ -1,6 +1,6 @@
 # Formato de archivo `.tmm` (TYPSA Mind Map)
 
-Versión del formato: **1.3** · Esquema: [tmm-1.3.xsd](tmm-1.3.xsd) (los de la 1.0, la 1.1 y la 1.2, [tmm-1.0.xsd](tmm-1.0.xsd), [tmm-1.1.xsd](tmm-1.1.xsd) y [tmm-1.2.xsd](tmm-1.2.xsd), se conservan como referencia) · Implementación: `src/SGMM.Persistence`
+Versión del formato: **1.4** · Esquema: [tmm-1.4.xsd](tmm-1.4.xsd) (los de la 1.0 a la 1.3, [tmm-1.0.xsd](tmm-1.0.xsd), [tmm-1.1.xsd](tmm-1.1.xsd), [tmm-1.2.xsd](tmm-1.2.xsd) y [tmm-1.3.xsd](tmm-1.3.xsd), se conservan como referencia) · Implementación: `src/SGMM.Persistence`
 
 Las bibliotecas de estilos (`.tmmstyle`) se describen al final, en [Bibliotecas de estilos](#bibliotecas-de-estilos-tmmstyle).
 
@@ -21,7 +21,7 @@ Reglas comunes de las partes XML:
 
 - Codificación UTF-8 sin BOM, con sangría de dos espacios y saltos de línea `\n`.
 - Espacio de nombres propio: **`urn:typsa:sgmm:tmm`** (elementos cualificados; atributos sin espacio de nombres).
-- El elemento raíz lleva el atributo **`schemaVersion="1.3"`**.
+- El elemento raíz lleva el atributo **`schemaVersion="1.4"`**.
 - Números con punto decimal (`xs:double`: `12.5`, `-0`, `1E-300`, `NaN`, `INF`), booleanos `true`/`false`, fechas ISO 8601 con zona (`xs:dateTime`) e identificadores GUID con guiones en minúsculas.
 - Colores **`#RRGGBBAA`** en hexadecimal (AA es la opacidad; `FF` = opaco). Al leer también se admite `#RRGGBB`.
 - Los nombres de las enumeraciones son fijos en el formato (`roundedRectangle`, `dashed`…) y no dependen del nombre de los valores en C#.
@@ -32,8 +32,8 @@ Reglas comunes de las partes XML:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<manifest schemaVersion="1.3" xmlns="urn:typsa:sgmm:tmm">
-  <format version="1.3" />
+<manifest schemaVersion="1.4" xmlns="urn:typsa:sgmm:tmm">
+  <format version="1.4" />
   <application name="SGMM" version="0.7.0" />
 </manifest>
 ```
@@ -45,9 +45,10 @@ Reglas comunes de las partes XML:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<map schemaVersion="1.3" id="408a6a2c-b261-4661-aff1-fade34b189c6" xmlns="urn:typsa:sgmm:tmm">
+<map schemaVersion="1.4" id="408a6a2c-b261-4661-aff1-fade34b189c6" xmlns="urn:typsa:sgmm:tmm">
   <title>Proyecto</title>
   <metadata author="J. Pérez" created="2026-12-23T09:00:00+01:00" modified="2026-12-23T11:45:00+01:00" />
+  <layout kind="mindMap" horizontalSpacing="50" verticalSpacing="25" />
   <node id="12061150-…" kind="standard" type="nodo.central" x="300" y="300">
     <text>Proyecto</text>
     <node id="1b80b7c1-…" kind="standard" type="nodo.principal" x="560" y="180">
@@ -57,7 +58,7 @@ Reglas comunes de las partes XML:
       </links>
       <branch id="74772a17-…" type="conector.rama" />
     </node>
-    <node id="b1f07c5b-…" kind="standard" type="nodo.principal" x="560" y="420">
+    <node id="b1f07c5b-…" kind="standard" type="nodo.principal" x="560" y="420" layout="orgChart">
       <text>Riesgos</text>
       <icon key="aviso" />
       <style fill="#FFE6E6FF" bold="true" />
@@ -99,6 +100,7 @@ Atributos de `<node>`:
 | `x`, `y` | Sí | Posición de la esquina superior izquierda en el lienzo. |
 | `width`, `height` | No | Tamaño fijo (los dos, mayores que cero). Si no están, el tamaño es automático. |
 | `collapsed` | No | `true` si los descendientes están plegados. Por defecto, `false`. |
+| `layout` | No | Desde la 1.4: disposición propia de los descendientes del nodo (véase *Disposición*). Si falta, siguen la de su padre. El nodo central no la lleva. |
 
 Elementos de `<node>`, en este orden:
 
@@ -111,6 +113,22 @@ Elementos de `<node>`, en este orden:
 | `<links>` | 0–1 | Enlaces: `<link kind="url\|file\|node\|map" target="…" label="…"/>`. Con `kind="node"`, `target` es el GUID de otro nodo del mapa. |
 | `<branch>` | 0–1 | Rama que une el nodo con su padre (obligatoria en todos salvo en el central y en los nodos libres). |
 | `<node>` | 0–n | Hijos. |
+
+### Disposición
+
+Desde la 1.4, `<layout kind="…" horizontalSpacing="…" verticalSpacing="…"/>` (obligatorio en lo que escribe SGMM, después de `<metadata>`) guarda la disposición automática del mapa y la separación mínima entre nodos, en unidades lógicas (entre 0 y 500):
+
+| `kind` | Disposición |
+|---|---|
+| `free` | Libre: nada se recoloca solo. |
+| `mindMap` | Mapa mental: ramas a izquierda y derecha del central. |
+| `verticalTree` | Árbol vertical: cada hijo debajo de su padre. |
+| `horizontalTree` | Árbol horizontal: los hijos a un lado, hacia fuera del central. |
+| `orgChart` | Organigrama: de arriba abajo, con los niveles alineados. |
+| `fishbone` | Espina de pez (diagrama de Ishikawa). |
+| `radial` | Burbujas o radial: círculos concéntricos alrededor del padre. |
+
+El atributo `layout` de `<node>` (con los mismos valores) da a una rama su propia disposición, que siguen todos sus descendientes salvo los que tengan otra. Sin `<layout>` (archivos anteriores a la 1.4), la disposición es `free` con las separaciones predeterminadas (50 y 25). Una disposición desconocida se lee como `free` (en el mapa) o se descarta (en un nodo), y una separación fuera de rango se acota; las dos cosas, con un aviso. Las posiciones `x` e `y` de los nodos siguen siendo las que valen: la disposición solo indica cómo las recalcula la aplicación al editar.
 
 ### Ramas y conexiones libres
 
@@ -129,7 +147,7 @@ Elementos de `<node>`, en este orden:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<styles schemaVersion="1.3" xmlns="urn:typsa:sgmm:tmm">
+<styles schemaVersion="1.4" xmlns="urn:typsa:sgmm:tmm">
   <settings background="#FFFFFFFF" menuTheme="system" selectionColor="#F28C28FF">
     <grid visible="false" spacing="20" color="#DCDCDCFF" snapToGrid="false" />
   </settings>
@@ -234,10 +252,10 @@ La versión del formato es `MAYOR.MENOR`:
 
 | Versión del archivo | Qué hace SGMM |
 |---|---|
-| Igual a la actual (1.3) | Lo abre. |
-| Menor posterior (1.4, 1.7…) | Lo abre con un aviso e ignora los datos que no reconoce. |
+| Igual a la actual (1.4) | Lo abre. |
+| Menor posterior (1.5, 1.7…) | Lo abre con un aviso e ignora los datos que no reconoce. |
 | Mayor posterior (2.0…) | No lo abre (`UnsupportedVersion`): hay que actualizar SGMM. |
-| Anterior (1.2, 1.1, 1.0, 0.9…) | Lo convierte con la cadena de migradores (`IFormatMigrator`) hasta la versión actual. Si falta un eslabón, no lo abre. |
+| Anterior (1.3, 1.2, 1.1, 1.0, 0.9…) | Lo convierte con la cadena de migradores (`IFormatMigrator`) hasta la versión actual. Si falta un eslabón, no lo abre. |
 | Ausente o mal escrita | No lo abre (`UnsupportedVersion`). |
 
 Reglas para cambiar el formato:
@@ -253,6 +271,7 @@ Reglas para cambiar el formato:
 | 1.0 | 0.3.0 | Primera versión. |
 | 1.1 | 0.7.0 | Tipos de nodo completos (atributos marcados «1.1» en la tabla de `<nodeType>`), formas con identificador abierto, color de selección y tipo integrado `nodo.principal`. |
 | 1.2 | 0.8.0 | Tipos de conector completos (atributos marcados «1.2» en la tabla de `<connectorType>`), trazado `orgChart` y terminaciones `openArrow`, `closedArrow`, `diamond` y `square`. |
+| 1.4 | 0.12.0 | Disposición del mapa (`<layout>`) y disposición propia de las ramas (atributo `layout` de `<node>`). |
 | 1.3 | 0.11.0 | Nodos libres (`<floatingNodes>`), título de los grupos (`title`), un solo grupo por nodo, contorno `hull` y estilos de grupo con radio de esquina y letra del título. |
 
 **Migración de la 1.0 a la 1.1** (`Migrator10To11`, sin avisos):
@@ -267,6 +286,8 @@ Reglas para cambiar el formato:
 - El valor `arrow` de `startCap` y `endCap` pasa a `closedArrow`, en los tipos de conector y en los `<style>` de ramas y conexiones libres.
 
 **Migración de la 1.2 a la 1.3** (`Migrator12To13`, sin avisos): solo cambia los números de versión, porque la 1.3 únicamente añade datos opcionales. Si un nodo estaba en varios grupos (la 1.2 lo permitía), al abrir el archivo se conserva en el primero y se avisa (véase *Grupos*).
+
+**Migración de la 1.3 a la 1.4** (`Migrator13To14`, sin avisos): solo cambia los números de versión. Un archivo 1.3 no tiene `<layout>`, así que se abre con la disposición libre y ningún nodo cambia de sitio.
 
 ## Lectura tolerante
 
@@ -302,7 +323,7 @@ Al escribir, `TmmFile.Save` pone en `<metadata modified>` la hora actual en UTC 
 
 ## Validación
 
-Las pruebas de `tests/SGMM.Persistence.Tests` validan contra [tmm-1.3.xsd](tmm-1.3.xsd) las tres partes que escribe SGMM, con mapas de varios tamaños. El esquema comprueba además la integridad referencial dentro de `map.xml`: Ids de nodo únicos, conexiones y miembros de grupo que apuntan a nodos existentes, Ids de conector y de grupo únicos y que ningún nodo esté en dos grupos.
+Las pruebas de `tests/SGMM.Persistence.Tests` validan contra [tmm-1.4.xsd](tmm-1.4.xsd) las tres partes que escribe SGMM, con mapas de varios tamaños. El esquema comprueba además la integridad referencial dentro de `map.xml`: Ids de nodo únicos, conexiones y miembros de grupo que apuntan a nodos existentes, Ids de conector y de grupo únicos y que ningún nodo esté en dos grupos.
 
 Las bibliotecas `.tmmstyle` que escribe SGMM y los tres estilos de ejemplo se validan contra [tmmstyle-1.1.xsd](tmmstyle-1.1.xsd). El contenido de `<styles>` es ahora el tipo con nombre `stylesContent`, que comparten los dos esquemas; los documentos que cumplían `tmm-1.2.xsd` cumplen `tmm-1.3.xsd` salvo por el número de versión.
 
