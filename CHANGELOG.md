@@ -7,6 +7,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.7.0] - 2026-12-26
+
 ### Añadido
 
 - Tipos de nodo completos: forma (rectángulo, rectángulo redondeado con su radio, elipse, círculo, hexágono, rombo, paralelogramo, cápsula, subrayado o sin borde), color, grosor y estilo del borde (continuo, discontinuo o punteado), fondo sólido o degradado (vertical u horizontal), sombra, márgenes interiores, fuente, tamaño, color, negrita, cursiva y alineación del texto, y tamaño mínimo y ancho máximo. Si el texto no cabe en el ancho máximo, pasa a la línea siguiente.
@@ -144,7 +146,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Integración continua en GitHub Actions (Windows).
 - Documentación: README, ADR 0001 de elección tecnológica, guía para GitHub y avisos de terceros.
 
-[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.6.0...HEAD
+[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.3.0...v0.4.0
