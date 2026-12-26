@@ -4,16 +4,19 @@ using SGMM.Core.Model;
 namespace SGMM.App.Services;
 
 /// <summary>
-/// Mide los nodos tal como se dibujan, para que los ViewModels puedan colocar nodos nuevos sin
-/// depender del dibujo de WPF.
+/// Mide los nodos tal como se dibujan (con el tipo de cada uno), para que los ViewModels puedan
+/// colocar nodos nuevos sin depender del dibujo de WPF.
 /// </summary>
 public interface INodeMeasurer
 {
     /// <summary>Tamaño con el que se dibuja un nodo del mapa.</summary>
+    /// <param name="map">Mapa al que pertenece (su paleta da el tipo del nodo).</param>
     /// <param name="node">Nodo.</param>
-    Size2D SizeOf(Node node);
+    Size2D SizeOf(MindMap map, Node node);
 
-    /// <summary>Tamaño que tendría un nodo normal (no central) con este texto.</summary>
+    /// <summary>Tamaño que tendría un nodo nuevo con este texto y este tipo de la paleta.</summary>
+    /// <param name="map">Mapa.</param>
     /// <param name="text">Texto.</param>
-    Size2D SizeOfStandardNode(string text);
+    /// <param name="nodeTypeId">Tipo del nodo.</param>
+    Size2D SizeOfNewNode(MindMap map, string text, string nodeTypeId);
 }

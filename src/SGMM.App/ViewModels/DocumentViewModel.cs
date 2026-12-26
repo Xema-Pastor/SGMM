@@ -2,6 +2,7 @@ using System.IO;
 using SGMM.App.Mvvm;
 using SGMM.App.Services;
 using SGMM.Core.Commands;
+using SGMM.Core.Geometry;
 using SGMM.Core.Model;
 using SGMM.Layout;
 using SGMM.Persistence;
@@ -340,7 +341,7 @@ public sealed class DocumentViewModel : ObservableObject
         {
             // Se calcula antes de reconectar: así el nodo se coloca debajo de los hijos que ya tiene el nuevo padre.
             var node = Map.GetNode(id);
-            var target = NewNodePlacement.ForChild(Map, newParentId, _measurer.SizeOf(node), _measurer.SizeOf);
+            var target = NewNodePlacement.ForChild(Map, newParentId, SizeOf(node), SizeOf);
             History.Execute(new ReparentNodeCommand(Map, id, newParentId));
             var (dx, dy) = (target.X - node.Position.X, target.Y - node.Position.Y);
             if (dx != 0 || dy != 0)
@@ -507,7 +508,7 @@ public sealed class DocumentViewModel : ObservableObject
         var command = new DuplicateNodesCommand(Map, topLevel, id =>
         {
             var node = Map.GetNode(id);
-            var bottom = Map.GetDescendants(id).Append(node).Max(n => n.Position.Y + _measurer.SizeOf(n).Height);
+            var bottom = Map.GetDescendants(id).Append(node).Max(n => n.Position.Y + SizeOf(n).Height);
             return (0, bottom - node.Position.Y + NewNodePlacement.VerticalGap);
         });
         History.Execute(command);
@@ -529,7 +530,7 @@ public sealed class DocumentViewModel : ObservableObject
             return;
         }
 
-        if (NodeNavigation.Find(Map, from, direction, _measurer.SizeOf) is Guid target)
+        if (NodeNavigation.Find(Map, from, direction, SizeOf) is Guid target)
         {
             SelectOnly(target);
             BringIntoViewRequested?.Invoke(this, target);
@@ -638,11 +639,13 @@ public sealed class DocumentViewModel : ObservableObject
         CreateNode(parentId, index + 1);
     }
 
+    private Size2D SizeOf(Node node) => _measurer.SizeOf(Map, node);
+
     private void CreateNode(Guid parentId, int? index)
     {
         CancelEdit();
-        var size = _measurer.SizeOfStandardNode(NewNodeText);
-        var position = NewNodePlacement.ForChild(Map, parentId, size, _measurer.SizeOf);
+        var size = _measurer.SizeOfNewNode(Map, NewNodeText, Map.GetDefaultNodeTypeId(parentId, NodeKind.Standard));
+        var position = NewNodePlacement.ForChild(Map, parentId, size, SizeOf);
         var command = new AddChildNodeCommand(Map, parentId, NewNodeText, position, index);
         if (Map.GetNode(parentId).IsCollapsed)
         {

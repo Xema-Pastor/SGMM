@@ -8,6 +8,7 @@ using SGMM.App.Shortcuts;
 using SGMM.App.ViewModels;
 using SGMM.Core.Commands;
 using SGMM.Core.Model;
+using SGMM.Core.Styles;
 
 namespace SGMM.App.Views;
 
@@ -107,7 +108,6 @@ public sealed class MapCanvas : FrameworkElement
             TextAlignment = TextAlignment.Center,
             VerticalContentAlignment = VerticalAlignment.Center,
             BorderThickness = new Thickness(1.5),
-            BorderBrush = NodeAppearance.SelectionPen.Brush,
             Padding = new Thickness(4, 3, 4, 3),
             LayoutTransform = _editorScale,
         };
@@ -243,7 +243,46 @@ public sealed class MapCanvas : FrameworkElement
     /// <inheritdoc />
     protected override void OnRender(DrawingContext drawingContext)
     {
-        drawingContext.DrawRectangle(NodeAppearance.CanvasBackground, null, new Rect(RenderSize));
+        ArgumentNullException.ThrowIfNull(drawingContext);
+        var settings = Document?.Map.Settings ?? new GeneralSettings();
+        var area = new Rect(RenderSize);
+        drawingContext.DrawRectangle(NodeRenderer.BrushOf(settings.Background) ?? Brushes.White, null, area);
+        if (settings.Grid.IsVisible)
+        {
+            DrawGrid(drawingContext, area, settings.Grid);
+        }
+    }
+
+    /// <summary>Cuadrícula del fondo, en coordenadas del lienzo: se desplaza y escala con el mapa.</summary>
+    private void DrawGrid(DrawingContext dc, Rect area, GridSettings grid)
+    {
+        var spacing = double.IsFinite(grid.Spacing) ? grid.Spacing * _scale : 0;
+        if (spacing < 4 || NodeRenderer.BrushOf(grid.Color) is not { } brush)
+        {
+            // Con mucho alejamiento, las líneas estarían tan juntas que solo se vería una mancha.
+            return;
+        }
+
+        var lines = new StreamGeometry();
+        using (var context = lines.Open())
+        {
+            for (var x = Mod(_offset.X, spacing); x < area.Width; x += spacing)
+            {
+                context.BeginFigure(new Point(Math.Round(x) + 0.5, 0), isFilled: false, isClosed: false);
+                context.LineTo(new Point(Math.Round(x) + 0.5, area.Height), isStroked: true, isSmoothJoin: false);
+            }
+
+            for (var y = Mod(_offset.Y, spacing); y < area.Height; y += spacing)
+            {
+                context.BeginFigure(new Point(0, Math.Round(y) + 0.5), isFilled: false, isClosed: false);
+                context.LineTo(new Point(area.Width, Math.Round(y) + 0.5), isStroked: true, isSmoothJoin: false);
+            }
+        }
+
+        lines.Freeze();
+        dc.DrawGeometry(null, new Pen(brush, 1), lines);
+
+        static double Mod(double value, double step) => ((value % step) + step) % step;
     }
 
     /// <inheritdoc />
@@ -648,7 +687,7 @@ public sealed class MapCanvas : FrameworkElement
         if (oldDocument is not null)
         {
             oldDocument.MapChanged -= OnMapChanged;
-            oldDocument.SelectionChanged -= OnMapChanged;
+            oldDocument.SelectionChanged -= OnSelectionChanged;
             oldDocument.PropertyChanged -= OnDocumentPropertyChanged;
             oldDocument.BringIntoViewRequested -= OnBringIntoViewRequested;
         }
@@ -660,17 +699,25 @@ public sealed class MapCanvas : FrameworkElement
         if (newDocument is not null)
         {
             newDocument.MapChanged += OnMapChanged;
-            newDocument.SelectionChanged += OnMapChanged;
+            newDocument.SelectionChanged += OnSelectionChanged;
             newDocument.PropertyChanged += OnDocumentPropertyChanged;
             newDocument.BringIntoViewRequested += OnBringIntoViewRequested;
         }
 
+        InvalidateVisual();
         Sync();
         UpdateEditor();
         FitToWindow();
     }
 
-    private void OnMapChanged(object? sender, EventArgs e) => Sync();
+    private void OnMapChanged(object? sender, EventArgs e)
+    {
+        // La configuración general (fondo, cuadrícula, color de selección) también puede haber cambiado.
+        InvalidateVisual();
+        Sync();
+    }
+
+    private void OnSelectionChanged(object? sender, EventArgs e) => Sync();
 
     /// <summary>Desplaza el lienzo lo justo para que el nodo se vea entero, con un pequeño margen.</summary>
     private void OnBringIntoViewRequested(object? sender, Guid nodeId)
@@ -750,7 +797,8 @@ public sealed class MapCanvas : FrameworkElement
             _visuals.Remove(id);
         }
 
-        var rootCenterX = map.Root.Position.X + (NodeAppearance.SizeOf(map.Root).Width / 2);
+        var selectionColor = map.Settings.SelectionColor;
+        var rootCenterX = map.Root.Position.X + (NodeRenderer.SizeOf(map, map.Root).Width / 2);
         foreach (var node in map.Nodes)
         {
             if (hidden.Contains(node.Id))
@@ -765,9 +813,10 @@ public sealed class MapCanvas : FrameworkElement
                 _nodesLayer.Children.Add(visual);
             }
 
+            var style = map.GetEffectiveStyle(node.Id);
             var foldedCount = node.IsCollapsed ? map.GetDescendants(node.Id).Count : 0;
-            var badgeOnLeft = !node.IsRoot && node.Position.X + (NodeAppearance.SizeOf(node).Width / 2) < rootCenterX;
-            visual.Update(node, document.IsSelected(node.Id), pixelsPerDip, foldedCount, badgeOnLeft);
+            var badgeOnLeft = !node.IsRoot && node.Position.X + (NodeRenderer.Measure(node.Text, style, node.Size).Width / 2) < rootCenterX;
+            visual.Update(node, style, document.IsSelected(node.Id) ? selectionColor : null, pixelsPerDip, foldedCount, badgeOnLeft);
         }
 
         RedrawConnectors();
@@ -1194,6 +1243,12 @@ public sealed class MapCanvas : FrameworkElement
     private void UpdateWorldTransform()
     {
         _worldTransform.Matrix = new Matrix(_scale, 0, 0, _scale, _offset.X, _offset.Y);
+        if (Document?.Map.Settings.Grid.IsVisible == true)
+        {
+            // La cuadrícula se mueve con el mapa.
+            InvalidateVisual();
+        }
+
         if (_editor.Visibility == Visibility.Visible)
         {
             _editorScale.ScaleX = _scale;
@@ -1208,10 +1263,19 @@ public sealed class MapCanvas : FrameworkElement
     {
         if (Document is { EditingNodeId: Guid id } document && document.Map.TryGetNode(id, out var node) && _visuals.TryGetValue(id, out var visual))
         {
-            var typeface = NodeAppearance.TypefaceOf(node);
+            var style = document.Map.GetEffectiveStyle(id);
+            var typeface = NodeRenderer.TypefaceOf(style);
             _editor.FontFamily = typeface.FontFamily;
             _editor.FontWeight = typeface.Weight;
-            _editor.FontSize = NodeAppearance.FontSizeOf(node);
+            _editor.FontStyle = typeface.Style;
+            _editor.FontSize = NodeRenderer.FontSizeInDips(style);
+            _editor.TextAlignment = style.TextAlignment switch
+            {
+                TextAlign.Left => TextAlignment.Left,
+                TextAlign.Right => TextAlignment.Right,
+                _ => TextAlignment.Center,
+            };
+            _editor.BorderBrush = NodeRenderer.BrushOf(document.Map.Settings.SelectionColor) ?? Brushes.DarkOrange;
             _editor.Width = Math.Max(visual.Bounds.Width + 8, 140);
             _editor.MinHeight = visual.Bounds.Height + 4;
             _editor.Text = node.Text;
