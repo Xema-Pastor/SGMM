@@ -7,6 +7,20 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Grupos: Edición > Agrupar (Ctrl+G) rodea los nodos seleccionados con un contorno, y Edición > Desagrupar (Ctrl+Mayús+G) lo quita sin tocar los nodos. Un nodo solo puede estar en un grupo: si se agrupan nodos que ya estaban en otro grupo, ese grupo se funde en el nuevo, en un solo paso de deshacer.
+- Un grupo se selecciona, se mueve y se borra como un único objeto: un clic en cualquiera de sus nodos, en su fondo o en su título lo selecciona entero, y el rectángulo de selección también lo toma entero. Con doble clic se entra en el grupo para seleccionar y editar sus nodos uno a uno; Esc o un clic fuera del grupo salen de él. Edición > Quitar del grupo saca del grupo los nodos seleccionados.
+- Cada grupo puede tener un título, que se escribe en el panel Propiedades, donde también se elige su tipo.
+- Formato > Tipos de grupo…: editor de tipos de grupo con vista previa. Cada tipo define la forma del contorno (rectángulo, rectángulo redondeado, elipse o envolvente ajustada a los nodos), el fondo con transparencia, el color, el grosor y el patrón del borde, el margen y la fuente, el tamaño, el color y la negrita del título.
+- Nodos de texto libres: Insertar > Texto, o doble clic en una zona vacía del lienzo, crea un texto sin forma ni borde que no depende de ningún nodo. Se enlaza a un nodo con Alt + arrastrar sobre él, y Edición > Desenlazar vuelve a dejar libre cualquier nodo con sus descendientes.
+- Formato de archivo `.tmm` 1.3: guarda los nodos libres, el título de los grupos y las nuevas propiedades de los tipos de grupo (radio de las esquinas y aspecto del título). Los archivos de versiones anteriores se siguen abriendo. Las bibliotecas de estilos pasan a la versión 1.1 del formato `.tmmstyle`.
+- En `SGMM.Core`, los nodos libres (`MindMap.FloatingNodes`) y los comandos `AddFloatingNodeCommand`, `DetachNodesCommand`, `GroupNodesCommand`, `UngroupCommand`, `RemoveFromGroupCommand`, `SetGroupTitleCommand`, `SetGroupTypeCommand` y `RemoveGroupTypeCommand`. En `SGMM.Layout`, el cálculo del contorno de los grupos (`GroupOutline`).
+
+### Cambiado
+
+- Al abrir un archivo en el que un nodo está en varios grupos, el nodo se queda solo en el primero y se avisa del cambio.
+
 ## [0.10.0] - 2026-12-26
 
 ### Añadido

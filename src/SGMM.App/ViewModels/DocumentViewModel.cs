@@ -16,7 +16,7 @@ namespace SGMM.App.ViewModels;
 /// <remarks>
 /// Todos los cambios del mapa pasan por <see cref="History"/> con comandos de Core.
 /// </remarks>
-public sealed class DocumentViewModel : ObservableObject
+public sealed partial class DocumentViewModel : ObservableObject
 {
     /// <summary>Texto de un nodo recién creado.</summary>
     public const string NewNodeText = "Nuevo nodo";
@@ -91,8 +91,15 @@ public sealed class DocumentViewModel : ObservableObject
             ResetConnectorRoute,
             () => _connectorSelection.Any(id => Map.FindConnector(id) is { ControlPoints.Count: > 0 }));
         ClearStyleOverridesCommand = new RelayCommand(ClearStyleOverrides, () => SelectionHasStyleOverrides);
+        GroupCommand = new RelayCommand(GroupSelection, () => GroupNodesCommand.CanGroup(Map, _selection, _groupSelection));
+        UngroupCommand = new RelayCommand(UngroupSelection, () => UngroupTargets().Count > 0);
+        RemoveFromGroupCommand = new RelayCommand(RemoveSelectionFromGroup, () => SGMM.Core.Commands.RemoveFromGroupCommand.CanRemove(Map, _selection));
+        DetachCommand = new RelayCommand(DetachSelection, () => DetachNodesCommand.CanDetach(Map, _selection));
+        InsertTextCommand = new RelayCommand(InsertText);
+        RemoveGroupTitleCommand = new RelayCommand(() => GroupTitle = string.Empty, () => SelectedGroup is { Title.Length: > 0 });
         RefreshNodeTypeChoices();
         RefreshConnectorTypeChoices();
+        RefreshGroupTypeChoices();
     }
 
     /// <summary>Se lanza cuando cambia el contenido del mapa (también al deshacer y rehacer).</summary>
@@ -390,14 +397,26 @@ public sealed class DocumentViewModel : ObservableObject
 
     /// <summary>Selecciona solo el nodo indicado.</summary>
     /// <param name="nodeId">Id del nodo.</param>
+    /// <remarks>
+    /// Si el nodo está en un grupo en el que no se ha entrado, se selecciona el grupo entero; si se
+    /// había entrado en otro grupo, se sale de él.
+    /// </remarks>
     public void SelectOnly(Guid nodeId)
     {
-        if (_selection.Count == 1 && _selection.Contains(nodeId) && _connectorSelection.Count == 0)
+        LeaveEnteredGroupUnlessMember(nodeId);
+        if (UnitGroupOf(nodeId) is { } group)
+        {
+            SelectGroupOnly(group.Id, nodeId);
+            return;
+        }
+
+        if (_selection.Count == 1 && _selection.Contains(nodeId) && _connectorSelection.Count == 0 && _groupSelection.Count == 0)
         {
             return;
         }
 
         _connectorSelection.Clear();
+        _groupSelection.Clear();
         _selection.Clear();
         _selection.Add(nodeId);
         _primaryId = nodeId;
@@ -406,8 +425,16 @@ public sealed class DocumentViewModel : ObservableObject
 
     /// <summary>Añade el nodo a la selección o lo quita si ya estaba (Ctrl+clic).</summary>
     /// <param name="nodeId">Id del nodo.</param>
+    /// <remarks>Si el nodo está en un grupo en el que no se ha entrado, se añade o se quita el grupo entero.</remarks>
     public void ToggleSelection(Guid nodeId)
     {
+        LeaveEnteredGroupUnlessMember(nodeId);
+        if (UnitGroupOf(nodeId) is { } group)
+        {
+            ToggleGroupSelection(group.Id);
+            return;
+        }
+
         _connectorSelection.Clear();
         if (_selection.Remove(nodeId))
         {
@@ -428,6 +455,10 @@ public sealed class DocumentViewModel : ObservableObject
     /// <summary>Selecciona los nodos indicados (por ejemplo, con el rectángulo de selección).</summary>
     /// <param name="nodeIds">Nodos.</param>
     /// <param name="additive">Si es <see langword="true"/>, se añaden a la selección actual.</param>
+    /// <remarks>
+    /// Un nodo de un grupo en el que no se ha entrado selecciona el grupo entero. Dentro de un grupo,
+    /// solo se seleccionan sus miembros.
+    /// </remarks>
     public void SetSelection(IEnumerable<Guid> nodeIds, bool additive)
     {
         ArgumentNullException.ThrowIfNull(nodeIds);
@@ -435,12 +466,27 @@ public sealed class DocumentViewModel : ObservableObject
         if (!additive)
         {
             _selection.Clear();
+            _groupSelection.Clear();
             _primaryId = null;
         }
 
+        var entered = EnteredGroup;
         foreach (var id in nodeIds)
         {
-            if (Map.ContainsNode(id) && _selection.Add(id))
+            if (!Map.ContainsNode(id) || (entered is not null && !entered.MemberIds.Contains(id)))
+            {
+                continue;
+            }
+
+            if (UnitGroupOf(id) is { } group)
+            {
+                if (_groupSelection.Add(group.Id))
+                {
+                    _selection.UnionWith(group.MemberIds);
+                    _primaryId = id;
+                }
+            }
+            else if (_selection.Add(id))
             {
                 _primaryId = id;
             }
@@ -449,16 +495,23 @@ public sealed class DocumentViewModel : ObservableObject
         OnSelectionChanged();
     }
 
-    /// <summary>Vacía la selección.</summary>
+    /// <summary>Vacía la selección y sale del grupo en el que se hubiera entrado.</summary>
     public void ClearSelection()
     {
-        if (_selection.Count == 0 && _connectorSelection.Count == 0)
+        var left = SetEnteredGroup(null);
+        if (_selection.Count == 0 && _connectorSelection.Count == 0 && _groupSelection.Count == 0)
         {
+            if (left)
+            {
+                OnSelectionChanged();
+            }
+
             return;
         }
 
         _selection.Clear();
         _connectorSelection.Clear();
+        _groupSelection.Clear();
         _primaryId = null;
         OnSelectionChanged();
     }
@@ -479,6 +532,7 @@ public sealed class DocumentViewModel : ObservableObject
 
         CancelEdit();
         _selection.Clear();
+        _groupSelection.Clear();
         _primaryId = null;
         _connectorSelection.Clear();
         _connectorSelection.Add(connectorId);
@@ -496,6 +550,7 @@ public sealed class DocumentViewModel : ObservableObject
 
         CancelEdit();
         _selection.Clear();
+        _groupSelection.Clear();
         _primaryId = null;
         if (!_connectorSelection.Remove(connectorId))
         {
@@ -1036,6 +1091,7 @@ public sealed class DocumentViewModel : ObservableObject
         OnPropertyChanged(nameof(ConnectorTypeCaption));
         OnPropertyChanged(nameof(ConnectorTypeHint));
         OnPropertyChanged(nameof(ConnectorLabel));
+        OnGroupSelectionChanged();
     }
 
     private void SetKind(NodeKind kind)
@@ -1129,6 +1185,7 @@ public sealed class DocumentViewModel : ObservableObject
         // Lo que se deshizo puede haber quitado nodos seleccionados, y al plegar una rama sus nodos dejan de verse.
         var removed = _selection.RemoveWhere(id => !Map.ContainsNode(id) || Map.IsHidden(id));
         removed += _connectorSelection.RemoveWhere(id => Map.FindConnector(id) is not { } c || Map.IsHidden(c.SourceId) || Map.IsHidden(c.TargetId));
+        removed += PruneGroupSelection();
         if (_primaryId is Guid p && !_selection.Contains(p))
         {
             _primaryId = _selection.Count > 0 ? _selection.Last() : null;
@@ -1146,6 +1203,7 @@ public sealed class DocumentViewModel : ObservableObject
         OnPropertyChanged(nameof(Theme));
         RefreshNodeTypeChoices();
         RefreshConnectorTypeChoices();
+        RefreshGroupTypeChoices();
         OnSelectionTypeChanged();
         MapChanged?.Invoke(this, EventArgs.Empty);
         if (removed > 0)

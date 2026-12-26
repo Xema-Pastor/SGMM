@@ -22,6 +22,9 @@ internal sealed class DialogosDePrueba : IDialogService
     /// <summary>Lo que hace el «usuario» en el editor de tipos de conector; devuelve si acepta.</summary>
     public Func<ConnectorTypesViewModel, bool>? EnEditorDeTiposDeConector { get; set; }
 
+    /// <summary>Lo que hace el «usuario» en el editor de tipos de grupo; devuelve si acepta.</summary>
+    public Func<GroupTypesViewModel, bool>? EnEditorDeTiposDeGrupo { get; set; }
+
     /// <summary>Lo que hace el «usuario» en la configuración general; devuelve si acepta.</summary>
     public Func<GeneralSettingsViewModel, bool>? EnConfiguracionGeneral { get; set; }
 
@@ -48,6 +51,8 @@ internal sealed class DialogosDePrueba : IDialogService
     public bool ShowNodeTypes(NodeTypesViewModel viewModel) => EnEditorDeTipos?.Invoke(viewModel) ?? false;
 
     public bool ShowConnectorTypes(ConnectorTypesViewModel viewModel) => EnEditorDeTiposDeConector?.Invoke(viewModel) ?? false;
+
+    public bool ShowGroupTypes(GroupTypesViewModel viewModel) => EnEditorDeTiposDeGrupo?.Invoke(viewModel) ?? false;
 
     public bool ShowGeneralSettings(GeneralSettingsViewModel viewModel) => EnConfiguracionGeneral?.Invoke(viewModel) ?? false;
 

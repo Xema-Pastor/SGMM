@@ -70,6 +70,7 @@ public sealed class MapCanvas : FrameworkElement
     private readonly VisualCollection _children;
     private readonly ContainerVisual _world = new();
     private readonly MatrixTransform _worldTransform = new();
+    private readonly DrawingVisual _groupsVisual = new();
     private readonly DrawingVisual _connectorsVisual = new();
     private readonly ContainerVisual _nodesLayer = new();
     private readonly DrawingVisual _previewVisual = new();
@@ -79,6 +80,7 @@ public sealed class MapCanvas : FrameworkElement
     private readonly TranslateTransform _dragTransform = new();
     private readonly Dictionary<Guid, NodeVisual> _visuals = [];
     private readonly Dictionary<Guid, DrawnConnector> _drawnConnectors = [];
+    private readonly List<DrawnGroup> _drawnGroups = [];
 
     private double _scale = 1;
     private Vector _offset;
@@ -115,6 +117,7 @@ public sealed class MapCanvas : FrameworkElement
     public MapCanvas()
     {
         _world.Transform = _worldTransform;
+        _world.Children.Add(_groupsVisual);
         _world.Children.Add(_connectorsVisual);
         _world.Children.Add(_nodesLayer);
         _world.Children.Add(_previewVisual);
@@ -311,6 +314,7 @@ public sealed class MapCanvas : FrameworkElement
     {
         base.OnRenderSizeChanged(sizeInfo);
         InvalidateVisual();
+        PublishViewCenter();
     }
 
     /// <inheritdoc />
@@ -401,7 +405,16 @@ public sealed class MapCanvas : FrameworkElement
         {
             if (e.ClickCount == 2)
             {
-                document.BeginEdit(nodeId);
+                // Doble clic en un miembro de un grupo: se entra en el grupo; ya dentro, se edita el texto.
+                if (document.Map.GetGroupOf(nodeId) is { } group && document.EnteredGroupId != group.Id)
+                {
+                    document.EnterGroup(group.Id, nodeId);
+                }
+                else
+                {
+                    document.BeginEdit(nodeId);
+                }
+
                 e.Handled = true;
                 return;
             }
@@ -437,9 +450,46 @@ public sealed class MapCanvas : FrameworkElement
                 document.SelectConnectorOnly(connectorId);
             }
         }
+        else if (HitTestGroup(world) is Guid groupId && document.EnteredGroupId != groupId)
+        {
+            // Fondo o título de un grupo: se selecciona entero y se puede arrastrar; doble clic entra en él.
+            if (e.ClickCount == 2)
+            {
+                document.EnterGroup(groupId);
+                e.Handled = true;
+                return;
+            }
+
+            _pressedWasSelected = document.IsGroupSelected(groupId);
+            if (ctrl)
+            {
+                document.ToggleGroupSelection(groupId);
+            }
+            else if (!_pressedWasSelected)
+            {
+                document.SelectGroupOnly(groupId);
+            }
+
+            var members = document.Map.GetGroup(groupId).MemberIds;
+            if (document.IsGroupSelected(groupId) && members.Count > 0)
+            {
+                _pressedNodeId = members[0];
+                StartGesture(Gesture.NodePending, point);
+            }
+        }
+        else if (e.ClickCount == 2 && !ctrl && document.EnteredGroupId is null)
+        {
+            // Doble clic en una zona vacía: texto libre en ese punto.
+            document.InsertTextAt(new Point2D(world.X, world.Y));
+        }
         else
         {
-            if (!ctrl)
+            if (document.EnteredGroupId is Guid entered && HitTestGroup(world) == entered)
+            {
+                // Fondo del grupo en el que se ha entrado: se sigue dentro, sin nada seleccionado.
+                document.EnterGroup(entered);
+            }
+            else if (!ctrl)
             {
                 document.ClearSelection();
             }
@@ -678,8 +728,9 @@ public sealed class MapCanvas : FrameworkElement
                 {
                     document.CancelReparentPick();
                 }
-                else
+                else if (!document.ExitGroup())
                 {
+                    // Esc dentro de un grupo sale de él y lo deja seleccionado; si no, vacía la selección.
                     document.ClearSelection();
                 }
 
@@ -881,7 +932,10 @@ public sealed class MapCanvas : FrameworkElement
             var style = map.GetEffectiveStyle(node.Id);
             var foldedCount = node.IsCollapsed ? map.GetDescendants(node.Id).Count : 0;
             var badgeOnLeft = !node.IsRoot && node.Position.X + (NodeRenderer.Measure(node.Text, style, node.Size).Width / 2) < rootCenterX;
-            visual.Update(node, style, document.IsSelected(node.Id) ? selectionColor : null, pixelsPerDip, foldedCount, badgeOnLeft);
+            // Los miembros de un grupo seleccionado no llevan resalte propio: ya lo lleva el contorno del grupo.
+            var highlighted = document.IsSelected(node.Id)
+                && !(document.HasGroupSelection && map.GetGroupOf(node.Id) is { } group && document.IsGroupSelected(group.Id));
+            visual.Update(node, style, highlighted ? selectionColor : null, pixelsPerDip, foldedCount, badgeOnLeft);
         }
 
         RedrawConnectors();
@@ -898,6 +952,8 @@ public sealed class MapCanvas : FrameworkElement
     /// </summary>
     private void RedrawConnectors()
     {
+        // Los contornos de los grupos dependen de dónde se ven sus miembros (también al arrastrarlos).
+        RedrawGroups();
         _drawnConnectors.Clear();
         using var dc = _connectorsVisual.RenderOpen();
         if (Document is not { } document)
@@ -943,6 +999,73 @@ public sealed class MapCanvas : FrameworkElement
             {
                 dc.DrawEllipse(Brushes.White, handlePen, ConnectorRenderer.ToPoint(handle), HandleRadius / _scale, HandleRadius / _scale);
             }
+        }
+    }
+
+    /// <summary>
+    /// Dibuja los grupos detrás de conectores y nodos, con el contorno que rodea a sus miembros visibles.
+    /// El grupo seleccionado lleva un resalte, y aquel en el que se ha entrado, un resalte discontinuo.
+    /// </summary>
+    private void RedrawGroups()
+    {
+        _drawnGroups.Clear();
+        using var dc = _groupsVisual.RenderOpen();
+        if (Document is not { } document)
+        {
+            return;
+        }
+
+        var map = document.Map;
+        var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var selectionColor = map.Settings.SelectionColor;
+        foreach (var group in map.Groups)
+        {
+            var members = new List<Rect2D>();
+            foreach (var memberId in group.MemberIds)
+            {
+                if (TryGetDisplayedBounds(memberId, out var bounds))
+                {
+                    members.Add(ConnectorRenderer.ToRect2D(bounds));
+                }
+            }
+
+            if (members.Count == 0)
+            {
+                continue;
+            }
+
+            var style = map.Palette.FindGroupType(group.GroupTypeId) ?? map.Palette.GroupTypes[0];
+            var outline = GroupOutline.Compute(members, style);
+            var entered = document.EnteredGroupId == group.Id;
+            ColorRgba? highlight = entered || document.IsGroupSelected(group.Id) ? selectionColor : null;
+            var title = GroupRenderer.Draw(dc, outline, style, group.Title, pixelsPerDip, highlight, entered);
+            _drawnGroups.Add(new DrawnGroup(group.Id, outline, title));
+        }
+    }
+
+    /// <summary>Grupo cuyo contorno o título está bajo el punto; el de encima si hay varios.</summary>
+    private Guid? HitTestGroup(Point worldPoint)
+    {
+        var point = new Point2D(worldPoint.X, worldPoint.Y);
+        for (var i = _drawnGroups.Count - 1; i >= 0; i--)
+        {
+            var drawn = _drawnGroups[i];
+            if (drawn.Outline.Contains(point) || drawn.Title?.Contains(worldPoint) == true)
+            {
+                return drawn.GroupId;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Indica al documento qué punto del lienzo está en el centro de la ventana (Insertar &gt; Texto).</summary>
+    private void PublishViewCenter()
+    {
+        if (Document is { } document && ActualWidth > 0 && ActualHeight > 0)
+        {
+            var center = ScreenToWorld(new Point(ActualWidth / 2, ActualHeight / 2));
+            document.ViewCenter = new Point2D(center.X, center.Y);
         }
     }
 
@@ -1440,6 +1563,7 @@ public sealed class MapCanvas : FrameworkElement
     private void UpdateWorldTransform()
     {
         _worldTransform.Matrix = new Matrix(_scale, 0, 0, _scale, _offset.X, _offset.Y);
+        PublishViewCenter();
         if (Document?.Map.Settings.Grid.IsVisible == true)
         {
             // La cuadrícula se mueve con el mapa.
@@ -1544,4 +1668,7 @@ public sealed class MapCanvas : FrameworkElement
 
     /// <summary>Conector tal como se ha dibujado, para saber dónde se hace clic.</summary>
     private sealed record DrawnConnector(ConnectorRoute Route, double HalfThickness, Rect? Label);
+
+    /// <summary>Contorno dibujado de un grupo y el rectángulo de su título, para saber dónde se hace clic.</summary>
+    private sealed record DrawnGroup(Guid GroupId, GroupOutline Outline, Rect? Title);
 }

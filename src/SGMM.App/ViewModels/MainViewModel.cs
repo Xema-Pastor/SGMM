@@ -88,6 +88,7 @@ public sealed class MainViewModel : ObservableObject
         NotAvailableCommand = new RelayCommand(() => { }, () => false);
         NodeTypesCommand = new RelayCommand(() => Document.EditNodeTypes(_styleOptions));
         ConnectorTypesCommand = new RelayCommand(() => Document.EditConnectorTypes(_styleOptions));
+        GroupTypesCommand = new RelayCommand(() => Document.EditGroupTypes(_styleOptions));
         GeneralSettingsCommand = new RelayCommand(() => Document.EditGeneralSettings());
         StyleLibrariesCommand = new RelayCommand(ShowStyleLibraries);
 
@@ -218,6 +219,9 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Formato &gt; Tipos de conector.</summary>
     public RelayCommand ConnectorTypesCommand { get; }
 
+    /// <summary>Abre el editor de tipos de grupo.</summary>
+    public RelayCommand GroupTypesCommand { get; }
+
     /// <summary>Formato &gt; Configuración general.</summary>
     public RelayCommand GeneralSettingsCommand { get; }
 
@@ -227,7 +231,7 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Tema de la interfaz del documento abierto (se guarda en su configuración general).</summary>
     public MenuTheme Theme => Document.Theme;
 
-    /// <summary>Opciones que llegarán en una versión posterior (imprimir, exportar, agrupar, vínculos): siempre desactivado.</summary>
+    /// <summary>Opciones que llegarán en una versión posterior (imprimir, exportar, vínculos): siempre desactivado.</summary>
     public RelayCommand NotAvailableCommand { get; }
 
     /// <summary>Comando que ejecuta cada entrada del registro de atajos, con el documento abierto ahora.</summary>
@@ -261,11 +265,17 @@ public sealed class MainViewModel : ObservableObject
         CommandIds.ToPlainText => Document.ToPlainTextCommand,
         CommandIds.NodeTypes => NodeTypesCommand,
         CommandIds.ConnectorTypes => ConnectorTypesCommand,
+        CommandIds.GroupTypes => GroupTypesCommand,
+        CommandIds.Group => Document.GroupCommand,
+        CommandIds.Ungroup => Document.UngroupCommand,
+        CommandIds.RemoveFromGroup => Document.RemoveFromGroupCommand,
+        CommandIds.Detach => Document.DetachCommand,
+        CommandIds.InsertText => Document.InsertTextCommand,
         CommandIds.GeneralSettings => GeneralSettingsCommand,
         CommandIds.StyleLibraries => StyleLibrariesCommand,
         CommandIds.KeyboardShortcuts => KeyboardShortcutsCommand,
         CommandIds.About => AboutCommand,
-        CommandIds.Print or CommandIds.Export or CommandIds.Group or CommandIds.Ungroup or CommandIds.InsertLink => NotAvailableCommand,
+        CommandIds.Print or CommandIds.Export or CommandIds.InsertLink => NotAvailableCommand,
         _ => null,
     };
 

@@ -71,7 +71,7 @@ public class CommandRegistryTests
     {
         var futuras = _registro.All.Where(d => !d.IsAvailable).Select(d => d.Id);
 
-        Assert.Equal([CommandIds.Print, CommandIds.Export, CommandIds.Group, CommandIds.Ungroup, CommandIds.InsertLink], futuras);
+        Assert.Equal([CommandIds.Print, CommandIds.Export, CommandIds.InsertLink], futuras);
     }
 
     [Fact]

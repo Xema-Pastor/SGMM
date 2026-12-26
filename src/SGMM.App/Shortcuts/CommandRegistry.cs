@@ -21,10 +21,13 @@ public static class CommandIds
     public const string ReparentTo = "ReparentTo";
     public const string Group = "Group";
     public const string Ungroup = "Ungroup";
+    public const string RemoveFromGroup = "RemoveFromGroup";
+    public const string Detach = "Detach";
     public const string SelectAll = "SelectAll";
 
     public const string AddChild = "AddChild";
     public const string AddSibling = "AddSibling";
+    public const string InsertText = "InsertText";
     public const string InsertLink = "InsertLink";
 
     public const string ZoomIn = "ZoomIn";
@@ -42,6 +45,7 @@ public static class CommandIds
     public const string ToPlainText = "ToPlainText";
     public const string NodeTypes = "NodeTypes";
     public const string ConnectorTypes = "ConnectorTypes";
+    public const string GroupTypes = "GroupTypes";
     public const string GeneralSettings = "GeneralSettings";
     public const string StyleLibraries = "StyleLibraries";
 
@@ -135,12 +139,15 @@ public sealed class CommandRegistry
             new(CommandIds.Delete, Edicion, "Borrar", Map, Keys(K(Key.Delete))),
             new(CommandIds.Duplicate, Edicion, "Duplicar", Map, Keys(K(Key.D, Ctrl))),
             new(CommandIds.ReparentTo, Edicion, "Reconectar a…", Map, Keys(K(Key.R, Ctrl))),
-            new(CommandIds.Group, Edicion, "Agrupar", Map, Keys(K(Key.G, Ctrl)), IsAvailable: false),
-            new(CommandIds.Ungroup, Edicion, "Desagrupar", Map, Keys(K(Key.G, CtrlShift)), IsAvailable: false),
+            new(CommandIds.Group, Edicion, "Agrupar", Map, Keys(K(Key.G, Ctrl))),
+            new(CommandIds.Ungroup, Edicion, "Desagrupar", Map, Keys(K(Key.G, CtrlShift))),
+            new(CommandIds.RemoveFromGroup, Edicion, "Quitar del grupo", Map, []),
+            new(CommandIds.Detach, Edicion, "Desenlazar", Map, []),
             new(CommandIds.SelectAll, Edicion, "Seleccionar todo", Map, Keys(K(Key.A, Ctrl))),
 
             new(CommandIds.AddChild, Insertar, "Nodo hijo", Map, Keys(K(Key.Tab))),
             new(CommandIds.AddSibling, Insertar, "Nodo hermano", Map, Keys(K(Key.Enter))),
+            new(CommandIds.InsertText, Insertar, "Texto", Map, []),
             new(CommandIds.InsertLink, Insertar, "Vínculo", Map, Keys(K(Key.L, Ctrl)), IsAvailable: false),
 
             new(CommandIds.ZoomIn, Ver, "Acercar", Global, Keys(K(Key.OemPlus, Ctrl))),
@@ -158,6 +165,7 @@ public sealed class CommandRegistry
             new(CommandIds.ToPlainText, Formato, "Convertir en texto simple", Map, []),
             new(CommandIds.NodeTypes, Formato, "Tipos de nodo", Global, []),
             new(CommandIds.ConnectorTypes, Formato, "Tipos de conector", Global, []),
+            new(CommandIds.GroupTypes, Formato, "Tipos de grupo", Global, []),
             new(CommandIds.GeneralSettings, Formato, "Configuración general", Global, []),
             new(CommandIds.StyleLibraries, Formato, "Estilos", Global, []),
 

@@ -94,10 +94,14 @@
                 <MenuItem Header="Re_conectar a…" InputGestureText="{Binding Gestures[ReparentTo]}" Command="{Binding Document.ReparentToCommand}"
                           ToolTip="Elija con un clic el nuevo padre de los nodos seleccionados. También: Alt + arrastrar sobre el nuevo padre." />
                 <Separator />
-                <MenuItem Header="A_grupar" InputGestureText="{Binding Gestures[Group]}" Command="{Binding NotAvailableCommand}"
-                          ToolTip="Disponible en una versión posterior." ToolTipService.ShowOnDisabled="True" />
-                <MenuItem Header="Desagr_upar" InputGestureText="{Binding Gestures[Ungroup]}" Command="{Binding NotAvailableCommand}"
-                          ToolTip="Disponible en una versión posterior." ToolTipService.ShowOnDisabled="True" />
+                <MenuItem Header="A_grupar" InputGestureText="{Binding Gestures[Group]}" Command="{Binding Document.GroupCommand}"
+                          ToolTip="Agrupa los nodos y grupos seleccionados. Si alguno ya estaba en un grupo, ese grupo se funde en el nuevo." ToolTipService.ShowOnDisabled="True" />
+                <MenuItem Header="Desagr_upar" InputGestureText="{Binding Gestures[Ungroup]}" Command="{Binding Document.UngroupCommand}"
+                          ToolTip="Deshace los grupos seleccionados; sus nodos no cambian." ToolTipService.ShowOnDisabled="True" />
+                <MenuItem Header="_Quitar del grupo" InputGestureText="{Binding Gestures[RemoveFromGroup]}" Command="{Binding Document.RemoveFromGroupCommand}"
+                          ToolTip="Saca del grupo los nodos seleccionados. Doble clic en un grupo para seleccionar sus nodos uno a uno." ToolTipService.ShowOnDisabled="True" />
+                <MenuItem Header="Dese_nlazar" InputGestureText="{Binding Gestures[Detach]}" Command="{Binding Document.DetachCommand}"
+                          ToolTip="Separa los nodos seleccionados de su padre: quedan libres en el lienzo, con sus descendientes. Para volver a enlazarlos, Alt + arrastrar sobre un nodo." ToolTipService.ShowOnDisabled="True" />
                 <Separator />
                 <MenuItem Header="Seleccionar _todo" InputGestureText="{Binding Gestures[SelectAll]}" Command="{Binding Document.SelectAllCommand}" />
             </MenuItem>
@@ -119,6 +123,8 @@
             <MenuItem Header="_Insertar">
                 <MenuItem Header="Nodo _hijo" InputGestureText="{Binding Gestures[AddChild]}" Command="{Binding Document.AddChildCommand}" />
                 <MenuItem Header="Nodo h_ermano" InputGestureText="{Binding Gestures[AddSibling]}" Command="{Binding Document.AddSiblingCommand}" />
+                <MenuItem Header="_Texto" InputGestureText="{Binding Gestures[InsertText]}" Command="{Binding Document.InsertTextCommand}"
+                          ToolTip="Texto libre, sin forma ni borde, en el centro de la ventana. También: doble clic en una zona vacía del lienzo." />
                 <Separator />
                 <MenuItem Header="_Vínculo…" InputGestureText="{Binding Gestures[InsertLink]}" Command="{Binding NotAvailableCommand}"
                           ToolTip="Disponible en una versión posterior." ToolTipService.ShowOnDisabled="True" />
@@ -155,6 +161,8 @@
                 <MenuItem Header="_Restablecer recorrido del conector" Command="{Binding Document.ResetConnectorRouteCommand}"
                           ToolTip="Quita los puntos de control de los conectores seleccionados: vuelven al trazado automático."
                           ToolTipService.ShowOnDisabled="True" />
+                <MenuItem Header="Tipos de gr_upo…" InputGestureText="{Binding Gestures[GroupTypes]}" Command="{Binding GroupTypesCommand}"
+                          ToolTip="Crear y modificar los tipos de grupo del mapa (forma del contorno, fondo, borde, margen y título)." />
                 <Separator />
                 <MenuItem Header="_Clase de nodo">
                     <MenuItem Header="Nodo _estándar" InputGestureText="{Binding Gestures[ToStandard]}" Command="{Binding Document.ToStandardCommand}" />
@@ -331,6 +339,35 @@
                             Content="Editar t_ipos de conector…"
                             Command="{Binding ConnectorTypesCommand}"
                             ToolTip="{Binding ToolTips[ConnectorTypes]}" />
+
+                    <!-- Grupo: tipo y título de los grupos seleccionados -->
+                    <Separator Margin="0,14,0,10" />
+                    <Label Padding="0" Margin="0,0,0,4" Content="Tipo de _grupo:" Target="{Binding ElementName=GroupTypeBox}" />
+                    <ComboBox x:Name="GroupTypeBox"
+                              IsEnabled="{Binding Document.HasGroupSelection}"
+                              ItemsSource="{Binding Document.GroupTypeChoices}"
+                              DisplayMemberPath="Name"
+                              SelectedValuePath="Value"
+                              SelectedValue="{Binding Document.SelectedGroupTypeId}"
+                              DropDownClosed="OnNodeTypeDropDownClosed" />
+                    <StackPanel Visibility="{Binding Document.HasSingleGroup, Converter={StaticResource BoolToVisibility}}">
+                        <Label Padding="0" Margin="0,10,0,4" Content="Tít_ulo:" Target="{Binding ElementName=GroupTitleBox}" />
+                        <TextBox x:Name="GroupTitleBox"
+                                 Text="{Binding Document.GroupTitle, UpdateSourceTrigger=LostFocus}"
+                                 KeyDown="OnPanelTextBoxKeyDown"
+                                 ToolTip="Texto opcional encima del grupo. Intro para aplicarlo; vacío, el grupo no tiene título." />
+                    </StackPanel>
+                    <TextBlock Margin="0,6,0,0"
+                               Opacity="0.7"
+                               TextWrapping="Wrap"
+                               Text="{Binding Document.GroupHint}" />
+                    <Button Margin="0,10,0,0"
+                            Padding="10,3"
+                            HorizontalAlignment="Left"
+                            Focusable="False"
+                            Content="Editar tipos de gru_po…"
+                            Command="{Binding GroupTypesCommand}"
+                            ToolTip="{Binding ToolTips[GroupTypes]}" />
 
                     <!-- Formato de la selección: cambios locales de estilo, sin cambiar el tipo -->
                     <Separator Margin="0,14,0,10" />
