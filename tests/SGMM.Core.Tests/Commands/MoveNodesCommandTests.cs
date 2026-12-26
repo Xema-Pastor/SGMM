@@ -89,6 +89,46 @@ public class MoveNodesCommandTests
     }
 
     [Fact]
+    public void WithDescendantsAndConnectors_ConexionConLosDosExtremosMovidos_DesplazaSusPuntosDeControl()
+    {
+        var dentro = _arbol.Mapa.AddConnector(_arbol.A1a.Id, _arbol.A2.Id);
+        dentro.ControlPointList.Add(new Point2D(5, 5));
+        var haciaFuera = _arbol.Mapa.AddConnector(_arbol.A1.Id, _arbol.B.Id);
+        haciaFuera.ControlPointList.Add(new Point2D(7, 7));
+        var rama = _arbol.Mapa.FindHierarchicalConnector(_arbol.A1.Id)!;
+        rama.ControlPointList.Add(new Point2D(1, 1));
+
+        _historial.Execute(MoveNodesCommand.WithDescendantsAndConnectors(_arbol.Mapa, [_arbol.A.Id], 10, -20));
+
+        Assert.Equal([new Point2D(15, -15)], dentro.ControlPoints);
+        Assert.Equal([new Point2D(11, -19)], rama.ControlPoints);
+        Assert.Equal([new Point2D(7, 7)], haciaFuera.ControlPoints);
+        Assert.Equal("Mover nodos", _historial.UndoDescription);
+    }
+
+    [Fact]
+    public void WithDescendantsAndConnectors_UndoRedo_DejaElMapaEnCadaEstadoExacto()
+    {
+        _arbol.Mapa.AddConnector(_arbol.A1a.Id, _arbol.A2.Id).ControlPointList.Add(new Point2D(5, 5));
+        var antes = EstadoDelMapa.De(_arbol.Mapa);
+        _historial.Execute(MoveNodesCommand.WithDescendantsAndConnectors(_arbol.Mapa, [_arbol.A.Id], 3, 4));
+        var despues = EstadoDelMapa.De(_arbol.Mapa);
+
+        _historial.Undo();
+        Assert.Equal(antes, EstadoDelMapa.De(_arbol.Mapa));
+        _historial.Redo();
+        Assert.Equal(despues, EstadoDelMapa.De(_arbol.Mapa));
+    }
+
+    [Fact]
+    public void WithDescendantsAndConnectors_SinConectoresQueMover_EsUnMovimientoNormal()
+    {
+        Assert.IsType<MoveNodesCommand>(MoveNodesCommand.WithDescendantsAndConnectors(_arbol.Mapa, [_arbol.A.Id], 3, 4));
+        _arbol.Mapa.AddConnector(_arbol.A1a.Id, _arbol.A2.Id).ControlPointList.Add(new Point2D(5, 5));
+        Assert.IsType<MoveNodesCommand>(MoveNodesCommand.WithDescendantsAndConnectors(_arbol.Mapa, [_arbol.A.Id], 0, 0));
+    }
+
+    [Fact]
     public void Description_UnoOVarios_UsaSingularOPlural()
     {
         Assert.Equal("Mover nodo", MoveNodesCommand.WithDescendants(_arbol.Mapa, [_arbol.B.Id], 1, 1).Description);

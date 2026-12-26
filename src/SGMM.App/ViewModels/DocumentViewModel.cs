@@ -362,7 +362,7 @@ public sealed class DocumentViewModel : ObservableObject
             return;
         }
 
-        History.Execute(MoveNodesCommand.WithDescendants(Map, ids, dx, dy));
+        History.Execute(MoveNodesCommand.WithDescendantsAndConnectors(Map, ids, dx, dy));
     }
 
     /// <summary>
@@ -416,7 +416,7 @@ public sealed class DocumentViewModel : ObservableObject
             var (dx, dy) = (target.X - node.Position.X, target.Y - node.Position.Y);
             if (dx != 0 || dy != 0)
             {
-                History.Execute(MoveNodesCommand.WithDescendants(Map, [id], dx, dy));
+                History.Execute(MoveNodesCommand.WithDescendantsAndConnectors(Map, [id], dx, dy));
             }
         }
 

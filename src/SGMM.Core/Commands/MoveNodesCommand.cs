@@ -55,6 +55,32 @@ public sealed class MoveNodesCommand : IUndoableCommand
     }
 
     /// <summary>
+    /// Como <see cref="WithDescendants"/>, y además desplaza la misma distancia los puntos de control de
+    /// los conectores cuyos dos extremos se mueven, para que conserven su forma. Todo es un único paso
+    /// de deshacer.
+    /// </summary>
+    /// <param name="map">Mapa.</param>
+    /// <param name="nodeIds">Nodos que se arrastran.</param>
+    /// <param name="dx">Desplazamiento horizontal.</param>
+    /// <param name="dy">Desplazamiento vertical.</param>
+    /// <exception cref="KeyNotFoundException">Si algún nodo no existe.</exception>
+    public static IUndoableCommand WithDescendantsAndConnectors(MindMap map, IEnumerable<Guid> nodeIds, double dx, double dy)
+    {
+        var move = WithDescendants(map, nodeIds, dx, dy);
+        if (dx == 0 && dy == 0)
+        {
+            return move;
+        }
+
+        var moved = move.NodeIds.ToHashSet();
+        var shifts = map.Connectors
+            .Where(c => c.ControlPoints.Count > 0 && moved.Contains(c.SourceId) && moved.Contains(c.TargetId))
+            .Select(c => (IUndoableCommand)new SetConnectorControlPointsCommand(map, c.Id, c.ControlPoints.Select(p => p.Offset(dx, dy))))
+            .ToList();
+        return shifts.Count == 0 ? move : new CompositeCommand(move.Description, [move, .. shifts]);
+    }
+
+    /// <summary>
     /// Devuelve los nodos indicados y todos sus descendientes, sin repetir, en un orden estable.
     /// </summary>
     /// <param name="map">Mapa.</param>
