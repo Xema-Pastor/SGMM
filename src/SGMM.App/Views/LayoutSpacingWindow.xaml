@@ -1,0 +1,68 @@
+<Window x:Class="SGMM.App.Views.LayoutSpacingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:SGMM.App.ViewModels"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:LayoutSpacingViewModel}"
+        Title="Separación entre nodos"
+        Width="380"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+
+    <Window.Resources>
+        <Style x:Key="DialogButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinWidth" Value="88" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,10,8" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="NumberBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Width" Value="72" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="14">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" LastChildFill="False">
+            <Button DockPanel.Dock="Left" Style="{StaticResource DialogButton}" Margin="0"
+                    Content="_Por defecto" Command="{Binding ResetCommand}" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}"
+                    Content="Cancelar" IsCancel="True" Command="{Binding CancelCommand}" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}"
+                    Content="Aceptar" IsDefault="True" Command="{Binding AcceptCommand}" />
+        </DockPanel>
+
+        <StackPanel>
+            <TextBlock Margin="0,0,0,10" TextWrapping="Wrap"
+                       Text="Espacio que deja la disposición automática entre los nodos, en puntos (de 0 a 500)." />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Label Grid.Row="0" Style="{StaticResource FieldLabel}" Content="_Horizontal:" Target="{Binding ElementName=HorizontalBox}" />
+                <TextBox x:Name="HorizontalBox" Grid.Row="0" Grid.Column="1" Style="{StaticResource NumberBox}"
+                         ToolTip="Entre un nodo y sus hijos en el mapa mental y el árbol horizontal, y entre hermanos en el árbol vertical y el organigrama."
+                         Text="{Binding Horizontal, UpdateSourceTrigger=PropertyChanged}" />
+                <Label Grid.Row="1" Style="{StaticResource FieldLabel}" Content="_Vertical:" Target="{Binding ElementName=VerticalBox}" />
+                <TextBox x:Name="VerticalBox" Grid.Row="1" Grid.Column="1" Style="{StaticResource NumberBox}"
+                         ToolTip="Entre hermanos en el mapa mental y el árbol horizontal, y entre niveles en el árbol vertical y el organigrama."
+                         Text="{Binding Vertical, UpdateSourceTrigger=PropertyChanged}" />
+            </Grid>
+        </StackPanel>
+    </DockPanel>
+</Window>

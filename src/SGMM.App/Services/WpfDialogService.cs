@@ -114,6 +114,9 @@ public sealed class WpfDialogService(Func<Window?> owner) : IDialogService
     public bool ShowStyleLibraryProperties(StyleLibraryPropertiesViewModel viewModel) => ShowDialog(new StyleLibraryPropertiesWindow(viewModel));
 
     /// <inheritdoc />
+    public bool ShowLayoutSpacing(LayoutSpacingViewModel viewModel) => ShowDialog(new LayoutSpacingWindow(viewModel));
+
+    /// <inheritdoc />
     public string? AskOpenStyleLibraryPath()
     {
         var dialog = new OpenFileDialog { Filter = StyleFilter, Title = "Importar biblioteca de estilos" };

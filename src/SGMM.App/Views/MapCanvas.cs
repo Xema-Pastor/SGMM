@@ -44,7 +44,7 @@ namespace SGMM.App.Views;
 /// Los descendientes de las ramas plegadas no se dibujan.
 /// </para>
 /// </remarks>
-public sealed class MapCanvas : FrameworkElement
+public sealed partial class MapCanvas : FrameworkElement
 {
     /// <summary>Documento que se muestra.</summary>
     public static readonly DependencyProperty DocumentProperty = DependencyProperty.Register(
@@ -144,6 +144,7 @@ public sealed class MapCanvas : FrameworkElement
         FocusVisualStyle = null;
         ClipToBounds = true;
         UpdateWorldTransform();
+        Unloaded += (_, _) => StopAnimations();
     }
 
     private enum Gesture
@@ -595,6 +596,7 @@ public sealed class MapCanvas : FrameworkElement
                 var ids = _dragIds;
                 var reparentTarget = _dropTarget;
                 var reparentValid = _dropValid;
+                _displayedBeforeChange = CaptureDisplayed();
                 EndGesture();
                 ClearDragPreview();
                 if (reparentTarget is Guid newParentId)
@@ -608,6 +610,13 @@ public sealed class MapCanvas : FrameworkElement
                 else
                 {
                     document.MoveNodes(ids, delta.X, delta.Y);
+                }
+
+                // Si soltarlo no ha cambiado el mapa, los nodos vuelven a su sitio con la misma transición.
+                if (_displayedBeforeChange is { } pending)
+                {
+                    _displayedBeforeChange = null;
+                    AnimateFrom(pending);
                 }
 
                 break;
@@ -809,6 +818,7 @@ public sealed class MapCanvas : FrameworkElement
         }
 
         CancelGesture();
+        StopAnimations();
         _nodesLayer.Children.Clear();
         _visuals.Clear();
 
@@ -830,7 +840,11 @@ public sealed class MapCanvas : FrameworkElement
     {
         // La configuración general (fondo, cuadrícula, color de selección) también puede haber cambiado.
         InvalidateVisual();
+        // Cada nodo que se mueve parte de donde se veía (véase MapCanvas.Animation.cs).
+        var displayed = _displayedBeforeChange ?? CaptureDisplayed();
+        _displayedBeforeChange = null;
         Sync();
+        AnimateFrom(displayed);
     }
 
     private void OnSelectionChanged(object? sender, EventArgs e) => Sync();
@@ -1189,6 +1203,7 @@ public sealed class MapCanvas : FrameworkElement
         }
 
         bounds = visual.Bounds;
+        bounds.Offset(AnimationOffset(nodeId));
         if (_gesture == Gesture.NodeDrag && _dragSet.Contains(nodeId))
         {
             bounds.Offset(_dragDelta);
@@ -1323,6 +1338,7 @@ public sealed class MapCanvas : FrameworkElement
 
     private void BeginNodeDrag()
     {
+        StopAnimations();
         var document = Document!;
         _dragIds = [.. document.SelectedIds];
         _dragSet = [.. MoveNodesCommand.CollectWithDescendants(document.Map, _dragIds)];

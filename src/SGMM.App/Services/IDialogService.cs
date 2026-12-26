@@ -80,6 +80,11 @@ public interface IDialogService
     /// <returns><see langword="true"/> si el usuario acepta los cambios.</returns>
     bool ShowStyleLibraryProperties(ViewModels.StyleLibraryPropertiesViewModel viewModel);
 
+    /// <summary>Muestra el diálogo de la separación entre nodos (Disposición &gt; Separación) y espera a que se cierre.</summary>
+    /// <param name="viewModel">ViewModel del diálogo.</param>
+    /// <returns><see langword="true"/> si el usuario acepta los cambios.</returns>
+    bool ShowLayoutSpacing(ViewModels.LayoutSpacingViewModel viewModel);
+
     /// <summary>Pide al usuario una biblioteca de estilos (<c>.tmmstyle</c>) para importar.</summary>
     /// <returns>La ruta elegida, o <see langword="null"/> si cancela.</returns>
     string? AskOpenStyleLibraryPath();

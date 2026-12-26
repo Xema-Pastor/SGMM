@@ -49,6 +49,9 @@ public static class CommandIds
     public const string GeneralSettings = "GeneralSettings";
     public const string StyleLibraries = "StyleLibraries";
 
+    public const string ArrangeNow = "ArrangeNow";
+    public const string LayoutSpacing = "LayoutSpacing";
+
     public const string KeyboardShortcuts = "KeyboardShortcuts";
     public const string About = "About";
 }
@@ -117,6 +120,7 @@ public sealed class CommandRegistry
         const string Ver = "Ver";
         const string Navegacion = "Navegación";
         const string Formato = "Formato";
+        const string Disposicion = "Disposición";
         const string Ayuda = "Ayuda";
         const ShortcutScope Global = ShortcutScope.Global;
         const ShortcutScope Map = ShortcutScope.Map;
@@ -168,6 +172,9 @@ public sealed class CommandRegistry
             new(CommandIds.GroupTypes, Formato, "Tipos de grupo", Global, []),
             new(CommandIds.GeneralSettings, Formato, "Configuración general", Global, []),
             new(CommandIds.StyleLibraries, Formato, "Estilos", Global, []),
+
+            new(CommandIds.ArrangeNow, Disposicion, "Reorganizar ahora", Map, Keys(K(Key.R, CtrlShift))),
+            new(CommandIds.LayoutSpacing, Disposicion, "Separación entre nodos", Global, []),
 
             new(CommandIds.KeyboardShortcuts, Ayuda, "Atajos de teclado", Global, Keys(K(Key.L, CtrlShift))),
             new(CommandIds.About, Ayuda, "Acerca de SGMM", Global, []),

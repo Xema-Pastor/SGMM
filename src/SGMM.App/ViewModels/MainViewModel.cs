@@ -273,6 +273,8 @@ public sealed class MainViewModel : ObservableObject
         CommandIds.InsertText => Document.InsertTextCommand,
         CommandIds.GeneralSettings => GeneralSettingsCommand,
         CommandIds.StyleLibraries => StyleLibrariesCommand,
+        CommandIds.ArrangeNow => Document.ArrangeNowCommand,
+        CommandIds.LayoutSpacing => Document.LayoutSpacingCommand,
         CommandIds.KeyboardShortcuts => KeyboardShortcutsCommand,
         CommandIds.About => AboutCommand,
         CommandIds.Print or CommandIds.Export or CommandIds.InsertLink => NotAvailableCommand,

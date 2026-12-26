@@ -86,7 +86,7 @@ public sealed partial class DocumentViewModel
             if (title != group.Title)
             {
                 CancelEdit();
-                History.Execute(new SetGroupTitleCommand(Map, group.Id, title));
+                Execute(new SetGroupTitleCommand(Map, group.Id, title));
             }
         }
     }
@@ -122,7 +122,7 @@ public sealed partial class DocumentViewModel
             if (ids.Count > 0)
             {
                 CancelEdit();
-                History.Execute(new SetGroupTypeCommand(Map, ids, value));
+                Execute(new SetGroupTypeCommand(Map, ids, value));
             }
         }
     }
@@ -240,7 +240,7 @@ public sealed partial class DocumentViewModel
         var size = _measurer.SizeOfNewNode(Map, NewTextNodeText, MindMap.GetDefaultFloatingNodeTypeId(NodeKind.PlainText));
         var position = new Point2D(center.X - (size.Width / 2), center.Y - (size.Height / 2));
         var command = new AddFloatingNodeCommand(Map, NewTextNodeText, position);
-        History.Execute(command);
+        Execute(command);
         BeginEdit(command.CreatedNode!.Id);
         BringIntoViewRequested?.Invoke(this, command.CreatedNode.Id);
     }
@@ -257,7 +257,7 @@ public sealed partial class DocumentViewModel
         var editor = new GroupTypesViewModel(Map, options, _dialogs, SelectedGroupTypeId);
         if (_dialogs.ShowGroupTypes(editor) && editor.BuildCommand() is { } command)
         {
-            History.Execute(command);
+            Execute(command);
         }
     }
 
@@ -390,7 +390,7 @@ public sealed partial class DocumentViewModel
         CancelReparentPick();
         var command = new GroupNodesCommand(Map, [.. _selection], groups);
         SetEnteredGroup(null);
-        History.Execute(command);
+        Execute(command);
         SelectGroupOnly(command.CreatedGroup!.Id, _primaryId);
     }
 
@@ -406,7 +406,7 @@ public sealed partial class DocumentViewModel
         CancelReparentPick();
         var members = targets.SelectMany(id => Map.GetGroup(id).MemberIds).ToList();
         SetEnteredGroup(null);
-        History.Execute(new UngroupCommand(Map, targets));
+        Execute(new UngroupCommand(Map, targets));
 
         // Los miembros quedan seleccionados como nodos sueltos.
         _groupSelection.Clear();
@@ -432,7 +432,7 @@ public sealed partial class DocumentViewModel
         CancelEdit();
         CancelReparentPick();
         var ids = _selection.Where(id => Map.GetGroupOf(id) is not null).ToList();
-        History.Execute(new RemoveFromGroupCommand(Map, ids));
+        Execute(new RemoveFromGroupCommand(Map, ids));
 
         // Los nodos quitados quedan seleccionados solos; si el grupo desaparece, se sale de él.
         _groupSelection.Clear();
@@ -457,7 +457,7 @@ public sealed partial class DocumentViewModel
 
         CancelEdit();
         CancelReparentPick();
-        History.Execute(new DetachNodesCommand(Map, [.. _selection]));
+        Execute(new DetachNodesCommand(Map, [.. _selection]));
     }
 
     private void InsertText()

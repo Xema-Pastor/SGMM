@@ -7,6 +7,22 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Menú Disposición: siete formas de colocar el mapa. Son mapa mental (ramas a izquierda y derecha del nodo central), árbol horizontal, árbol vertical, organigrama, espina de pez (diagrama de Ishikawa), radial (burbujas) y libre. Los nodos de tamaños distintos y las ramas plegadas se colocan sin solaparse, y el mismo mapa queda siempre igual.
+- En una disposición automática, el mapa se recoloca solo después de cada cambio: crear, borrar o duplicar nodos, escribir, plegar o cambiar estilos. Cada cambio, con su recolocación, se deshace en un solo paso.
+- Arrastrar un nodo en una disposición automática lo cambia de lugar entre sus hermanos según dónde se suelte. En el mapa mental, soltar una rama al otro lado del nodo central la cambia de lado. En la disposición libre, el nodo se queda donde se suelta, como hasta ahora.
+- Disposición > Disposición de la rama: una disposición propia para los hijos de los nodos seleccionados (por ejemplo, una espina de pez dentro de un mapa mental, o una rama libre para colocarla a mano).
+- Disposición > Reorganizar ahora (Ctrl+Mayús+R): vuelve a colocar el mapa y reparte las ramas del mapa mental entre los dos lados.
+- Disposición > Separación entre nodos…: separación horizontal y vertical que deja la disposición automática.
+- Los cambios de posición se animan con una transición corta, salvo que las animaciones de Windows estén desactivadas.
+- Formato de archivo `.tmm` 1.4: guarda la disposición del mapa y la de cada rama. Los archivos de versiones anteriores se abren con la disposición libre, así que ningún nodo se mueve al abrirlos.
+- En `SGMM.Core`, la disposición del mapa (`MindMap.Layout`, `LayoutSettings`) y de las ramas (`Node.BranchLayout`), con los comandos `SetLayoutSettingsCommand` y `SetBranchLayoutCommand`. En `SGMM.Layout`, la interfaz `ILayoutAlgorithm`, los siete algoritmos y `MapLayout`, que los combina en todo el mapa.
+
+### Cambiado
+
+- Un hermano nuevo de una rama situada a la izquierda del nodo central se crea a la izquierda; antes iba siempre a la derecha.
+
 ## [0.11.0] - 2026-12-26
 
 ### Añadido

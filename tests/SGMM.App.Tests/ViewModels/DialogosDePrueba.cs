@@ -80,6 +80,10 @@ internal sealed class DialogosDePrueba : IDialogService
 
     public bool ShowStyleLibraryProperties(StyleLibraryPropertiesViewModel viewModel) => EnPropiedadesDeBiblioteca?.Invoke(viewModel) ?? false;
 
+    public Func<LayoutSpacingViewModel, bool>? EnSeparacion { get; set; }
+
+    public bool ShowLayoutSpacing(LayoutSpacingViewModel viewModel) => EnSeparacion?.Invoke(viewModel) ?? false;
+
     public string? AskOpenStyleLibraryPath() => RutaParaImportar;
 
     public string? AskSaveStyleLibraryPath(string suggestedFileName) => RutaParaExportar;

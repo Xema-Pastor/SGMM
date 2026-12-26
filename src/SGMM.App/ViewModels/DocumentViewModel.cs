@@ -100,6 +100,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         RefreshNodeTypeChoices();
         RefreshConnectorTypeChoices();
         RefreshGroupTypeChoices();
+        InitializeLayout();
     }
 
     /// <summary>Se lanza cuando cambia el contenido del mapa (también al deshacer y rehacer).</summary>
@@ -370,7 +371,7 @@ public sealed partial class DocumentViewModel : ObservableObject
             if (_connectorSelection.Count > 0 && SetConnectorLabelCommand.WouldChange(Map, _connectorSelection, value))
             {
                 CancelEdit();
-                History.Execute(new SetConnectorLabelCommand(Map, [.. _connectorSelection], value));
+                Execute(new SetConnectorLabelCommand(Map, [.. _connectorSelection], value));
             }
         }
     }
@@ -578,6 +579,11 @@ public sealed partial class DocumentViewModel : ObservableObject
     /// <summary>
     /// Mueve los nodos indicados y sus descendientes como un único paso de deshacer.
     /// </summary>
+    /// <remarks>
+    /// En la disposición libre se quedan donde se sueltan. En una automática, los que cuelgan de una
+    /// rama automática cambian de lugar entre sus hermanos según dónde se sueltan y el mapa se recoloca
+    /// (véase <see cref="HasAutomaticLayout"/>).
+    /// </remarks>
     /// <param name="nodeIds">Nodos arrastrados.</param>
     /// <param name="dx">Desplazamiento horizontal en unidades del lienzo.</param>
     /// <param name="dy">Desplazamiento vertical en unidades del lienzo.</param>
@@ -590,7 +596,15 @@ public sealed partial class DocumentViewModel : ObservableObject
             return;
         }
 
-        History.Execute(MoveNodesCommand.WithDescendantsAndConnectors(Map, ids, dx, dy));
+        var move = MoveNodesCommand.WithDescendantsAndConnectors(Map, ids, dx, dy);
+        if (HasAutomaticLayout)
+        {
+            MoveNodesWithAutomaticLayout(ids, move);
+        }
+        else
+        {
+            History.Execute(move);
+        }
     }
 
     /// <summary>
@@ -640,14 +654,15 @@ public sealed partial class DocumentViewModel : ObservableObject
             // Se calcula antes de reconectar: así el nodo se coloca debajo de los hijos que ya tiene el nuevo padre.
             var node = Map.GetNode(id);
             var target = NewNodePlacement.ForChild(Map, newParentId, SizeOf(node), SizeOf);
-            History.Execute(new ReparentNodeCommand(Map, id, newParentId));
+            Execute(new ReparentNodeCommand(Map, id, newParentId));
             var (dx, dy) = (target.X - node.Position.X, target.Y - node.Position.Y);
             if (dx != 0 || dy != 0)
             {
-                History.Execute(MoveNodesCommand.WithDescendantsAndConnectors(Map, [id], dx, dy));
+                Execute(MoveNodesCommand.WithDescendantsAndConnectors(Map, [id], dx, dy));
             }
         }
 
+        Relayout(balance: false);
         transaction.Commit();
         return true;
     }
@@ -703,7 +718,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         }
 
         CancelEdit();
-        History.Execute(new AddFreeConnectorCommand(Map, sourceId, targetId));
+        Execute(new AddFreeConnectorCommand(Map, sourceId, targetId));
         return true;
     }
 
@@ -723,7 +738,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         }
 
         CancelEdit();
-        History.Execute(new SetConnectorControlPointsCommand(Map, connectorId, controlPoints));
+        Execute(new SetConnectorControlPointsCommand(Map, connectorId, controlPoints));
         return true;
     }
 
@@ -757,7 +772,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         var normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal).Trim();
         if (normalized.Length > 0 && Map.TryGetNode(id, out var node) && node.Text != normalized)
         {
-            History.Execute(new SetNodeTextCommand(Map, id, normalized));
+            Execute(new SetNodeTextCommand(Map, id, normalized));
         }
     }
 
@@ -788,7 +803,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         }
 
         CancelEdit();
-        History.Execute(new SetCollapsedCommand(Map, [nodeId], collapse));
+        Execute(new SetCollapsedCommand(Map, [nodeId], collapse));
         return true;
     }
 
@@ -801,14 +816,14 @@ public sealed partial class DocumentViewModel : ObservableObject
 
         CancelEdit();
         CancelReparentPick();
-        History.Execute(new SetCollapsedCommand(Map, [.. _selection], collapse));
+        Execute(new SetCollapsedCommand(Map, [.. _selection], collapse));
     }
 
     private void ExpandIfCollapsed(Guid nodeId)
     {
         if (SetCollapsedCommand.WouldChange(Map, [nodeId], collapsed: false))
         {
-            History.Execute(new SetCollapsedCommand(Map, [nodeId], collapsed: false));
+            Execute(new SetCollapsedCommand(Map, [nodeId], collapsed: false));
         }
     }
 
@@ -829,7 +844,7 @@ public sealed partial class DocumentViewModel : ObservableObject
             var bottom = Map.GetDescendants(id).Append(node).Max(n => n.Position.Y + SizeOf(n).Height);
             return (0, bottom - node.Position.Y + NewNodePlacement.VerticalGap);
         });
-        History.Execute(command);
+        Execute(command);
         SetSelection(command.Copies.Select(c => c.Id), additive: false);
         if (PrimarySelectionId is Guid primary)
         {
@@ -863,7 +878,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         {
             if (DeleteFreeConnectorsCommand.CanDelete(Map, _connectorSelection))
             {
-                History.Execute(new DeleteFreeConnectorsCommand(Map, [.. _connectorSelection]));
+                Execute(new DeleteFreeConnectorsCommand(Map, [.. _connectorSelection]));
             }
 
             return;
@@ -885,7 +900,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         // Tras borrar queda seleccionado el padre del nodo principal, para seguir trabajando con el teclado.
         var focusId = PrimarySelectionId is Guid primary && topLevel.Contains(primary) ? primary : topLevel[0];
         var parentId = Map.GetNode(focusId).ParentId;
-        History.Execute(new DeleteNodesCommand(Map, topLevel));
+        Execute(new DeleteNodesCommand(Map, topLevel));
         if (parentId is Guid p && Map.ContainsNode(p))
         {
             SelectOnly(p);
@@ -918,7 +933,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         var editor = new NodeTypesViewModel(Map, options, _dialogs, SelectedNodeTypeId);
         if (_dialogs.ShowNodeTypes(editor) && editor.BuildCommand() is { } command)
         {
-            History.Execute(command);
+            Execute(command);
         }
     }
 
@@ -934,7 +949,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         var editor = new ConnectorTypesViewModel(Map, options, _dialogs, SelectedConnectorTypeId);
         if (_dialogs.ShowConnectorTypes(editor) && editor.BuildCommand() is { } command)
         {
-            History.Execute(command);
+            Execute(command);
         }
     }
 
@@ -946,7 +961,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         var editor = new GeneralSettingsViewModel(Map.Settings, _dialogs);
         if (_dialogs.ShowGeneralSettings(editor) && editor.ToSettings() is var settings && settings != Map.Settings)
         {
-            History.Execute(new SetGeneralSettingsCommand(Map, settings));
+            Execute(new SetGeneralSettingsCommand(Map, settings));
         }
     }
 
@@ -967,7 +982,7 @@ public sealed partial class DocumentViewModel : ObservableObject
             return null;
         }
 
-        History.Execute(command);
+        Execute(command);
         return command;
     }
 
@@ -987,7 +1002,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         }
 
         CancelEdit();
-        History.Execute(new SetNodeStyleOverrideCommand(Map, [.. _selection], change, description));
+        Execute(new SetNodeStyleOverrideCommand(Map, [.. _selection], change, description));
         return true;
     }
 
@@ -1007,7 +1022,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         }
 
         CancelEdit();
-        History.Execute(new SetConnectorStyleOverrideCommand(Map, [.. _connectorSelection], change, description));
+        Execute(new SetConnectorStyleOverrideCommand(Map, [.. _connectorSelection], change, description));
         return true;
     }
 
@@ -1033,7 +1048,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         if (Map.Palette.FindNodeType(nodeTypeId) is not null && SetNodeTypeCommand.WouldChange(Map, _selection, nodeTypeId))
         {
             CancelEdit();
-            History.Execute(new SetNodeTypeCommand(Map, [.. _selection], nodeTypeId));
+            Execute(new SetNodeTypeCommand(Map, [.. _selection], nodeTypeId));
         }
     }
 
@@ -1043,7 +1058,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         if (SetConnectorTypeCommand.WouldChange(Map, targets, connectorTypeId))
         {
             CancelEdit();
-            History.Execute(new SetConnectorTypeCommand(Map, targets, connectorTypeId));
+            Execute(new SetConnectorTypeCommand(Map, targets, connectorTypeId));
         }
     }
 
@@ -1059,7 +1074,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         }
 
         CancelEdit();
-        History.Execute(commands.Count == 1 ? commands[0] : new CompositeCommand("Restablecer el recorrido de los conectores", commands));
+        Execute(commands.Count == 1 ? commands[0] : new CompositeCommand("Restablecer el recorrido de los conectores", commands));
     }
 
     private void RefreshConnectorTypeChoices()
@@ -1099,7 +1114,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         if (SetNodeKindCommand.WouldChange(Map, _selection, kind))
         {
             CancelEdit();
-            History.Execute(new SetNodeKindCommand(Map, [.. _selection], kind));
+            Execute(new SetNodeKindCommand(Map, [.. _selection], kind));
         }
     }
 
@@ -1152,29 +1167,24 @@ public sealed partial class DocumentViewModel : ObservableObject
             index++;
         }
 
-        CreateNode(parentId, index + 1);
+        CreateNode(parentId, index + 1, besideId: id);
     }
 
     private Size2D SizeOf(Node node) => _measurer.SizeOf(Map, node);
 
-    private void CreateNode(Guid parentId, int? index)
+    private void CreateNode(Guid parentId, int? index, Guid? besideId = null)
     {
         CancelEdit();
         var size = _measurer.SizeOfNewNode(Map, NewNodeText, Map.GetDefaultNodeTypeId(parentId, NodeKind.Standard));
-        var position = NewNodePlacement.ForChild(Map, parentId, size, SizeOf);
+        var position = NewNodePlacement.ForChild(Map, parentId, size, SizeOf, NewChildSide(parentId, besideId));
         var command = new AddChildNodeCommand(Map, parentId, NewNodeText, position, index);
-        if (Map.GetNode(parentId).IsCollapsed)
-        {
-            // Un hijo de una rama plegada no se vería: se despliega en el mismo paso de deshacer.
-            using var transaction = History.BeginTransaction(command.Description);
-            ExpandIfCollapsed(parentId);
-            History.Execute(command);
-            transaction.Commit();
-        }
-        else
-        {
-            History.Execute(command);
-        }
+
+        // Un hijo de una rama plegada no se vería: se despliega en el mismo paso de deshacer.
+        using var transaction = History.BeginTransaction(command.Description);
+        ExpandIfCollapsed(parentId);
+        Execute(command);
+        Relayout(balance: false);
+        transaction.Commit();
 
         BeginEdit(command.CreatedNode!.Id);
         BringIntoViewRequested?.Invoke(this, command.CreatedNode.Id);
@@ -1204,6 +1214,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         RefreshNodeTypeChoices();
         RefreshConnectorTypeChoices();
         RefreshGroupTypeChoices();
+        RefreshLayoutChoices();
         OnSelectionTypeChanged();
         MapChanged?.Invoke(this, EventArgs.Empty);
         if (removed > 0)
@@ -1220,6 +1231,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         OnPropertyChanged(nameof(ConnectorSelectionCount));
         OnPropertyChanged(nameof(PrimarySelectionId));
         OnSelectionTypeChanged();
+        RefreshLayoutChoices();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
         RelayCommand.RaiseCanExecuteChanged();
     }

@@ -175,7 +175,36 @@
                           ToolTip="Guardar el estilo del mapa como biblioteca, aplicar una biblioteca, importar, exportar y elegir la predeterminada para los mapas nuevos." />
             </MenuItem>
             <MenuItem Header="_Disposición">
-                <MenuItem Header="(Disponible en una versión posterior)" IsEnabled="False" />
+                <MenuItem.Resources>
+                    <Style x:Key="MapLayoutItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                        <Setter Property="Header" Value="{Binding Name}" />
+                        <Setter Property="IsCheckable" Value="False" />
+                        <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}" />
+                        <Setter Property="Command" Value="{Binding DataContext.Document.SetLayoutCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                        <Setter Property="CommandParameter" Value="{Binding}" />
+                    </Style>
+                    <Style x:Key="BranchLayoutItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                        <Setter Property="Header" Value="{Binding Name}" />
+                        <Setter Property="IsCheckable" Value="False" />
+                        <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}" />
+                        <Setter Property="Command" Value="{Binding DataContext.Document.SetBranchLayoutCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                        <Setter Property="CommandParameter" Value="{Binding}" />
+                    </Style>
+                </MenuItem.Resources>
+                <MenuItem Header="Disposición del _mapa"
+                          ItemsSource="{Binding Document.LayoutChoices}"
+                          ItemContainerStyle="{StaticResource MapLayoutItem}"
+                          ToolTip="Cómo se colocan los nodos. En las automáticas, el mapa se recoloca tras cada cambio y arrastrar un nodo lo cambia de lugar entre sus hermanos." />
+                <MenuItem Header="Disposición de la _rama"
+                          ItemsSource="{Binding Document.BranchLayoutChoices}"
+                          ItemContainerStyle="{StaticResource BranchLayoutItem}"
+                          ToolTip="Una disposición propia para los hijos de los nodos seleccionados, distinta de la del mapa."
+                          ToolTipService.ShowOnDisabled="True" />
+                <Separator />
+                <MenuItem Header="Reor_ganizar ahora" InputGestureText="{Binding Gestures[ArrangeNow]}" Command="{Binding Document.ArrangeNowCommand}"
+                          ToolTip="Vuelve a colocar todo el mapa y reparte las ramas del mapa mental entre los dos lados."
+                          ToolTipService.ShowOnDisabled="True" />
+                <MenuItem Header="_Separación entre nodos…" InputGestureText="{Binding Gestures[LayoutSpacing]}" Command="{Binding Document.LayoutSpacingCommand}" />
             </MenuItem>
             <MenuItem Header="A_yuda">
                 <MenuItem Header="_Atajos de teclado…" InputGestureText="{Binding Gestures[KeyboardShortcuts]}" Command="{Binding KeyboardShortcutsCommand}" />
