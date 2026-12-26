@@ -7,6 +7,23 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Tipos de conector completos: trazado (recto, curvo Bézier, en ángulo con radio de esquina u organigrama), color, grosor, patrón (continuo, discontinuo o punteado), terminaciones de inicio y de fin (ninguna, flecha abierta, flecha cerrada, círculo, rombo o cuadrado) con su tamaño, y fuente, tamaño, negrita, cursiva, color y fondo de la etiqueta. Las ramas y las conexiones libres se dibujan con su tipo.
+- Formato > Tipos de conector…: editor con la lista de tipos del mapa, sus propiedades y una vista previa en vivo con una etiqueta de ejemplo. Se pueden crear, duplicar y borrar tipos (las ramas de un tipo borrado pasan a «Jerárquico» y las conexiones libres, a «Relación») y devolver los tipos predeterminados a sus valores. Todos los cambios del editor forman un único paso de deshacer.
+- Tipos de conector predeterminados: Jerárquico (ramas) y Relación (conexiones libres, discontinua y con flecha).
+- Selección de conectores: clic en la línea o en su etiqueta (Ctrl + clic añade o quita de la selección). Doble clic lleva a escribir su etiqueta.
+- Panel lateral Propiedades: tipo del conector seleccionado o, si hay nodos seleccionados, de sus ramas; etiqueta del conector y botón para restablecer su recorrido. También Formato > Aplicar tipo de conector y Formato > Restablecer recorrido del conector. Todo se puede deshacer.
+- Las conexiones libres seleccionadas muestran sus puntos de control, que se arrastran para cambiar el recorrido (puntos de paso en las rectas, forma de la curva en las curvas y posición del tramo central en las de ángulo y organigrama).
+- Las conexiones libres seleccionadas se borran con Supr (también Edición > Borrar).
+- En `SGMM.Core`, comandos para crear, modificar y borrar tipos de conector (`AddConnectorTypeCommand`, `UpdateConnectorTypeCommand`, `RemoveConnectorTypeCommand`), cambiar el tipo, la etiqueta y los puntos de control de los conectores (`SetConnectorTypeCommand`, `SetConnectorLabelCommand`, `SetConnectorControlPointsCommand`) y borrar conexiones libres (`DeleteFreeConnectorsCommand`). En `SGMM.Layout`, el cálculo del trazado de los conectores (`ConnectorRouter`).
+
+### Cambiado
+
+- Formato de archivo 1.2: nuevos atributos opcionales en los tipos de conector, trazado de organigrama y nuevas terminaciones. Los archivos 1.0 y 1.1 se abren sin avisos y se convierten: los tipos de conector predeterminados que no se habían cambiado toman el aspecto nuevo (el mismo con el que ya se dibujaban) y la flecha pasa a «flecha cerrada». Las versiones anteriores de SGMM abren los archivos 1.2 con un aviso.
+- El tipo de conector «Rama» se llama ahora «Jerárquico».
+- Al mover a la vez los dos nodos de una conexión, sus puntos de control se mueven con ellos.
+
 ### Corregido
 
 - En el tema oscuro (también con «Como Windows» si Windows está en modo oscuro), los iconos y los textos de la barra de herramientas salían casi negros y no se veían. Ahora usan el color de texto del tema; los botones desactivados se ven atenuados.

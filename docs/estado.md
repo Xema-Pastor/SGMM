@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-26 · Versión: **0.7.0**
+> Última actualización: 2026-12-26 · Versión: **0.8.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
@@ -258,9 +258,50 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - En tema oscuro, los iconos de la barra de herramientas se ven algo apagados.
 - La vista previa del editor muestra un único nodo; no hay vista previa del lienzo completo mientras se edita.
 - Los cambios locales de estilo de un nodo (`NodeStyleOverride`) existen en el modelo y el formato, pero aún no hay interfaz para editarlos.
-- Siguen pendientes de fases anteriores: `MapMetadata.ModifiedAt` al guardar y seleccionar y borrar conexiones libres sueltas. Borrar estilos de conector y de grupo llegará con sus editores (fases 8 a 10).
+- Siguen pendientes de fases anteriores: `MapMetadata.ModifiedAt` al guardar y seleccionar y borrar conexiones libres sueltas (resuelto en la fase 8). Borrar estilos de conector y de grupo llegará con sus editores (fases 8 a 10).
+
+## Fase 8: tipos de conector ✅
+
+### Hecho (0.8.0)
+- **Core**:
+  - `ConnectorType` completo: trazado (`Straight`, `Curved`, `Orthogonal` y `OrgChart`, nuevo), radio de las esquinas, color, grosor, patrón, terminaciones de inicio y fin (`None`, `OpenArrow`, `ClosedArrow` —la antigua `Arrow`, con el mismo valor—, `Circle`, `Diamond` y `Square`) con su tamaño, y letra, color y fondo de la etiqueta. `ConnectorStyleOverride` admite las mismas propiedades como cambios locales.
+  - Tipos predeterminados (`StylePalette.DefaultConnectorTypes`): Jerárquico (`conector.rama`) y Relación (`conector.libre`), con el aspecto con el que el lienzo ya dibujaba ramas y conexiones.
+  - Comandos `AddConnectorTypeCommand`, `UpdateConnectorTypeCommand`, `RemoveConnectorTypeCommand` (las ramas pasan a Jerárquico y las conexiones libres a Relación), `SetConnectorTypeCommand`, `SetConnectorLabelCommand`, `SetConnectorControlPointsCommand` y `DeleteFreeConnectorsCommand`. `MoveNodesCommand.WithDescendantsAndConnectors` mueve los puntos de control de las conexiones cuyos dos nodos se mueven.
+- **Layout**: `ConnectorRouter` calcula el trazado de cada conector (segmentos rectos y curvas de Bézier, esquinas redondeadas, recorte en el borde de los nodos y hueco para las terminaciones), la posición de la etiqueta, los puntos de control que se pueden arrastrar (`Handles`) y el resultado de arrastrar uno (`MoveHandle`). Es geometría pura, con pruebas.
+- **Persistence**: formato 1.2 (atributos opcionales nuevos, esquema `tmm-1.2.xsd`) y `Migrator11To12`, que convierte los archivos 1.1 sin avisos. Prueba de compatibilidad con un archivo 1.1 real generado con la 0.7.0.
+- **App**:
+  - `ConnectorRenderer` dibuja línea, terminaciones, etiqueta y resalte de selección; lo usan el lienzo y la vista previa (`ConnectorTypePreview`).
+  - Lienzo: selección de conectores (clic, Ctrl + clic), doble clic para la etiqueta, puntos de control de las conexiones libres seleccionadas que se arrastran con vista previa y se aplican al soltar (un paso de deshacer), Supr borra las conexiones libres seleccionadas.
+  - Formato > Tipos de conector… (lista, propiedades, vista previa en vivo, crear, duplicar, borrar y restablecer), Formato > Aplicar tipo de conector y Formato > Restablecer recorrido del conector.
+  - Panel Propiedades: tipo del conector seleccionado o de las ramas de los nodos seleccionados, etiqueta del conector y Restablecer recorrido.
+
+### Decisiones tomadas
+| Decisión | Motivo |
+|---|---|
+| El trazado se calcula en `SGMM.Layout` y la App solo lo dibuja | Es geometría sin WPF: se prueba con xUnit y lo pueden reutilizar la exportación y la impresión. |
+| Significado de los puntos de control según el trazado (paso en las rectas, controles de Bézier en las curvas, posición del tramo central en ángulo y organigrama) | Con un mismo campo del modelo (`ControlPoints`) se edita cualquier trazado. Sin puntos, el recorrido es automático y sigue a los nodos. |
+| Al cambiar el trazado de un tipo no se borran los puntos de control de sus conectores | Se interpretan con el trazado nuevo; Restablecer recorrido los quita. |
+| Solo las conexiones libres muestran puntos de control | Lo pide el enunciado; las ramas siguen siempre la disposición del mapa. |
+| Formato 1.2 con migrador desde la 1.1; `arrow` pasa a `closedArrow` | Hay terminaciones nuevas y «flecha» ya no es un nombre único. El enum conserva el valor numérico, así que el modelo no cambia de significado. |
+| El Id `conector.rama` se conserva con el nombre «Jerárquico» | Cambiar el Id rompería los archivos existentes. |
+| La selección es de nodos o de conectores, nunca mezclada | El panel y Supr actúan siempre sobre una sola clase de elementos. |
+| Con nodos seleccionados, el tipo de conector del panel cambia sus ramas | Permite cambiar el aspecto de las ramas sin tener que hacer clic en líneas finas. |
+| La etiqueta se escribe en el panel lateral, no sobre el lienzo | Reutiliza un cuadro de texto normal (deshacer, Intro, Escape) sin otro editor flotante. |
+| Los puntos de control tienen tamaño fijo en pantalla | Se pueden coger con cualquier zoom. |
+| Versión 0.8.0 | Funcionalidad nueva y compatible: los archivos anteriores se abren y las versiones anteriores abren los 1.2 con un aviso. |
+
+### Verificación
+- 0.8.0: `dotnet build` sin avisos y `dotnet test` con 713 pruebas correctas (610 en la 0.7.0). Cada commit de la fase compila y pasa sus pruebas por separado.
+- Probado en la aplicación con el archivo 1.1 de las pruebas de compatibilidad: se abre convertido; ramas curvas, cambio local con flecha, tipo propio punteado y conexión con puntos de control y etiqueta se dibujan bien. El editor de tipos de conector se abre con su vista previa.
+- Pendiente: que el responsable pruebe a mano el arrastre de los puntos de control, la selección de conectores y el editor.
+
+### Pendiente
+- Las ramas nuevas toman siempre el tipo Jerárquico, aunque la rama del padre tenga otro.
+- La etiqueta va siempre en el punto medio del recorrido; no se puede arrastrar.
+- Los cambios locales de estilo de un conector (`ConnectorStyleOverride`) existen en el modelo y el formato, pero aún no hay interfaz para editarlos.
+- No se puede llegar a un conector con el teclado.
 
 ## Próximas fases (orientativo, según el plan de `interaccion_con_claude.md`)
-- Fases 8 a 10: tipos de conector, bibliotecas de estilos, grupos y nodos de texto plano (activa Agrupar y Desagrupar).
+- Fases 9 y 10: bibliotecas de estilos, grupos y nodos de texto plano (activa Agrupar y Desagrupar).
 - Fase 11: disposiciones automáticas.
 - Fases 13 y 14: vínculos (activa Insertar vínculo), impresión y exportación (activan Imprimir y Exportar).

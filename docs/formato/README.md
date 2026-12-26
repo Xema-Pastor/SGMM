@@ -1,6 +1,6 @@
 # Formato de archivo `.tmm` (TYPSA Mind Map)
 
-Versión del formato: **1.1** · Esquema: [tmm-1.1.xsd](tmm-1.1.xsd) (el de la 1.0, [tmm-1.0.xsd](tmm-1.0.xsd), se conserva como referencia) · Implementación: `src/SGMM.Persistence`
+Versión del formato: **1.2** · Esquema: [tmm-1.2.xsd](tmm-1.2.xsd) (los de la 1.0 y la 1.1, [tmm-1.0.xsd](tmm-1.0.xsd) y [tmm-1.1.xsd](tmm-1.1.xsd), se conservan como referencia) · Implementación: `src/SGMM.Persistence`
 
 Un archivo `.tmm` es un **paquete ZIP** con partes XML legibles y, si las hay, imágenes incrustadas. Se puede abrir con cualquier programa de ZIP para inspeccionarlo o recuperar su contenido a mano.
 
@@ -19,7 +19,7 @@ Reglas comunes de las partes XML:
 
 - Codificación UTF-8 sin BOM, con sangría de dos espacios y saltos de línea `\n`.
 - Espacio de nombres propio: **`urn:typsa:sgmm:tmm`** (elementos cualificados; atributos sin espacio de nombres).
-- El elemento raíz lleva el atributo **`schemaVersion="1.1"`**.
+- El elemento raíz lleva el atributo **`schemaVersion="1.2"`**.
 - Números con punto decimal (`xs:double`: `12.5`, `-0`, `1E-300`, `NaN`, `INF`), booleanos `true`/`false`, fechas ISO 8601 con zona (`xs:dateTime`) e identificadores GUID con guiones en minúsculas.
 - Colores **`#RRGGBBAA`** en hexadecimal (AA es la opacidad; `FF` = opaco). Al leer también se admite `#RRGGBB`.
 - Los nombres de las enumeraciones son fijos en el formato (`roundedRectangle`, `dashed`…) y no dependen del nombre de los valores en C#.
@@ -30,8 +30,8 @@ Reglas comunes de las partes XML:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<manifest schemaVersion="1.1" xmlns="urn:typsa:sgmm:tmm">
-  <format version="1.1" />
+<manifest schemaVersion="1.2" xmlns="urn:typsa:sgmm:tmm">
+  <format version="1.2" />
   <application name="SGMM" version="0.7.0" />
 </manifest>
 ```
@@ -43,7 +43,7 @@ Reglas comunes de las partes XML:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<map schemaVersion="1.1" id="408a6a2c-b261-4661-aff1-fade34b189c6" xmlns="urn:typsa:sgmm:tmm">
+<map schemaVersion="1.2" id="408a6a2c-b261-4661-aff1-fade34b189c6" xmlns="urn:typsa:sgmm:tmm">
   <title>Proyecto</title>
   <metadata author="J. Pérez" created="2026-12-23T09:00:00+01:00" modified="2026-12-23T11:45:00+01:00" />
   <node id="12061150-…" kind="standard" type="nodo.central" x="300" y="300">
@@ -105,7 +105,8 @@ Elementos de `<node>`, en este orden:
 
 - **Rama** (`<branch>`, dentro del nodo hijo): `id`, `type` (estilo de conector) y `label` opcional. El origen y el destino se deducen del anidamiento.
 - **Conexión libre** (`<connectors>/<connector>`): `id`, `source`, `target`, `type` y `label` opcional.
-- Las dos admiten `<style …/>` con cambios locales (`color`, `thickness`, `lineStyle`, `routing`, `startCap`, `endCap`) y `<controlPoints>` con elementos `<point x="…" y="…"/>`.
+- Las dos admiten `<style …/>` con cambios locales (cualquier atributo de `<connectorType>` salvo `id` y `name`) y `<controlPoints>` con elementos `<point x="…" y="…"/>`.
+- Los puntos de control están en coordenadas del lienzo y su significado depende del trazado: en `straight`, puntos de paso; en `curved`, los puntos de control de la curva de Bézier (uno = cuadrática, dos = cúbica); en `orthogonal` y `orgChart`, el primero fija la posición del tramo central. Sin puntos de control, el recorrido es automático.
 
 ### Grupos
 
@@ -115,7 +116,7 @@ Elementos de `<node>`, en este orden:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<styles schemaVersion="1.1" xmlns="urn:typsa:sgmm:tmm">
+<styles schemaVersion="1.2" xmlns="urn:typsa:sgmm:tmm">
   <settings background="#FFFFFFFF" menuTheme="system" selectionColor="#F28C28FF">
     <grid visible="false" spacing="20" color="#DCDCDCFF" snapToGrid="false" />
   </settings>
@@ -128,7 +129,10 @@ Elementos de `<node>`, en este orden:
     …
   </nodeTypes>
   <connectorTypes>
-    <connectorType id="conector.rama" name="Rama" color="#000000FF" thickness="1.5" lineStyle="solid" routing="curved" startCap="none" endCap="none" />
+    <connectorType id="conector.rama" name="Jerárquico" color="#7F95B8FF" thickness="1.6" lineStyle="solid"
+                   routing="curved" cornerRadius="6" startCap="none" startCapSize="10" endCap="none" endCapSize="10"
+                   labelFontFamily="Segoe UI" labelFontSize="9" labelBold="false" labelItalic="false"
+                   labelColor="#404040FF" labelBackground="#FFFFFFFF" />
     …
   </connectorTypes>
   <groupTypes>
@@ -156,6 +160,19 @@ Atributos de `<nodeType>` (y de `<style>` en los nodos, donde todos son opcional
 | `minWidth`, `minHeight` | 1.1 | Tamaño mínimo del nodo. |
 | `maxWidth` | 1.1 | Ancho máximo: si el texto no cabe, pasa a la línea siguiente y el nodo crece hacia abajo. |
 
+Atributos de `<connectorType>` (y de `<style>` en ramas y conexiones libres, donde todos son opcionales):
+
+| Atributo | Desde | Significado |
+|---|---|---|
+| `id`, `name` | 1.0 | Identificador (no cambia) y nombre visible. Solo en `<connectorType>`. |
+| `color`, `thickness`, `lineStyle` | 1.0 | Color, grosor y patrón de la línea. |
+| `routing` | 1.0 | Trazado: recto, curvo (Bézier), en ángulo u organigrama (`orgChart`, desde la 1.2). |
+| `cornerRadius` | 1.2 | Radio de las esquinas de los trazados en ángulo y de organigrama (`0` = ángulo recto). |
+| `startCap`, `endCap` | 1.0 | Terminación en el origen (en las ramas, el padre) y en el destino. |
+| `startCapSize`, `endCapSize` | 1.2 | Tamaño de cada terminación. |
+| `labelFontFamily`, `labelFontSize`, `labelBold`, `labelItalic`, `labelColor` | 1.2 | Letra de la etiqueta (tamaño en puntos). |
+| `labelBackground` | 1.2 | Fondo de la etiqueta (transparente = sin fondo). |
+
 Valores de las enumeraciones:
 
 | Atributo | Valores |
@@ -164,13 +181,13 @@ Valores de las enumeraciones:
 | `fillStyle` | `solid`, `verticalGradient`, `horizontalGradient` |
 | `textAlign` | `left`, `center`, `right` |
 | `lineStyle`, `borderStyle` | `solid`, `dashed`, `dotted` |
-| `routing` | `straight`, `curved`, `orthogonal` |
-| `startCap`, `endCap` | `none`, `arrow`, `circle` |
+| `routing` | `straight`, `curved`, `orthogonal`, `orgChart` |
+| `startCap`, `endCap` | `none`, `openArrow`, `closedArrow`, `circle`, `diamond`, `square` (en la 1.0 y la 1.1, `arrow` equivalía a `closedArrow`) |
 | `menuTheme` | `system`, `light`, `dark` |
 
 SGMM escribe todos los atributos de cada estilo. Al leer, los que faltan toman su valor predeterminado, de modo que una versión menor posterior puede añadir atributos nuevos sin romper los archivos antiguos.
 
-Toda paleta contiene los estilos integrados `nodo.central` (Central), `nodo.principal` (Principal, hijos directos del central), `nodo.estandar` (Secundario, el resto de niveles), `nodo.texto` (Texto plano), `conector.rama`, `conector.libre` y `grupo.predeterminado`. Si alguno falta al leer, se añade con sus valores predeterminados y se avisa. El usuario puede crear tantos tipos de nodo más como quiera; cada nodo apunta a uno por su `id`.
+Toda paleta contiene los estilos integrados `nodo.central` (Central), `nodo.principal` (Principal, hijos directos del central), `nodo.estandar` (Secundario, el resto de niveles), `nodo.texto` (Texto plano), `conector.rama` (Jerárquico, ramas), `conector.libre` (Relación, conexiones libres) y `grupo.predeterminado`. Si alguno falta al leer, se añade con sus valores predeterminados y se avisa. El usuario puede crear tantos tipos de nodo más como quiera; cada nodo apunta a uno por su `id`.
 
 `settings/@selectionColor` (desde la 1.1) es el color con el que se resaltan los nodos seleccionados, y `menuTheme`, el tema claro u oscuro de la interfaz.
 
@@ -191,10 +208,10 @@ La versión del formato es `MAYOR.MENOR`:
 
 | Versión del archivo | Qué hace SGMM |
 |---|---|
-| Igual a la actual (1.1) | Lo abre. |
-| Menor posterior (1.2, 1.7…) | Lo abre con un aviso e ignora los datos que no reconoce. |
+| Igual a la actual (1.2) | Lo abre. |
+| Menor posterior (1.3, 1.7…) | Lo abre con un aviso e ignora los datos que no reconoce. |
 | Mayor posterior (2.0…) | No lo abre (`UnsupportedVersion`): hay que actualizar SGMM. |
-| Anterior (1.0, 0.9…) | Lo convierte con la cadena de migradores (`IFormatMigrator`) hasta la versión actual. Si falta un eslabón, no lo abre. |
+| Anterior (1.1, 1.0, 0.9…) | Lo convierte con la cadena de migradores (`IFormatMigrator`) hasta la versión actual. Si falta un eslabón, no lo abre. |
 | Ausente o mal escrita | No lo abre (`UnsupportedVersion`). |
 
 Reglas para cambiar el formato:
@@ -209,12 +226,18 @@ Reglas para cambiar el formato:
 |---|---|---|
 | 1.0 | 0.3.0 | Primera versión. |
 | 1.1 | 0.7.0 | Tipos de nodo completos (atributos marcados «1.1» en la tabla de `<nodeType>`), formas con identificador abierto, color de selección y tipo integrado `nodo.principal`. |
+| 1.2 | 0.8.0 | Tipos de conector completos (atributos marcados «1.2» en la tabla de `<connectorType>`), trazado `orgChart` y terminaciones `openArrow`, `closedArrow`, `diamond` y `square`. |
 
 **Migración de la 1.0 a la 1.1** (`Migrator10To11`, sin avisos):
 
 - Los tipos integrados `nodo.central`, `nodo.estandar` y `nodo.texto` que conservan exactamente los valores predeterminados de la 1.0 pasan a los de la 1.1 (`nodo.estandar` se llama ahora «Secundario»). Si el usuario los había cambiado, se respetan.
 - Se añade `nodo.principal` después de `nodo.central`, si no existe.
 - Los hijos directos del nodo central con `type="nodo.estandar"` (salvo los de texto simple) pasan a `nodo.principal`.
+
+**Migración de la 1.1 a la 1.2** (`Migrator11To12`, sin avisos):
+
+- Los tipos integrados `conector.rama` y `conector.libre` que conservan exactamente los valores predeterminados de la 1.1 pasan a los de la 1.2 (`conector.rama` se llama ahora «Jerárquico»; los dos toman el aspecto con el que ya se dibujaban en el lienzo). Si el usuario los había cambiado, se respetan.
+- El valor `arrow` de `startCap` y `endCap` pasa a `closedArrow`, en los tipos de conector y en los `<style>` de ramas y conexiones libres.
 
 ## Lectura tolerante
 
@@ -248,6 +271,6 @@ Si algo falla antes del paso 3 (disco lleno, falta de permisos, error al escribi
 
 ## Validación
 
-Las pruebas de `tests/SGMM.Persistence.Tests` validan contra [tmm-1.1.xsd](tmm-1.1.xsd) las tres partes que escribe SGMM, con mapas de varios tamaños. El esquema comprueba además la integridad referencial dentro de `map.xml`: Ids de nodo únicos, conexiones y miembros de grupo que apuntan a nodos existentes, e Ids de conector y de grupo únicos.
+Las pruebas de `tests/SGMM.Persistence.Tests` validan contra [tmm-1.2.xsd](tmm-1.2.xsd) las tres partes que escribe SGMM, con mapas de varios tamaños. El esquema comprueba además la integridad referencial dentro de `map.xml`: Ids de nodo únicos, conexiones y miembros de grupo que apuntan a nodos existentes, e Ids de conector y de grupo únicos.
 
 El XSD describe lo que **escribe** SGMM. El lector no valida contra él: es deliberadamente más tolerante (véase *Lectura tolerante*).
