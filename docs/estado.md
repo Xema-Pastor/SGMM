@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-23 · Versión: **0.6.0**
+> Última actualización: 2026-12-26 · Versión: **0.7.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
@@ -215,8 +215,52 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - Las opciones desactivadas (agrupar, desagrupar, vínculo, imprimir y exportar) se activarán en sus fases.
 - Siguen pendientes de fases anteriores: `MapMetadata.ModifiedAt` al guardar, seleccionar y borrar conexiones libres sueltas y borrar estilos de la paleta.
 
+## Fase 7: tipos de nodo y configuración general ✅
+
+### Hecho (0.7.0)
+- **Core**:
+  - `NodeType` con todas las propiedades de aspecto: forma, radio de las esquinas, relleno sólido o degradado, borde (color, grosor y estilo), sombra, márgenes interiores, letra (fuente, tamaño, color, negrita, cursiva y alineación) y tamaño mínimo y ancho máximo. `NodeStyleOverride` admite las mismas propiedades como cambios locales.
+  - `ShapeIds` sustituye a `ShapeKind`: la forma es un identificador abierto, validado solo por su sintaxis.
+  - Cuatro tipos predeterminados (`StylePalette.DefaultNodeTypes`): Central, Principal (`nodo.principal`, nuevo), Secundario (`nodo.estandar`) y Texto plano. `MindMap.GetDefaultNodeTypeId` elige el de cada nivel; reconectar y cambiar la clase de nodo pasan al tipo del nuevo nivel si el nodo usaba uno de nivel.
+  - `GeneralSettings.SelectionColor`.
+  - Comandos `SetNodeTypeCommand`, `AddNodeTypeCommand`, `UpdateNodeTypeCommand`, `RemoveNodeTypeCommand` (los nodos del tipo borrado pasan a otro) y `SetGeneralSettingsCommand`.
+- **Persistence**: formato 1.1 (atributos opcionales nuevos, esquema `tmm-1.1.xsd`) y `Migrator10To11`, que convierte los archivos 1.0 sin avisos. Prueba de compatibilidad con un archivo 1.0 real.
+- **App**:
+  - `Shapes/`: `IShapeRenderer`, `ShapeRenderer` (base), las diez formas integradas y `ShapeRegistry` (una forma no registrada se dibuja como rectángulo).
+  - `NodeRenderer` mide y dibuja cada nodo con su estilo efectivo; lo usan el lienzo, el medidor de nodos y la vista previa. `NodeAppearance` queda para los elementos fijos del lienzo.
+  - Lienzo con color de fondo, cuadrícula y color de selección del mapa.
+  - Formato > Tipos de nodo… (lista, propiedades, vista previa en vivo, crear, duplicar, borrar y restablecer), Formato > Aplicar tipo, Formato > Configuración general… y tipo de la selección en el panel Propiedades. Selector de color propio con el de Windows (`ChooseColor`).
+  - Tema Fluent claro u oscuro (`Application.ThemeMode`).
+
+### Decisiones tomadas
+| Decisión | Motivo |
+|---|---|
+| La forma es un identificador abierto (`ShapeIds`), no un enum | Una biblioteca de formas se añade registrando un `IShapeRenderer` en la App, sin cambiar Core ni el formato. Revisa la decisión 3 del ADR 0002. |
+| Formato 1.1 con migrador desde la 1.0 | Solo hay atributos opcionales nuevos, pero el lector exige una cadena de migradores completa. El migrador además actualiza los tipos predeterminados no modificados y asigna «Principal» a los hijos del central, para que un mapa antiguo se vea como uno nuevo. |
+| El Id `nodo.estandar` se conserva con el nombre «Secundario» | Cambiar el Id rompería los archivos existentes. |
+| Nuevo tipo integrado «Principal» para los hijos del nodo central | Lo pide el enunciado (tipos por defecto). Los nodos cambian de tipo de nivel al reconectarlos. |
+| El editor trabaja sobre copias y aplica todo como un único paso de deshacer | Aceptar o cancelar el editor completo es más claro que deshacer cada pulsación. |
+| Al borrar un tipo, sus nodos pasan a «Secundario» (con confirmación si se usa) | Un nodo siempre tiene un tipo válido. Los tipos predeterminados no se pueden borrar, solo restablecer. |
+| Los valores fuera de rango se acotan al aceptar y al dibujar, no al escribir | No se cambia lo que el usuario está tecleando. Un archivo editado a mano con valores extraños se dibuja igual. |
+| El tema se guarda en el mapa (`GeneralSettings.MenuTheme`) | Ya estaba así en el modelo y el formato. Consecuencia: abrir un mapa cambia el tema de la interfaz. |
+| `Application.ThemeMode` con WPF0001 suprimido en un solo método | Es el tema Fluent incluido en .NET (sin paquetes); .NET lo marca aún como «en evaluación». Está justificado en el código. |
+| Selector de color propio + `ChooseColor` de Windows por P/Invoke | WPF no trae selector de color y no se añade ninguna dependencia. |
+| Los números del editor usan el idioma de Windows (`1,5`) | Por defecto las vinculaciones de WPF usan en-US. |
+| Versión 0.7.0 | Funcionalidad nueva y compatible: los archivos 1.0 se abren y las versiones anteriores abren los 1.1 con un aviso. |
+
+### Verificación
+- 0.7.0: `dotnet build` sin avisos y `dotnet test` con 610 pruebas correctas (469 en la 0.6.0). Cada commit de la fase compila y pasa sus pruebas por separado.
+- Probado en la aplicación con `samples/ejemplo.tmm`: el mapa 1.0 se abre convertido; cambiar la forma de «Secundario» a hexágono con sombra actualiza la vista previa y los 23 nodos, y Ctrl+Z lo deshace en un paso; cambiar el tipo desde el panel; cuadrícula y tema claro desde Configuración general, y deshacerlo.
+- Pendiente: que el responsable pruebe a mano el editor de tipos, el selector de color y los temas.
+
+### Pendiente
+- Cambiar un tipo a uno más grande puede hacer que los nodos se solapen: las posiciones no se recalculan hasta las disposiciones automáticas (fase 11).
+- En tema oscuro, los iconos de la barra de herramientas se ven algo apagados.
+- La vista previa del editor muestra un único nodo; no hay vista previa del lienzo completo mientras se edita.
+- Los cambios locales de estilo de un nodo (`NodeStyleOverride`) existen en el modelo y el formato, pero aún no hay interfaz para editarlos.
+- Siguen pendientes de fases anteriores: `MapMetadata.ModifiedAt` al guardar y seleccionar y borrar conexiones libres sueltas. Borrar estilos de conector y de grupo llegará con sus editores (fases 8 a 10).
+
 ## Próximas fases (orientativo, según el plan de `interaccion_con_claude.md`)
-- Fase 7: tipos de nodo y configuración general.
 - Fases 8 a 10: tipos de conector, bibliotecas de estilos, grupos y nodos de texto plano (activa Agrupar y Desagrupar).
 - Fase 11: disposiciones automáticas.
 - Fases 13 y 14: vínculos (activa Insertar vínculo), impresión y exportación (activan Imprimir y Exportar).
