@@ -69,6 +69,12 @@ public sealed class Node
     /// <summary>Si los descendientes están ocultos.</summary>
     public bool IsCollapsed { get; internal set; }
 
+    /// <summary>
+    /// Disposición propia de los descendientes de este nodo; <see langword="null"/> si siguen la de su
+    /// padre (y, al final, la del mapa). El nodo central nunca la tiene: su disposición es la del mapa.
+    /// </summary>
+    public LayoutKind? BranchLayout { get; internal set; }
+
     /// <summary>Notas del nodo. Reservado para una versión futura.</summary>
     public string? Notes { get; internal set; }
 

@@ -27,6 +27,9 @@ public sealed record MapSnapshot
     /// <summary>Ajustes generales.</summary>
     public GeneralSettings Settings { get; init; } = new();
 
+    /// <summary>Disposición del mapa y separación entre nodos.</summary>
+    public LayoutSettings Layout { get; init; } = new();
+
     /// <summary>Estilos de nodo de la paleta, en orden.</summary>
     public IReadOnlyList<NodeType> NodeTypes { get; init; } = [];
 
@@ -81,6 +84,9 @@ public sealed record NodeSnapshot
 
     /// <summary>Si los descendientes están ocultos.</summary>
     public bool IsCollapsed { get; init; }
+
+    /// <summary>Disposición propia de sus descendientes; <see langword="null"/> si siguen la de su padre.</summary>
+    public LayoutKind? BranchLayout { get; init; }
 
     /// <summary>Notas.</summary>
     public string? Notes { get; init; }

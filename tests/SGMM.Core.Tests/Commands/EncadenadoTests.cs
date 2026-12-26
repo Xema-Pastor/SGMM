@@ -41,6 +41,8 @@ public class EncadenadoTests
         var duplicar = new DuplicateNodesCommand(mapa, [_arbol.A.Id], _ => (0, 120));
         Paso(duplicar);
         Paso(new SetCollapsedCommand(mapa, [_arbol.A.Id, duplicar.Copies[0].Id], collapsed: true));
+        Paso(new SetLayoutSettingsCommand(mapa, new LayoutSettings { Kind = LayoutKind.MindMap, VerticalSpacing = 40 }));
+        Paso(new SetBranchLayoutCommand(mapa, [_arbol.A.Id, nuevo], LayoutKind.OrgChart));
         Paso(new SetNodeStyleOverrideCommand(mapa, [nuevo, _arbol.A2.Id], o => (o ?? new NodeStyleOverride()) with { IsBold = true }, "Negrita"));
         Paso(new SetConnectorStyleOverrideCommand(mapa, [mapa.FindHierarchicalConnector(nuevo)!.Id], o => (o ?? new ConnectorStyleOverride()) with { Thickness = 3 }, "Grosor"));
         Paso(SetNodeStyleOverrideCommand.Clear(mapa, [_arbol.A2.Id]));

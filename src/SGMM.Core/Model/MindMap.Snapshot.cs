@@ -61,6 +61,7 @@ public sealed partial class MindMap
         var map = new MindMap(snapshot.Id, snapshot.Title, snapshot.Metadata, root, palette)
         {
             Settings = snapshot.Settings ?? new GeneralSettings(),
+            Layout = RestoreLayout(snapshot.Layout, Problem),
         };
 
         map.RestoreSubtree(rootSnapshot, root.Id, palette, connectorIds, Problem);
@@ -124,6 +125,7 @@ public sealed partial class MindMap
                 Links = [.. node.Links],
                 Icon = node.Icon,
                 IsCollapsed = node.IsCollapsed,
+                BranchLayout = node.BranchLayout,
                 Notes = node.Notes,
                 Branch = branches.TryGetValue(node.Id, out var branch) ? ToBranchSnapshot(branch) : null,
                 Children = [.. _childIds[node.Id].Select(id => built[id])],
@@ -136,6 +138,7 @@ public sealed partial class MindMap
             Title = Title,
             Metadata = Metadata,
             Settings = Settings,
+            Layout = Layout,
             NodeTypes = [.. Palette.NodeTypes],
             ConnectorTypes = [.. Palette.ConnectorTypes],
             GroupTypes = [.. Palette.GroupTypes],
@@ -209,12 +212,56 @@ public sealed partial class MindMap
             StyleOverride = snapshot.StyleOverride,
             Icon = snapshot.Icon,
             IsCollapsed = snapshot.IsCollapsed,
+            BranchLayout = RestoreBranchLayout(snapshot.BranchLayout, id, isRoot, problem),
             Notes = snapshot.Notes,
         };
 
         // Los enlaces a nodos se comprueban al final, cuando ya existen todos los nodos.
         node.LinkList.AddRange(snapshot.Links ?? []);
         return node;
+    }
+
+    private static LayoutSettings RestoreLayout(LayoutSettings? layout, Action<string> problem)
+    {
+        if (layout is null)
+        {
+            return new LayoutSettings();
+        }
+
+        if (!Enum.IsDefined(layout.Kind))
+        {
+            problem($"La disposición del mapa es desconocida ({(int)layout.Kind}); se usa la libre.");
+        }
+
+        var normalized = layout.Normalized();
+        if (!normalized.HorizontalSpacing.Equals(layout.HorizontalSpacing) || !normalized.VerticalSpacing.Equals(layout.VerticalSpacing))
+        {
+            problem($"La separación entre nodos debe estar entre 0 y {LayoutSettings.MaxSpacing}; se corrige.");
+        }
+
+        return normalized;
+    }
+
+    private static LayoutKind? RestoreBranchLayout(LayoutKind? layout, Guid id, bool isRoot, Action<string> problem)
+    {
+        if (layout is not LayoutKind kind)
+        {
+            return null;
+        }
+
+        if (isRoot)
+        {
+            problem("El nodo central no puede tener una disposición propia (es la del mapa); se descarta.");
+            return null;
+        }
+
+        if (!Enum.IsDefined(kind))
+        {
+            problem($"El nodo {id} tiene una disposición desconocida ({(int)kind}); sigue la de su padre.");
+            return null;
+        }
+
+        return kind;
     }
 
     private static Connector RestoreBranch(

@@ -62,6 +62,9 @@ public sealed partial class MindMap
     /// <summary>Ajustes generales: fondo, cuadrícula y tema de menús.</summary>
     public GeneralSettings Settings { get; internal set; } = new();
 
+    /// <summary>Disposición del mapa y separación entre nodos.</summary>
+    public LayoutSettings Layout { get; internal set; } = new();
+
     /// <summary>Nodo central, único y obligatorio.</summary>
     public Node Root { get; }
 
@@ -274,6 +277,29 @@ public sealed partial class MindMap
     {
         GetNode(parentId);
         return FindHierarchicalConnector(parentId)?.ConnectorTypeId ?? BuiltInStyleIds.HierarchicalConnector;
+    }
+
+    /// <summary>
+    /// Disposición con la que se colocan los hijos de un nodo: la propia del nodo
+    /// (<see cref="Node.BranchLayout"/>) o, si no tiene, la del antepasado más cercano que la tenga; si
+    /// ninguno la tiene, la del mapa (<see cref="LayoutSettings.Kind"/>).
+    /// </summary>
+    /// <param name="nodeId">Id del nodo.</param>
+    /// <exception cref="KeyNotFoundException">Si el nodo no existe.</exception>
+    public LayoutKind GetChildrenLayout(Guid nodeId)
+    {
+        for (Guid? id = nodeId; id is Guid current;)
+        {
+            var node = GetNode(current);
+            if (!node.IsRoot && node.BranchLayout is LayoutKind own)
+            {
+                return own;
+            }
+
+            id = node.ParentId;
+        }
+
+        return Layout.Kind;
     }
 
     /// <summary>Número de nodos que usan el tipo indicado.</summary>

@@ -170,6 +170,7 @@ public sealed class DuplicateNodesCommand : IUndoableCommand
             copy.StyleOverride = node.StyleOverride;
             copy.Icon = node.Icon;
             copy.IsCollapsed = node.IsCollapsed;
+            copy.BranchLayout = node.BranchLayout;
             copy.Notes = node.Notes;
             if (_map.FindHierarchicalConnector(node.Id) is Connector branch)
             {

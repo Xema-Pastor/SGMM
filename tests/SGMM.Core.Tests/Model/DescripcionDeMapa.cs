@@ -51,6 +51,7 @@ internal static class DescripcionDeMapa
         var sb = new StringBuilder();
         Linea(sb, 0, $"mapa {s.Id} «{s.Title}» {s.Metadata}");
         Linea(sb, 0, $"ajustes {s.Settings} {s.Settings.Grid}");
+        Linea(sb, 0, $"disposición {s.Layout}");
         foreach (var t in s.NodeTypes)
         {
             Linea(sb, 0, $"estilo nodo {t}");
@@ -77,7 +78,7 @@ internal static class DescripcionDeMapa
         {
             var n = actual.Nodo;
             var prefijo = actual.Nivel == 0 && n != s.Root ? "libre " : string.Empty;
-            Linea(sb, actual.Nivel, $"{prefijo}nodo {n.Id} {n.Kind} «{n.Text}» {n.Position} {n.Size} {n.NodeTypeId} {n.StyleOverride} {n.Icon} plegado={n.IsCollapsed} notas=«{n.Notes}»");
+            Linea(sb, actual.Nivel, $"{prefijo}nodo {n.Id} {n.Kind} «{n.Text}» {n.Position} {n.Size} {n.NodeTypeId} {n.StyleOverride} {n.Icon} plegado={n.IsCollapsed} disposición={n.BranchLayout} notas=«{n.Notes}»");
             foreach (var enlace in n.Links)
             {
                 Linea(sb, actual.Nivel + 1, $"enlace {enlace}");

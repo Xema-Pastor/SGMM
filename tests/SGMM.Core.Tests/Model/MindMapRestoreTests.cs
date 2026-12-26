@@ -225,6 +225,49 @@ public class MindMapRestoreTests
     }
 
     [Fact]
+    public void Restore_Tolerante_DisposicionEnElNodoCentral_SeDescarta()
+    {
+        var basica = Mapa(Nodo("A"));
+        var descripcion = basica with { Root = basica.Root with { BranchLayout = LayoutKind.Radial } };
+        var avisos = new List<string>();
+
+        var mapa = MindMap.Restore(descripcion, avisos);
+
+        Assert.Null(mapa.Root.BranchLayout);
+        Assert.Single(avisos);
+        Assert.Throws<ArgumentException>(() => MindMap.Restore(descripcion));
+    }
+
+    [Fact]
+    public void Restore_Tolerante_DisposicionesDesconocidasYSeparacionesFueraDeRango_SeCorrigen()
+    {
+        var a = Nodo("A") with { BranchLayout = (LayoutKind)77 };
+        var descripcion = Mapa(a) with { Layout = new LayoutSettings { Kind = (LayoutKind)50, HorizontalSpacing = 9999, VerticalSpacing = 10 } };
+        var avisos = new List<string>();
+
+        var mapa = MindMap.Restore(descripcion, avisos);
+
+        Assert.Equal(new LayoutSettings { Kind = LayoutKind.Free, HorizontalSpacing = LayoutSettings.MaxSpacing, VerticalSpacing = 10 }, mapa.Layout);
+        Assert.Null(mapa.GetNode(a.Id).BranchLayout);
+        Assert.Equal(3, avisos.Count);
+    }
+
+    [Fact]
+    public void Restore_DisposicionDelMapaYDeLasRamas_SeConservan()
+    {
+        var a = Nodo("A") with { BranchLayout = LayoutKind.Fishbone };
+        var layout = new LayoutSettings { Kind = LayoutKind.VerticalTree, HorizontalSpacing = 12.5, VerticalSpacing = 80 };
+        var avisos = new List<string>();
+
+        var mapa = MindMap.Restore(Mapa(a) with { Layout = layout }, avisos);
+
+        Assert.Equal(layout, mapa.Layout);
+        Assert.Equal(LayoutKind.Fishbone, mapa.GetNode(a.Id).BranchLayout);
+        Assert.Empty(avisos);
+        Assert.Equal(layout, mapa.ToSnapshot().Layout);
+    }
+
+    [Fact]
     public void Restore_Tolerante_EnlacesANodosInexistentesOAlPropioNodo_SeDescartan()
     {
         var b = Nodo("B");
