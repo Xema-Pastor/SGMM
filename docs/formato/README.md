@@ -1,6 +1,6 @@
 # Formato de archivo `.tmm` (TYPSA Mind Map)
 
-Versión del formato: **1.0** · Esquema: [tmm-1.0.xsd](tmm-1.0.xsd) · Implementación: `src/SGMM.Persistence`
+Versión del formato: **1.1** · Esquema: [tmm-1.1.xsd](tmm-1.1.xsd) (el de la 1.0, [tmm-1.0.xsd](tmm-1.0.xsd), se conserva como referencia) · Implementación: `src/SGMM.Persistence`
 
 Un archivo `.tmm` es un **paquete ZIP** con partes XML legibles y, si las hay, imágenes incrustadas. Se puede abrir con cualquier programa de ZIP para inspeccionarlo o recuperar su contenido a mano.
 
@@ -19,7 +19,7 @@ Reglas comunes de las partes XML:
 
 - Codificación UTF-8 sin BOM, con sangría de dos espacios y saltos de línea `\n`.
 - Espacio de nombres propio: **`urn:typsa:sgmm:tmm`** (elementos cualificados; atributos sin espacio de nombres).
-- El elemento raíz lleva el atributo **`schemaVersion="1.0"`**.
+- El elemento raíz lleva el atributo **`schemaVersion="1.1"`**.
 - Números con punto decimal (`xs:double`: `12.5`, `-0`, `1E-300`, `NaN`, `INF`), booleanos `true`/`false`, fechas ISO 8601 con zona (`xs:dateTime`) e identificadores GUID con guiones en minúsculas.
 - Colores **`#RRGGBBAA`** en hexadecimal (AA es la opacidad; `FF` = opaco). Al leer también se admite `#RRGGBB`.
 - Los nombres de las enumeraciones son fijos en el formato (`roundedRectangle`, `dashed`…) y no dependen del nombre de los valores en C#.
@@ -30,9 +30,9 @@ Reglas comunes de las partes XML:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<manifest schemaVersion="1.0" xmlns="urn:typsa:sgmm:tmm">
-  <format version="1.0" />
-  <application name="SGMM" version="0.3.0" />
+<manifest schemaVersion="1.1" xmlns="urn:typsa:sgmm:tmm">
+  <format version="1.1" />
+  <application name="SGMM" version="0.7.0" />
 </manifest>
 ```
 
@@ -43,19 +43,19 @@ Reglas comunes de las partes XML:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<map schemaVersion="1.0" id="408a6a2c-b261-4661-aff1-fade34b189c6" xmlns="urn:typsa:sgmm:tmm">
+<map schemaVersion="1.1" id="408a6a2c-b261-4661-aff1-fade34b189c6" xmlns="urn:typsa:sgmm:tmm">
   <title>Proyecto</title>
   <metadata author="J. Pérez" created="2026-12-23T09:00:00+01:00" modified="2026-12-23T11:45:00+01:00" />
   <node id="12061150-…" kind="standard" type="nodo.central" x="300" y="300">
     <text>Proyecto</text>
-    <node id="1b80b7c1-…" kind="standard" type="nodo.estandar" x="560" y="180">
+    <node id="1b80b7c1-…" kind="standard" type="nodo.principal" x="560" y="180">
       <text>Alcance</text>
       <links>
         <link kind="file" target="\\servidor\proyectos\alcance.docx" label="Documento de alcance" />
       </links>
       <branch id="74772a17-…" type="conector.rama" />
     </node>
-    <node id="b1f07c5b-…" kind="standard" type="nodo.estandar" x="560" y="420">
+    <node id="b1f07c5b-…" kind="standard" type="nodo.principal" x="560" y="420">
       <text>Riesgos</text>
       <icon key="aviso" />
       <style fill="#FFE6E6FF" bold="true" />
@@ -115,13 +115,16 @@ Elementos de `<node>`, en este orden:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<styles schemaVersion="1.0" xmlns="urn:typsa:sgmm:tmm">
-  <settings background="#FFFFFFFF" menuTheme="system">
+<styles schemaVersion="1.1" xmlns="urn:typsa:sgmm:tmm">
+  <settings background="#FFFFFFFF" menuTheme="system" selectionColor="#F28C28FF">
     <grid visible="false" spacing="20" color="#DCDCDCFF" snapToGrid="false" />
   </settings>
   <nodeTypes>
-    <nodeType id="nodo.central" name="Central" shape="roundedRectangle" fill="#005493FF" borderColor="#003C6EFF"
-              borderThickness="2" fontFamily="Segoe UI" fontSize="16" bold="true" italic="false" textColor="#FFFFFFFF" padding="14" />
+    <nodeType id="nodo.central" name="Central" shape="roundedRectangle" cornerRadius="10"
+              fill="#005493FF" fillStyle="solid" fillEnd="#FFFFFFFF"
+              borderColor="#003C6EFF" borderThickness="2" borderStyle="solid" shadow="true" padding="14"
+              fontFamily="Segoe UI" fontSize="15" bold="true" italic="false" textColor="#FFFFFFFF" textAlign="center"
+              minWidth="120" minHeight="48" maxWidth="320" />
     …
   </nodeTypes>
   <connectorTypes>
@@ -135,11 +138,31 @@ Elementos de `<node>`, en este orden:
 </styles>
 ```
 
+Atributos de `<nodeType>` (y de `<style>` en los nodos, donde todos son opcionales):
+
+| Atributo | Desde | Significado |
+|---|---|---|
+| `id`, `name` | 1.0 | Identificador (no cambia) y nombre visible. Solo en `<nodeType>`. |
+| `shape` | 1.0 | Forma (véase más abajo). |
+| `cornerRadius` | 1.1 | Radio de las esquinas de `roundedRectangle`. |
+| `fill` | 1.0 | Color de fondo o, si hay degradado, color inicial. |
+| `fillStyle`, `fillEnd` | 1.1 | Relleno sólido o degradado (vertical u horizontal) y color final del degradado. |
+| `borderColor`, `borderThickness` | 1.0 | Color y grosor del borde (`0` = sin borde). |
+| `borderStyle` | 1.1 | Borde continuo, discontinuo o punteado. |
+| `shadow` | 1.1 | Sombra. |
+| `padding` | 1.0 | Margen interior entre la forma y el texto. |
+| `fontFamily`, `fontSize`, `bold`, `italic`, `textColor` | 1.0 | Letra (tamaño en puntos). |
+| `textAlign` | 1.1 | Alineación del texto. |
+| `minWidth`, `minHeight` | 1.1 | Tamaño mínimo del nodo. |
+| `maxWidth` | 1.1 | Ancho máximo: si el texto no cabe, pasa a la línea siguiente y el nodo crece hacia abajo. |
+
 Valores de las enumeraciones:
 
 | Atributo | Valores |
 |---|---|
-| `shape` | `rectangle`, `roundedRectangle`, `ellipse`, `hexagon`, `none` |
+| `shape` | Identificador abierto (véase *Formas*). Integradas: `rectangle`, `roundedRectangle`, `ellipse`, `circle`, `hexagon`, `diamond`, `parallelogram`, `capsule`, `underline`, `none` |
+| `fillStyle` | `solid`, `verticalGradient`, `horizontalGradient` |
+| `textAlign` | `left`, `center`, `right` |
 | `lineStyle`, `borderStyle` | `solid`, `dashed`, `dotted` |
 | `routing` | `straight`, `curved`, `orthogonal` |
 | `startCap`, `endCap` | `none`, `arrow`, `circle` |
@@ -147,7 +170,13 @@ Valores de las enumeraciones:
 
 SGMM escribe todos los atributos de cada estilo. Al leer, los que faltan toman su valor predeterminado, de modo que una versión menor posterior puede añadir atributos nuevos sin romper los archivos antiguos.
 
-Toda paleta contiene los estilos integrados `nodo.central`, `nodo.estandar`, `nodo.texto`, `conector.rama`, `conector.libre` y `grupo.predeterminado`. Si alguno falta al leer, se añade con sus valores predeterminados y se avisa.
+Toda paleta contiene los estilos integrados `nodo.central` (Central), `nodo.principal` (Principal, hijos directos del central), `nodo.estandar` (Secundario, el resto de niveles), `nodo.texto` (Texto plano), `conector.rama`, `conector.libre` y `grupo.predeterminado`. Si alguno falta al leer, se añade con sus valores predeterminados y se avisa. El usuario puede crear tantos tipos de nodo más como quiera; cada nodo apunta a uno por su `id`.
+
+`settings/@selectionColor` (desde la 1.1) es el color con el que se resaltan los nodos seleccionados, y `menuTheme`, el tema claro u oscuro de la interfaz.
+
+### Formas
+
+`shape` no es una lista cerrada: es un identificador de 1 a 64 caracteres (letras ASCII, dígitos, `.`, `_` y `-`). Las formas integradas son las de la tabla anterior; las bibliotecas de formas que se añadan (diagrama de flujo, imágenes…) usarán identificadores con prefijo, como `flujo.decision`. Un archivo con una forma que este equipo no tiene se abre sin avisos: el nodo se dibuja como un rectángulo y conserva su forma al guardar. Un identificador mal escrito (por ejemplo, con espacios) se sustituye por el predeterminado y se avisa.
 
 ## `assets/`: imágenes incrustadas
 
@@ -162,17 +191,30 @@ La versión del formato es `MAYOR.MENOR`:
 
 | Versión del archivo | Qué hace SGMM |
 |---|---|
-| Igual a la actual (1.0) | Lo abre. |
-| Menor posterior (1.1, 1.7…) | Lo abre con un aviso e ignora los datos que no reconoce. |
+| Igual a la actual (1.1) | Lo abre. |
+| Menor posterior (1.2, 1.7…) | Lo abre con un aviso e ignora los datos que no reconoce. |
 | Mayor posterior (2.0…) | No lo abre (`UnsupportedVersion`): hay que actualizar SGMM. |
-| Anterior (0.9…) | Lo convierte con la cadena de migradores (`IFormatMigrator`) hasta la versión actual. Si falta un eslabón, no lo abre. |
+| Anterior (1.0, 0.9…) | Lo convierte con la cadena de migradores (`IFormatMigrator`) hasta la versión actual. Si falta un eslabón, no lo abre. |
 | Ausente o mal escrita | No lo abre (`UnsupportedVersion`). |
 
 Reglas para cambiar el formato:
 
-- **Versión menor**: solo se añaden elementos o atributos **opcionales**. Se publica un XSD nuevo (`tmm-1.1.xsd`) y no hace falta migrador.
+- **Versión menor**: solo se añaden elementos o atributos **opcionales**. Se publica un XSD nuevo y se añade un migrador desde la versión anterior (el lector exige una cadena completa); puede limitarse a cambiar el número de versión o, como el de la 1.0 a la 1.1, actualizar valores predeterminados.
 - **Versión mayor**: cambios incompatibles. Se publica un XSD nuevo, se añade un `IFormatMigrator` desde la versión anterior a `TmmReader.DefaultMigrators` y se añaden pruebas con archivos reales de la versión antigua. Según CLAUDE.md, un formato sin compatibilidad hacia atrás también obliga a subir la versión mayor de la aplicación.
 - Un migrador transforma las partes XML (`TmmParts`) antes de interpretarlas y debe actualizar la versión del manifiesto y los `schemaVersion`.
+
+### Historial del formato
+
+| Versión | SGMM | Cambios |
+|---|---|---|
+| 1.0 | 0.3.0 | Primera versión. |
+| 1.1 | 0.7.0 | Tipos de nodo completos (atributos marcados «1.1» en la tabla de `<nodeType>`), formas con identificador abierto, color de selección y tipo integrado `nodo.principal`. |
+
+**Migración de la 1.0 a la 1.1** (`Migrator10To11`, sin avisos):
+
+- Los tipos integrados `nodo.central`, `nodo.estandar` y `nodo.texto` que conservan exactamente los valores predeterminados de la 1.0 pasan a los de la 1.1 (`nodo.estandar` se llama ahora «Secundario»). Si el usuario los había cambiado, se respetan.
+- Se añade `nodo.principal` después de `nodo.central`, si no existe.
+- Los hijos directos del nodo central con `type="nodo.estandar"` (salvo los de texto simple) pasan a `nodo.principal`.
 
 ## Lectura tolerante
 
@@ -206,6 +248,6 @@ Si algo falla antes del paso 3 (disco lleno, falta de permisos, error al escribi
 
 ## Validación
 
-Las pruebas de `tests/SGMM.Persistence.Tests` validan contra [tmm-1.0.xsd](tmm-1.0.xsd) las tres partes que escribe SGMM, con mapas de varios tamaños. El esquema comprueba además la integridad referencial dentro de `map.xml`: Ids de nodo únicos, conexiones y miembros de grupo que apuntan a nodos existentes, e Ids de conector y de grupo únicos.
+Las pruebas de `tests/SGMM.Persistence.Tests` validan contra [tmm-1.1.xsd](tmm-1.1.xsd) las tres partes que escribe SGMM, con mapas de varios tamaños. El esquema comprueba además la integridad referencial dentro de `map.xml`: Ids de nodo únicos, conexiones y miembros de grupo que apuntan a nodos existentes, e Ids de conector y de grupo únicos.
 
 El XSD describe lo que **escribe** SGMM. El lector no valida contra él: es deliberadamente más tolerante (véase *Lectura tolerante*).

@@ -10,6 +10,7 @@
 |---|---|
 | 2026-12-22 | Versión inicial, publicada en 0.1.0. |
 | 2026-12-22 | Revisión tras las decisiones del responsable del proyecto: aplicación sencilla. Se eliminan los elementos sueltos (iconos e imágenes en el lienzo), las imágenes en nodos, las bibliotecas de formas y la biblioteca de estilos compartida. Se añaden una paleta de estilos propia de cada mapa y los cambios locales de estilo en nodos y conectores. Los enlaces a un nodo borrado se borran. Los grupos solo contienen nodos. |
+| 2026-12-26 | Fase 7 (tipos de nodo): la forma de un tipo deja de ser una lista cerrada (`ShapeKind`) y pasa a ser un identificador abierto (`ShapeIds`), para poder añadir más adelante bibliotecas de formas sin tocar el modelo ni el formato. Los tipos de nodo amplían sus propiedades y aparece el tipo integrado «Principal». |
 
 ## Contexto
 
@@ -26,7 +27,7 @@ Las tomó el responsable del proyecto:
 
 1. **Sin elementos sueltos.** No hay nodos flotantes ni iconos o imágenes sueltos en el lienzo. Todo lo que se ve es un nodo del árbol, un conector o un grupo.
 2. **Sin imágenes.** Un nodo puede llevar **un icono** que le da significado (prioridad, estado, aviso…), pero no imágenes.
-3. **Sin diagramas de flujo.** Los conectores solo unen nodos. Las formas de los nodos son una lista cerrada (`ShapeKind`: rectángulo, rectángulo redondeado, elipse o círculo, hexágono y ninguna). No hay bibliotecas de formas.
+3. **Sin diagramas de flujo, de momento.** Los conectores solo unen nodos. La forma de un tipo de nodo es un identificador abierto (`ShapeIds`): Core solo conoce las formas integradas (rectángulo, rectángulo redondeado, elipse, círculo, hexágono, rombo, paralelogramo, cápsula, subrayado y sin borde) y valida la sintaxis del identificador. Cómo se dibuja cada forma lo decide la aplicación con su registro de formas (`IShapeRenderer` y `ShapeRegistry` en `SGMM.App`), de modo que una biblioteca de formas futura (diagrama de flujo, imágenes) se añade registrando formas nuevas, sin cambiar el modelo ni el formato. (Revisado el 2026-12-26: antes era una lista cerrada, `ShapeKind`.)
 4. **Estilos por mapa.** Cada mapa tiene su propia paleta de estilos y viaja con ella. No hay bibliotecas de estilos compartidas ni centralizadas.
 5. **Estilo de paleta más cambios locales.** Cada nodo usa un estilo de la paleta y puede sobrescribir localmente cualquiera de sus propiedades.
 6. **Las ramas tienen estilo propio.** El conector padre-hijo (rama) usa un estilo de conector de la paleta, independiente del estilo de los nodos que une, y también admite cambios locales.
@@ -41,7 +42,7 @@ Las tomó el responsable del proyecto:
 |---|---|
 | `SGMM.Core.Geometry` | `Point2D`, `Size2D` y `Rect2D`. Son propios, para no depender de los tipos de WPF. |
 | `SGMM.Core.Model` | `MindMap`, `Node`, `Connector`, `Group`, `MapMetadata`, y los valores `NodeKind`, `NodeSize`, `LinkRef`, `IconRef`, `NodeRemoval` y `RemovedLink`. |
-| `SGMM.Core.Styles` | `StylePalette`, `NodeType` y `NodeStyleOverride`, `ConnectorType` y `ConnectorStyleOverride`, `GroupType`, `GeneralSettings`, `ShapeKind`, `ColorRgba` y `BuiltInStyleIds`. |
+| `SGMM.Core.Styles` | `StylePalette`, `NodeType` y `NodeStyleOverride`, `ConnectorType` y `ConnectorStyleOverride`, `GroupType`, `GeneralSettings`, `ShapeIds`, `ColorRgba` y `BuiltInStyleIds`. |
 
 ### `MindMap` es la raíz del agregado
 
