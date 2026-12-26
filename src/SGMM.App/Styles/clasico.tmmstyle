@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<styleLibrary formatVersion="1.0" name="Clásico" description="Mapa mental tradicional: idea central en elipse, ramas curvas gruesas y nodos secundarios subrayados." xmlns="urn:typsa:sgmm:tmm">
+  <settings background="#FFFDF7FF" menuTheme="system" selectionColor="#F28C28FF">
+    <grid visible="false" spacing="20" color="#E8E2D0FF" snapToGrid="false" />
+  </settings>
+  <nodeTypes>
+    <nodeType id="nodo.central" name="Central" shape="ellipse" cornerRadius="6" fill="#FFF2B3FF" fillStyle="solid" fillEnd="#FFF2B3FF" borderColor="#8C6D1FFF" borderThickness="2" borderStyle="solid" shadow="true" padding="16" fontFamily="Georgia" fontSize="16" bold="true" italic="false" textColor="#3B2F0BFF" textAlign="center" minWidth="140" minHeight="60" maxWidth="300" />
+    <nodeType id="nodo.principal" name="Principal" shape="roundedRectangle" cornerRadius="12" fill="#E3F0D8FF" fillStyle="solid" fillEnd="#E3F0D8FF" borderColor="#6A8F4EFF" borderThickness="1.5" borderStyle="solid" shadow="false" padding="9" fontFamily="Georgia" fontSize="12.5" bold="true" italic="false" textColor="#2F4020FF" textAlign="center" minWidth="80" minHeight="0" maxWidth="260" />
+    <nodeType id="nodo.estandar" name="Secundario" shape="underline" cornerRadius="0" fill="#00000000" fillStyle="solid" fillEnd="#00000000" borderColor="#6A8F4EFF" borderThickness="1.5" borderStyle="solid" shadow="false" padding="4" fontFamily="Georgia" fontSize="11" bold="false" italic="false" textColor="#333333FF" textAlign="left" minWidth="40" minHeight="0" maxWidth="240" />
+    <nodeType id="nodo.texto" name="Texto plano" shape="none" cornerRadius="0" fill="#00000000" fillStyle="solid" fillEnd="#00000000" borderColor="#000000FF" borderThickness="0" borderStyle="solid" shadow="false" padding="3" fontFamily="Georgia" fontSize="11" bold="false" italic="false" textColor="#555555FF" textAlign="left" minWidth="24" minHeight="0" maxWidth="300" />
+  </nodeTypes>
+  <connectorTypes>
+    <connectorType id="conector.rama" name="Jerárquico" color="#6A8F4EFF" thickness="2.5" lineStyle="solid" routing="curved" cornerRadius="6" startCap="none" startCapSize="10" endCap="none" endCapSize="10" labelFontFamily="Georgia" labelFontSize="9.5" labelBold="false" labelItalic="true" labelColor="#555555FF" labelBackground="#FFFDF7FF" />
+    <connectorType id="conector.libre" name="Relación" color="#8C6D1FFF" thickness="1.4" lineStyle="dotted" routing="curved" cornerRadius="6" startCap="none" startCapSize="10" endCap="openArrow" endCapSize="10" labelFontFamily="Georgia" labelFontSize="9.5" labelBold="false" labelItalic="true" labelColor="#8C6D1FFF" labelBackground="#FFFDF7FF" />
+  </connectorTypes>
+  <groupTypes>
+    <groupType id="grupo.predeterminado" name="Grupo" shape="roundedRectangle" fill="#F3EBD3B3" borderColor="#8C6D1FFF" borderThickness="1" borderStyle="dashed" padding="14" />
+  </groupTypes>
+</styleLibrary>

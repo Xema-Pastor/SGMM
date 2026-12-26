@@ -5,7 +5,7 @@ using static SGMM.Persistence.Xml.XmlValues;
 
 namespace SGMM.Persistence.Xml;
 
-/// <summary>Contenido de <c>styles.xml</c>.</summary>
+/// <summary>Contenido de <c>styles.xml</c> y de una biblioteca <c>.tmmstyle</c>.</summary>
 internal sealed record StylesData(
     GeneralSettings Settings,
     IReadOnlyList<NodeType> NodeTypes,
@@ -15,8 +15,10 @@ internal sealed record StylesData(
 /// <summary>Escritura y lectura de <c>styles.xml</c>: paleta de estilos y ajustes generales.</summary>
 internal static class StylesXml
 {
+    /// <summary>Elementos hijos que escribe <see cref="WriteContent"/>, en orden.</summary>
+    public static readonly IReadOnlyCollection<string> ContentElements = ["settings", "nodeTypes", "connectorTypes", "groupTypes"];
+
     private static readonly string[] RootAttributes = ["schemaVersion"];
-    private static readonly string[] RootChildren = ["settings", "nodeTypes", "connectorTypes", "groupTypes"];
     private static readonly string[] SettingsAttributes = ["background", "menuTheme", "selectionColor"];
     private static readonly string[] SettingsChildren = ["grid"];
     private static readonly string[] GridAttributes = ["visible", "spacing", "color", "snapToGrid"];
@@ -41,34 +43,48 @@ internal static class StylesXml
     /// <summary>Atributos que admite el elemento <c>&lt;style&gt;</c> de un conector.</summary>
     public static IReadOnlyCollection<string> ConnectorOverrideAttributes => ConnectorStyleAttributes;
 
-    public static XDocument Write(MapSnapshot map)
-    {
-        var settings = map.Settings;
-        return new XDocument(
-            new XDeclaration("1.0", "utf-8", null),
-            new XElement(
-                N("styles"),
-                new XAttribute("schemaVersion", TmmFormat.CurrentVersion.ToString()),
-                new XElement(
-                    N("settings"),
-                    new XAttribute("background", Format(settings.Background)),
-                    new XAttribute("menuTheme", MenuThemes.ToXml(settings.MenuTheme)),
-                    new XAttribute("selectionColor", Format(settings.SelectionColor)),
-                    new XElement(
-                        N("grid"),
-                        new XAttribute("visible", Format(settings.Grid.IsVisible)),
-                        new XAttribute("spacing", Format(settings.Grid.Spacing)),
-                        new XAttribute("color", Format(settings.Grid.Color)),
-                        new XAttribute("snapToGrid", Format(settings.Grid.SnapToGrid)))),
-                new XElement(N("nodeTypes"), map.NodeTypes.Select(WriteNodeType)),
-                new XElement(N("connectorTypes"), map.ConnectorTypes.Select(WriteConnectorType)),
-                new XElement(N("groupTypes"), map.GroupTypes.Select(WriteGroupType))));
-    }
+    public static XDocument Write(MapSnapshot map) => new(
+        new XDeclaration("1.0", "utf-8", null),
+        new XElement(
+            N("styles"),
+            new XAttribute("schemaVersion", TmmFormat.CurrentVersion.ToString()),
+            WriteContent(new StylesData(map.Settings, map.NodeTypes, map.ConnectorTypes, map.GroupTypes))));
 
     public static StylesData Read(XElement root, PartReader r)
     {
-        r.CheckKnown(root, "la paleta de estilos", RootAttributes, RootChildren);
+        r.CheckKnown(root, "la paleta de estilos", RootAttributes, ContentElements);
+        return ReadContent(root, r);
+    }
 
+    /// <summary>
+    /// Elementos <c>&lt;settings&gt;</c>, <c>&lt;nodeTypes&gt;</c>, <c>&lt;connectorTypes&gt;</c> y
+    /// <c>&lt;groupTypes&gt;</c>: el contenido de <c>styles.xml</c> y de las bibliotecas <c>.tmmstyle</c>.
+    /// </summary>
+    public static IEnumerable<XElement> WriteContent(StylesData data)
+    {
+        var settings = data.Settings;
+        yield return new XElement(
+            N("settings"),
+            new XAttribute("background", Format(settings.Background)),
+            new XAttribute("menuTheme", MenuThemes.ToXml(settings.MenuTheme)),
+            new XAttribute("selectionColor", Format(settings.SelectionColor)),
+            new XElement(
+                N("grid"),
+                new XAttribute("visible", Format(settings.Grid.IsVisible)),
+                new XAttribute("spacing", Format(settings.Grid.Spacing)),
+                new XAttribute("color", Format(settings.Grid.Color)),
+                new XAttribute("snapToGrid", Format(settings.Grid.SnapToGrid))));
+        yield return new XElement(N("nodeTypes"), data.NodeTypes.Select(WriteNodeType));
+        yield return new XElement(N("connectorTypes"), data.ConnectorTypes.Select(WriteConnectorType));
+        yield return new XElement(N("groupTypes"), data.GroupTypes.Select(WriteGroupType));
+    }
+
+    /// <summary>
+    /// Lee el contenido que escribe <see cref="WriteContent"/>. No comprueba los atributos ni los hijos
+    /// de <paramref name="root"/>: eso lo hace quien conoce el elemento raíz.
+    /// </summary>
+    public static StylesData ReadContent(XElement root, PartReader r)
+    {
         var settings = new GeneralSettings();
         if (root.Element(N("settings")) is { } settingsElement)
         {

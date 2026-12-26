@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<styleLibrary formatVersion="1.0" name="Alto contraste" description="Fondo negro, texto blanco y amarillo, bordes y líneas gruesos. Para proyectar o para personas con baja visión." xmlns="urn:typsa:sgmm:tmm">
+  <settings background="#000000FF" menuTheme="dark" selectionColor="#00FFFFFF">
+    <grid visible="false" spacing="20" color="#333333FF" snapToGrid="false" />
+  </settings>
+  <nodeTypes>
+    <nodeType id="nodo.central" name="Central" shape="roundedRectangle" cornerRadius="6" fill="#000000FF" fillStyle="solid" fillEnd="#000000FF" borderColor="#FFFF00FF" borderThickness="3" borderStyle="solid" shadow="false" padding="14" fontFamily="Segoe UI" fontSize="16" bold="true" italic="false" textColor="#FFFF00FF" textAlign="center" minWidth="130" minHeight="50" maxWidth="320" />
+    <nodeType id="nodo.principal" name="Principal" shape="rectangle" cornerRadius="0" fill="#000000FF" fillStyle="solid" fillEnd="#000000FF" borderColor="#FFFFFFFF" borderThickness="2" borderStyle="solid" shadow="false" padding="10" fontFamily="Segoe UI" fontSize="13" bold="true" italic="false" textColor="#FFFFFFFF" textAlign="center" minWidth="90" minHeight="0" maxWidth="280" />
+    <nodeType id="nodo.estandar" name="Secundario" shape="rectangle" cornerRadius="0" fill="#000000FF" fillStyle="solid" fillEnd="#000000FF" borderColor="#FFFFFFFF" borderThickness="1.5" borderStyle="solid" shadow="false" padding="8" fontFamily="Segoe UI" fontSize="12" bold="false" italic="false" textColor="#FFFFFFFF" textAlign="center" minWidth="48" minHeight="0" maxWidth="260" />
+    <nodeType id="nodo.texto" name="Texto plano" shape="none" cornerRadius="0" fill="#00000000" fillStyle="solid" fillEnd="#00000000" borderColor="#FFFFFFFF" borderThickness="0" borderStyle="solid" shadow="false" padding="3" fontFamily="Segoe UI" fontSize="12" bold="false" italic="false" textColor="#FFFFFFFF" textAlign="left" minWidth="24" minHeight="0" maxWidth="300" />
+  </nodeTypes>
+  <connectorTypes>
+    <connectorType id="conector.rama" name="Jerárquico" color="#FFFF00FF" thickness="2.5" lineStyle="solid" routing="straight" cornerRadius="0" startCap="none" startCapSize="10" endCap="none" endCapSize="10" labelFontFamily="Segoe UI" labelFontSize="11" labelBold="true" labelItalic="false" labelColor="#FFFF00FF" labelBackground="#000000FF" />
+    <connectorType id="conector.libre" name="Relación" color="#00FFFFFF" thickness="2" lineStyle="dashed" routing="straight" cornerRadius="0" startCap="none" startCapSize="10" endCap="closedArrow" endCapSize="12" labelFontFamily="Segoe UI" labelFontSize="11" labelBold="true" labelItalic="false" labelColor="#00FFFFFF" labelBackground="#000000FF" />
+  </connectorTypes>
+  <groupTypes>
+    <groupType id="grupo.predeterminado" name="Grupo" shape="rectangle" fill="#00000000" borderColor="#FFFFFFFF" borderThickness="2" borderStyle="dashed" padding="12" />
+  </groupTypes>
+</styleLibrary>

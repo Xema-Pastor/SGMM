@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Esquema de la versión 1.0 del formato .tmmstyle (biblioteca de estilos) de SGMM.
+  Una biblioteca es un único documento XML con el mismo vocabulario que la parte styles.xml de los
+  mapas .tmm y en su mismo espacio de nombres: este esquema reutiliza el tipo stylesContent de
+  tmm-1.2.xsd. Véase docs/formato/README.md.
+
+  El esquema describe lo que escribe SGMM. El lector es más tolerante: ignora con un aviso lo que
+  no reconoce, de modo que una versión menor posterior (1.1, 1.2…) puede añadir datos opcionales.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tmm="urn:typsa:sgmm:tmm"
+           targetNamespace="urn:typsa:sgmm:tmm"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+  <xs:include schemaLocation="tmm-1.2.xsd" />
+
+  <xs:simpleType name="styleLibraryVersion">
+    <xs:annotation><xs:documentation>Versión del formato de bibliotecas. En este esquema, siempre 1.0.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="1.0" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="styleLibraryName">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1" />
+      <xs:pattern value=".*\S.*" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="styleLibrary">
+    <xs:annotation><xs:documentation>Raíz de un archivo .tmmstyle: nombre, descripción, ajustes generales y tipos de nodo, conector y grupo.</xs:documentation></xs:annotation>
+    <xs:complexType>
+      <xs:complexContent>
+        <xs:extension base="tmm:stylesContent">
+          <xs:attribute name="formatVersion" type="tmm:styleLibraryVersion" use="required" />
+          <xs:attribute name="name" type="tmm:styleLibraryName" use="required" />
+          <xs:attribute name="description" type="xs:string" />
+        </xs:extension>
+      </xs:complexContent>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>

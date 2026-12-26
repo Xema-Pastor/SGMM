@@ -22,6 +22,9 @@
   <ItemGroup>
     <!-- El esquema publicado en docs/ es la referencia: las pruebas validan contra él. -->
     <None Include="..\..\docs\formato\tmm-1.2.xsd" Link="Esquema\tmm-1.2.xsd" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\docs\formato\tmmstyle-1.0.xsd" Link="Esquema\tmmstyle-1.0.xsd" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Estilos de ejemplo que se incrustan en la aplicación: deben leerse sin avisos y cumplir el esquema. -->
+    <None Include="..\..\src\SGMM.App\Styles\*.tmmstyle" LinkBase="Estilos" CopyToOutputDirectory="PreserveNewest" />
     <!-- Los mapas de ejemplo se abren en las pruebas: también sirven de archivos de compatibilidad. -->
     <None Include="..\..\samples\*.tmm" LinkBase="Muestras" CopyToOutputDirectory="PreserveNewest" />
     <!-- Archivos guardados con versiones anteriores del formato: no se modifican nunca. -->

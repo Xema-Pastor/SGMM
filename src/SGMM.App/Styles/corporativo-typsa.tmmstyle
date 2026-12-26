@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<styleLibrary formatVersion="1.0" name="Corporativo TYPSA" description="Rojo y gris corporativos, ramas en ángulo. Añade el tipo de nodo «Destacado»." xmlns="urn:typsa:sgmm:tmm">
+  <settings background="#FFFFFFFF" menuTheme="system" selectionColor="#F28C28FF">
+    <grid visible="false" spacing="20" color="#E6E6E6FF" snapToGrid="false" />
+  </settings>
+  <nodeTypes>
+    <nodeType id="nodo.central" name="Central" shape="roundedRectangle" cornerRadius="8" fill="#C8102EFF" fillStyle="solid" fillEnd="#C8102EFF" borderColor="#9B0C23FF" borderThickness="2" borderStyle="solid" shadow="true" padding="14" fontFamily="Segoe UI" fontSize="15" bold="true" italic="false" textColor="#FFFFFFFF" textAlign="center" minWidth="130" minHeight="50" maxWidth="320" />
+    <nodeType id="nodo.principal" name="Principal" shape="roundedRectangle" cornerRadius="6" fill="#FFFFFFFF" fillStyle="verticalGradient" fillEnd="#EDEDEDFF" borderColor="#C8102EFF" borderThickness="1.5" borderStyle="solid" shadow="false" padding="10" fontFamily="Segoe UI" fontSize="12" bold="true" italic="false" textColor="#3C3C3BFF" textAlign="center" minWidth="90" minHeight="0" maxWidth="280" />
+    <nodeType id="nodo.estandar" name="Secundario" shape="roundedRectangle" cornerRadius="4" fill="#FFFFFFFF" fillStyle="solid" fillEnd="#FFFFFFFF" borderColor="#9D9D9CFF" borderThickness="1" borderStyle="solid" shadow="false" padding="7" fontFamily="Segoe UI" fontSize="10.5" bold="false" italic="false" textColor="#3C3C3BFF" textAlign="center" minWidth="48" minHeight="0" maxWidth="260" />
+    <nodeType id="nodo.texto" name="Texto plano" shape="none" cornerRadius="6" fill="#00000000" fillStyle="solid" fillEnd="#00000000" borderColor="#000000FF" borderThickness="0" borderStyle="solid" shadow="false" padding="3" fontFamily="Segoe UI" fontSize="10.5" bold="false" italic="false" textColor="#3C3C3BFF" textAlign="left" minWidth="24" minHeight="0" maxWidth="300" />
+    <nodeType id="nodo.destacado" name="Destacado" shape="capsule" cornerRadius="6" fill="#FCE4E8FF" fillStyle="solid" fillEnd="#FCE4E8FF" borderColor="#C8102EFF" borderThickness="1.5" borderStyle="solid" shadow="false" padding="8" fontFamily="Segoe UI" fontSize="11" bold="true" italic="false" textColor="#C8102EFF" textAlign="center" minWidth="60" minHeight="0" maxWidth="260" />
+  </nodeTypes>
+  <connectorTypes>
+    <connectorType id="conector.rama" name="Jerárquico" color="#9D9D9CFF" thickness="1.8" lineStyle="solid" routing="orthogonal" cornerRadius="8" startCap="none" startCapSize="10" endCap="none" endCapSize="10" labelFontFamily="Segoe UI" labelFontSize="9" labelBold="false" labelItalic="false" labelColor="#3C3C3BFF" labelBackground="#FFFFFFFF" />
+    <connectorType id="conector.libre" name="Relación" color="#C8102EFF" thickness="1.4" lineStyle="dashed" routing="curved" cornerRadius="6" startCap="none" startCapSize="10" endCap="closedArrow" endCapSize="9" labelFontFamily="Segoe UI" labelFontSize="9" labelBold="false" labelItalic="true" labelColor="#C8102EFF" labelBackground="#FFFFFFFF" />
+  </connectorTypes>
+  <groupTypes>
+    <groupType id="grupo.predeterminado" name="Grupo" shape="roundedRectangle" fill="#F5F5F5B3" borderColor="#9D9D9CFF" borderThickness="1" borderStyle="dashed" padding="12" />
+  </groupTypes>
+</styleLibrary>
