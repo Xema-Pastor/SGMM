@@ -4,7 +4,8 @@ namespace SGMM.Core.Styles;
 
 /// <summary>
 /// Paleta de estilos de un mapa: los estilos de nodo, de conector y de grupo que pueden usar
-/// sus elementos. Cada mapa tiene la suya y viaja con él; no hay bibliotecas compartidas.
+/// sus elementos. Cada mapa tiene la suya y viaja con él. Las bibliotecas de estilos
+/// (<see cref="StyleLibrary"/>) se copian en la paleta al aplicarlas; el mapa no depende de ellas.
 /// </summary>
 /// <remarks>
 /// Invariantes: los identificadores no se repiten dentro de cada lista y los estilos de
@@ -247,6 +248,20 @@ public sealed class StylePalette
     /// <param name="groupType">Nueva versión del estilo.</param>
     /// <returns>La versión anterior, para poder deshacer.</returns>
     internal GroupType ReplaceGroupType(GroupType groupType) => Replace(_groupTypes, groupType, t => t.Id);
+
+    /// <summary>Quita un estilo de grupo que no sea el predeterminado (deshacer su creación).</summary>
+    /// <param name="id">Id del estilo.</param>
+    /// <exception cref="InvalidOperationException">Si es el estilo de grupo predeterminado.</exception>
+    /// <exception cref="KeyNotFoundException">Si no existe.</exception>
+    internal void RemoveGroupType(string id)
+    {
+        if (id == BuiltInStyleIds.DefaultGroup)
+        {
+            throw new InvalidOperationException($"El tipo de grupo integrado «{id}» no se puede borrar.");
+        }
+
+        Remove(_groupTypes, id, t => t.Id);
+    }
 
     private static void Add<T>(List<T> list, T item, Func<T, string> idOf)
         where T : class
