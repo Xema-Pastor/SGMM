@@ -7,6 +7,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.8.0] - 2026-12-26
+
 ### Añadido
 
 - Tipos de conector completos: trazado (recto, curvo Bézier, en ángulo con radio de esquina u organigrama), color, grosor, patrón (continuo, discontinuo o punteado), terminaciones de inicio y de fin (ninguna, flecha abierta, flecha cerrada, círculo, rombo o cuadrado) con su tamaño, y fuente, tamaño, negrita, cursiva, color y fondo de la etiqueta. Las ramas y las conexiones libres se dibujan con su tipo.
@@ -167,7 +169,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Integración continua en GitHub Actions (Windows).
 - Documentación: README, ADR 0001 de elección tecnológica, guía para GitHub y avisos de terceros.
 
-[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.7.0...HEAD
+[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.4.0...v0.5.0
