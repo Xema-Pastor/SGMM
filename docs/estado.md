@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-26 · Versión: **0.8.0**
+> Última actualización: 2026-12-26 · Versión: **0.9.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
@@ -301,9 +301,9 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - Los cambios locales de estilo de un conector (`ConnectorStyleOverride`) existen en el modelo y el formato, pero aún no hay interfaz para editarlos.
 - No se puede llegar a un conector con el teclado.
 
-## Fase 9: bibliotecas de estilos reutilizables (sin publicar)
+## Fase 9: bibliotecas de estilos reutilizables ✅
 
-### Hecho
+### Hecho (0.9.0)
 - **Core**: `StyleLibrary` (nombre, descripción, configuración general y tipos de nodo, conector y grupo; `FromMap` copia el estilo de un mapa) y `ApplyStyleLibraryCommand`, que aplica una biblioteca en un único paso de deshacer emparejando los tipos por nombre (véase [docs/formato](formato/README.md#aplicar-una-biblioteca-a-un-mapa)). Comandos `AddGroupTypeCommand` y `UpdateGroupTypeCommand`, que hasta ahora no existían.
 - **Persistence**: formato `.tmmstyle` 1.0 (`TmmStyleFormat`, `TmmStyleFile`: leer, escribir, guardado seguro) con el mismo vocabulario que `styles.xml`, y su esquema [tmmstyle-1.0.xsd](formato/tmmstyle-1.0.xsd). El contenido de `<styles>` de `tmm-1.2.xsd` pasa a un tipo con nombre (`stylesContent`) para compartirlo, sin cambiar lo que valida.
 - **App**:
@@ -325,9 +325,10 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 | Variable de entorno `SGMM_ESTILOS_CORPORATIVOS` como carpeta corporativa por defecto | Sistemas puede configurarla en todos los equipos sin que cada usuario tenga que elegirla. |
 | Importar nunca sustituye una biblioteca; guardar con un nombre existente pregunta | Importar es copiar un archivo ajeno; sobrescribir sin querer haría perder una biblioteca propia. |
 | El mapa nuevo con la biblioteca predeterminada no tiene paso de deshacer | El estilo forma parte del mapa recién creado; deshacerlo dejaría un mapa que el usuario no ha pedido. Se aplica con el comando y después se vacía el historial. |
+| Versión 0.9.0 | Funcionalidad nueva y compatible: el formato `.tmm` no cambia de versión y `.tmmstyle` es un formato nuevo. |
 
 ### Verificación
-- `dotnet build` sin avisos y `dotnet test` con 823 pruebas correctas (713 en la 0.8.0).
+- 0.9.0: `dotnet build` sin avisos y `dotnet test` con 823 pruebas correctas (713 en la 0.8.0). Cada commit de la fase compila y pasa sus pruebas por separado.
 - La ventana Formato > Estilos se ha dibujado con los tres ejemplos (vista previa de tipos de nodo y de conector sobre el fondo de cada biblioteca).
 - Pendiente: que el responsable pruebe a mano la ventana en la aplicación (aplicar, guardar, importar, exportar, predeterminada y carpeta corporativa) y revise los colores de «Corporativo TYPSA» con la guía de imagen corporativa.
 

@@ -7,6 +7,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.9.0] - 2026-12-26
+
 ### Añadido
 
 - Bibliotecas de estilos reutilizables (archivos `.tmmstyle`): un conjunto completo de tipos de nodo, de conector y de grupo más la configuración general, que se puede aplicar a cualquier mapa.
@@ -182,7 +184,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Integración continua en GitHub Actions (Windows).
 - Documentación: README, ADR 0001 de elección tecnológica, guía para GitHub y avisos de terceros.
 
-[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.8.0...HEAD
+[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.5.0...v0.6.0
