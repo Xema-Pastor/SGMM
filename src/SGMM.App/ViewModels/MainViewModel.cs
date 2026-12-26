@@ -75,6 +75,7 @@ public sealed class MainViewModel : ObservableObject
         KeyboardShortcutsCommand = new RelayCommand(ShowKeyboardShortcuts);
         NotAvailableCommand = new RelayCommand(() => { }, () => false);
         NodeTypesCommand = new RelayCommand(() => Document.EditNodeTypes(_styleOptions));
+        ConnectorTypesCommand = new RelayCommand(() => Document.EditConnectorTypes(_styleOptions));
         GeneralSettingsCommand = new RelayCommand(() => Document.EditGeneralSettings());
 
         RefreshRecentFiles();
@@ -138,11 +139,13 @@ public sealed class MainViewModel : ObservableObject
     public string NodeCountText => Document.NodeCount == 1 ? "1 nodo" : $"{Document.NodeCount} nodos";
 
     /// <summary>Selección para la barra de estado.</summary>
-    public string SelectionText => Document.SelectionCount switch
+    public string SelectionText => (Document.SelectionCount, Document.ConnectorSelectionCount) switch
     {
-        0 => string.Empty,
-        1 => "1 seleccionado",
-        var n => $"{n} seleccionados",
+        (0, 0) => string.Empty,
+        (0, 1) => "1 conector seleccionado",
+        (0, var c) => $"{c} conectores seleccionados",
+        (1, _) => "1 seleccionado",
+        (var n, _) => $"{n} seleccionados",
     };
 
     /// <summary>Archivos recientes para el menú Archivo.</summary>
@@ -190,6 +193,9 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Formato &gt; Tipos de nodo.</summary>
     public RelayCommand NodeTypesCommand { get; }
 
+    /// <summary>Formato &gt; Tipos de conector.</summary>
+    public RelayCommand ConnectorTypesCommand { get; }
+
     /// <summary>Formato &gt; Configuración general.</summary>
     public RelayCommand GeneralSettingsCommand { get; }
 
@@ -229,6 +235,7 @@ public sealed class MainViewModel : ObservableObject
         CommandIds.ToStandard => Document.ToStandardCommand,
         CommandIds.ToPlainText => Document.ToPlainTextCommand,
         CommandIds.NodeTypes => NodeTypesCommand,
+        CommandIds.ConnectorTypes => ConnectorTypesCommand,
         CommandIds.GeneralSettings => GeneralSettingsCommand,
         CommandIds.KeyboardShortcuts => KeyboardShortcutsCommand,
         CommandIds.About => AboutCommand,
@@ -449,6 +456,7 @@ public sealed class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(NodeCountText));
                 break;
             case nameof(DocumentViewModel.SelectionCount):
+            case nameof(DocumentViewModel.ConnectorSelectionCount):
                 OnPropertyChanged(nameof(SelectionText));
                 break;
             case nameof(DocumentViewModel.Theme):

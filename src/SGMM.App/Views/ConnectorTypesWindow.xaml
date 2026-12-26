@@ -1,0 +1,251 @@
+<Window x:Class="SGMM.App.Views.ConnectorTypesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:SGMM.App.ViewModels"
+        xmlns:views="clr-namespace:SGMM.App.Views"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:ConnectorTypesViewModel}"
+        Title="Tipos de conector"
+        Width="960"
+        Height="780"
+        MinWidth="800"
+        MinHeight="600"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        ResizeMode="CanResizeWithGrip">
+
+    <Window.Resources>
+        <Style x:Key="DialogButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinWidth" Value="88" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,10,6" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="NumberBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Width" Value="72" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Field" TargetType="FrameworkElement">
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="SectionHeader" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,10,0,6" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <views:ColorBrushConverter x:Key="ColorBrush" />
+    </Window.Resources>
+
+    <DockPanel Margin="12">
+        <!-- Aceptar y cancelar -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
+            <TextBlock DockPanel.Dock="Left"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                       Text="Los cambios se aplican a todos los conectores de cada tipo y se pueden deshacer." />
+            <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}"
+                    Content="Cancelar" IsCancel="True" Command="{Binding CancelCommand}" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}"
+                    Content="Aceptar" IsDefault="True" Command="{Binding AcceptCommand}" />
+        </DockPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Lista de tipos -->
+            <DockPanel Grid.Column="0">
+                <Label DockPanel.Dock="Top" Padding="0" Margin="0,0,0,6" Content="_Tipos:" Target="{Binding ElementName=TypeList}" />
+                <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <Button Margin="0,0,6,6" Padding="8,3" Content="_Nuevo" Command="{Binding AddCommand}"
+                            ToolTip="Crea un tipo con el aspecto de «Relación»." />
+                    <Button Margin="0,0,6,6" Padding="8,3" Content="_Duplicar" Command="{Binding DuplicateCommand}"
+                            ToolTip="Crea una copia del tipo seleccionado." />
+                    <Button Margin="0,0,6,6" Padding="8,3" Content="_Borrar" Command="{Binding DeleteCommand}"
+                            ToolTip="Borra el tipo. Sus ramas pasan a «Jerárquico» y sus conexiones libres, a «Relación». Los tipos predeterminados no se pueden borrar."
+                            ToolTipService.ShowOnDisabled="True" />
+                    <Button Margin="0,0,6,6" Padding="8,3" Content="_Restablecer" Command="{Binding ResetCommand}"
+                            ToolTip="Devuelve un tipo predeterminado a sus valores originales."
+                            ToolTipService.ShowOnDisabled="True" />
+                </WrapPanel>
+                <ListBox x:Name="TypeList"
+                         ItemsSource="{Binding Types}"
+                         SelectedItem="{Binding SelectedType}"
+                         HorizontalContentAlignment="Stretch">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:ConnectorTypeEditorItem}">
+                            <Grid Margin="2,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="22" Height="3" Margin="0,0,8,0" VerticalAlignment="Center"
+                                        Background="{Binding Color.Color, Converter={StaticResource ColorBrush}}" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock FontSize="11" Opacity="0.7" Text="{Binding UsageText}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- Propiedades y vista previa -->
+            <Grid Grid.Column="2" IsEnabled="{Binding HasSelection}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Grid DataContext="{Binding SelectedType}" Margin="0,0,8,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="18" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Nombre -->
+                        <Label Grid.Row="0" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="N_ombre:" Target="{Binding ElementName=NameBox}" />
+                        <TextBox x:Name="NameBox" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="4" Margin="0,0,0,6"
+                                 VerticalContentAlignment="Center"
+                                 Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <!-- Línea -->
+                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource SectionHeader}" Text="Línea" />
+                        <TextBlock Grid.Row="1" Grid.Column="3" Grid.ColumnSpan="2" Style="{StaticResource SectionHeader}" Text="Terminaciones" />
+
+                        <Label Grid.Row="2" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="Tra_zado:" Target="{Binding ElementName=RoutingBox}" />
+                        <ComboBox x:Name="RoutingBox" Grid.Row="2" Grid.Column="1" Style="{StaticResource Field}"
+                                  ItemsSource="{x:Static vm:ConnectorTypesViewModel.Routings}"
+                                  DisplayMemberPath="Name" SelectedValuePath="Value"
+                                  SelectedValue="{Binding Routing}"
+                                  ToolTip="Recto, curvo (Bézier), en ángulo (tramos horizontales y verticales) u organigrama (de arriba abajo con una barra horizontal)." />
+
+                        <Label Grid.Row="3" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="Radio _esquinas:" Target="{Binding ElementName=RadiusBox}"
+                               IsEnabled="{Binding HasCornerRadius}" />
+                        <TextBox x:Name="RadiusBox" Grid.Row="3" Grid.Column="1" Style="{StaticResource NumberBox}"
+                                 IsEnabled="{Binding HasCornerRadius}"
+                                 ToolTip="Solo en los trazados en ángulo y de organigrama. 0 = esquinas en ángulo recto."
+                                 Text="{Binding CornerRadius, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <Label Grid.Row="4" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="Color:" />
+                        <views:ColorEditor Grid.Row="4" Grid.Column="1" Style="{StaticResource Field}" DataContext="{Binding Color}" />
+
+                        <Label Grid.Row="5" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="Gro_sor:" Target="{Binding ElementName=ThicknessBox}" />
+                        <TextBox x:Name="ThicknessBox" Grid.Row="5" Grid.Column="1" Style="{StaticResource NumberBox}"
+                                 Text="{Binding Thickness, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <Label Grid.Row="6" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="_Patrón:" Target="{Binding ElementName=LineStyleBox}" />
+                        <ComboBox x:Name="LineStyleBox" Grid.Row="6" Grid.Column="1" Style="{StaticResource Field}"
+                                  ItemsSource="{x:Static vm:ConnectorTypesViewModel.LineStyles}"
+                                  DisplayMemberPath="Name" SelectedValuePath="Value"
+                                  SelectedValue="{Binding LineStyle}" />
+
+                        <!-- Terminaciones -->
+                        <Label Grid.Row="2" Grid.Column="3" Style="{StaticResource FieldLabel}" Content="_Inicio:" Target="{Binding ElementName=StartCapBox}" />
+                        <ComboBox x:Name="StartCapBox" Grid.Row="2" Grid.Column="4" Style="{StaticResource Field}"
+                                  ItemsSource="{x:Static vm:ConnectorTypesViewModel.LineCaps}"
+                                  DisplayMemberPath="Name" SelectedValuePath="Value"
+                                  SelectedValue="{Binding StartCap}"
+                                  ToolTip="Terminación en el nodo de origen (en las ramas, el padre)." />
+
+                        <Label Grid.Row="3" Grid.Column="3" Style="{StaticResource FieldLabel}" Content="Tamaño del inicio:" Target="{Binding ElementName=StartSizeBox}"
+                               IsEnabled="{Binding HasStartCap}" />
+                        <TextBox x:Name="StartSizeBox" Grid.Row="3" Grid.Column="4" Style="{StaticResource NumberBox}"
+                                 IsEnabled="{Binding HasStartCap}"
+                                 Text="{Binding StartCapSize, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <Label Grid.Row="4" Grid.Column="3" Style="{StaticResource FieldLabel}" Content="_Fin:" Target="{Binding ElementName=EndCapBox}" />
+                        <ComboBox x:Name="EndCapBox" Grid.Row="4" Grid.Column="4" Style="{StaticResource Field}"
+                                  ItemsSource="{x:Static vm:ConnectorTypesViewModel.LineCaps}"
+                                  DisplayMemberPath="Name" SelectedValuePath="Value"
+                                  SelectedValue="{Binding EndCap}"
+                                  ToolTip="Terminación en el nodo de destino (en las ramas, el hijo)." />
+
+                        <Label Grid.Row="5" Grid.Column="3" Style="{StaticResource FieldLabel}" Content="Tamaño del fin:" Target="{Binding ElementName=EndSizeBox}"
+                               IsEnabled="{Binding HasEndCap}" />
+                        <TextBox x:Name="EndSizeBox" Grid.Row="5" Grid.Column="4" Style="{StaticResource NumberBox}"
+                                 IsEnabled="{Binding HasEndCap}"
+                                 Text="{Binding EndCapSize, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <!-- Etiqueta -->
+                        <TextBlock Grid.Row="7" Grid.ColumnSpan="5" Style="{StaticResource SectionHeader}" Text="Etiqueta" />
+
+                        <Label Grid.Row="8" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="F_uente:" Target="{Binding ElementName=FontBox}" />
+                        <ComboBox x:Name="FontBox" Grid.Row="8" Grid.Column="1" Style="{StaticResource Field}"
+                                  IsEditable="True"
+                                  ItemsSource="{Binding DataContext.FontFamilies, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  Text="{Binding LabelFontFamily, UpdateSourceTrigger=LostFocus}" />
+
+                        <Label Grid.Row="9" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="T_amaño (pt):" Target="{Binding ElementName=FontSizeBox}" />
+                        <TextBox x:Name="FontSizeBox" Grid.Row="9" Grid.Column="1" Style="{StaticResource NumberBox}"
+                                 Text="{Binding LabelFontSize, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <StackPanel Grid.Row="10" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
+                            <CheckBox Margin="0,0,16,0" Content="Ne_grita" IsChecked="{Binding LabelIsBold}" />
+                            <CheckBox Content="Cursi_va" IsChecked="{Binding LabelIsItalic}" />
+                        </StackPanel>
+
+                        <Label Grid.Row="8" Grid.Column="3" Style="{StaticResource FieldLabel}" Content="Color del texto:" />
+                        <views:ColorEditor Grid.Row="8" Grid.Column="4" Style="{StaticResource Field}" DataContext="{Binding LabelColor}" />
+
+                        <Label Grid.Row="9" Grid.Column="3" Style="{StaticResource FieldLabel}" Content="Fondo:" />
+                        <views:ColorEditor Grid.Row="9" Grid.Column="4" Style="{StaticResource Field}" DataContext="{Binding LabelBackground}"
+                                           ToolTip="«Sin color» para que la etiqueta no tenga fondo." />
+
+                        <TextBlock Grid.Row="11" Grid.ColumnSpan="5" TextWrapping="Wrap" Opacity="0.7"
+                                   Text="La etiqueta de cada conector se escribe en el panel Propiedades, con el conector seleccionado (o con doble clic en la línea)." />
+                    </Grid>
+                </ScrollViewer>
+
+                <!-- Vista previa en vivo -->
+                <GroupBox Grid.Row="1" Margin="0,10,0,0" Header="Vista previa">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                            <Label DockPanel.Dock="Left" Padding="0" Margin="0,0,8,0" VerticalAlignment="Center"
+                                   Content="Eti_queta de ejemplo:" Target="{Binding ElementName=PreviewLabelBox}" />
+                            <TextBox x:Name="PreviewLabelBox" VerticalContentAlignment="Center"
+                                     Text="{Binding PreviewLabel, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
+                        <Border BorderThickness="1" BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}">
+                            <views:ConnectorTypePreview Height="170"
+                                                        ConnectorStyle="{Binding SelectedType.Preview}"
+                                                        NodeStyle="{Binding PreviewNodeStyle}"
+                                                        Label="{Binding PreviewLabel}"
+                                                        CanvasBrush="{Binding CanvasBackground, Converter={StaticResource ColorBrush}}" />
+                        </Border>
+                    </DockPanel>
+                </GroupBox>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using SGMM.App.Shortcuts;
@@ -15,6 +16,7 @@ namespace SGMM.App;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
+    private DocumentViewModel? _document;
 
     /// <summary>Crea la ventana con su ViewModel.</summary>
     /// <param name="viewModel">ViewModel de la ventana.</param>
@@ -35,8 +37,53 @@ public partial class MainWindow : Window
             {
                 ApplyTheme(viewModel.Theme);
             }
+
+            if (e.PropertyName == nameof(MainViewModel.Document))
+            {
+                AttachDocument(viewModel.Document);
+            }
         };
         ApplyTheme(viewModel.Theme);
+        AttachDocument(viewModel.Document);
+    }
+
+    /// <summary>Escucha las peticiones visuales del documento abierto (editar la etiqueta de un conector).</summary>
+    private void AttachDocument(DocumentViewModel document)
+    {
+        if (_document is not null)
+        {
+            _document.ConnectorLabelEditRequested -= OnConnectorLabelEditRequested;
+        }
+
+        _document = document;
+        _document.ConnectorLabelEditRequested += OnConnectorLabelEditRequested;
+    }
+
+    private void OnConnectorLabelEditRequested(object? sender, EventArgs e)
+    {
+        // El cuadro aparece con la selección del conector: se espera a que se muestre para darle el foco.
+        Dispatcher.BeginInvoke(() =>
+        {
+            ConnectorLabelBox.Focus();
+            ConnectorLabelBox.SelectAll();
+        }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    private void OnConnectorLabelKeyDown(object sender, KeyEventArgs e)
+    {
+        // Intro aplica la etiqueta y devuelve el teclado al lienzo; Escape descarta lo escrito.
+        if (e.Key == Key.Enter && sender is TextBox box)
+        {
+            box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+            Canvas.Focus();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && sender is TextBox cancelled)
+        {
+            cancelled.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
+            Canvas.Focus();
+            e.Handled = true;
+        }
     }
 
     /// <summary>Aplica el tema claro u oscuro de la configuración general del mapa a toda la aplicación.</summary>

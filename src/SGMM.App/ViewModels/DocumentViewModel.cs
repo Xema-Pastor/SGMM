@@ -33,6 +33,8 @@ public sealed class DocumentViewModel : ObservableObject
     private Guid? _editingNodeId;
     private IReadOnlyList<Guid>? _reparentPending;
     private IReadOnlyList<Option<string>> _nodeTypeChoices = [];
+    private readonly HashSet<Guid> _connectorSelection = [];
+    private IReadOnlyList<Option<string>> _connectorTypeChoices = [];
 
     /// <summary>Crea el documento.</summary>
     /// <param name="map">Mapa.</param>
@@ -63,7 +65,9 @@ public sealed class DocumentViewModel : ObservableObject
         AddSiblingCommand = new RelayCommand(AddSibling, () => PrimarySelectionId is not null);
         EditTextCommand = new RelayCommand(() => BeginEdit(PrimarySelectionId!.Value), () => PrimarySelectionId is not null);
         SelectAllCommand = new RelayCommand(() => SetSelection(Map.Nodes.Where(n => !Map.IsHidden(n.Id)).Select(n => n.Id), additive: false));
-        DeleteCommand = new RelayCommand(DeleteSelection, () => DeleteNodesCommand.TopLevel(Map, _selection).Count > 0);
+        DeleteCommand = new RelayCommand(
+            DeleteSelection,
+            () => DeleteNodesCommand.TopLevel(Map, _selection).Count > 0 || DeleteFreeConnectorsCommand.CanDelete(Map, _connectorSelection));
         DuplicateCommand = new RelayCommand(DuplicateSelection, () => DeleteNodesCommand.TopLevel(Map, _selection).Count > 0);
         ToggleFoldCommand = new RelayCommand(ToggleFoldSelection, () => SetCollapsedCommand.ToggleTarget(Map, _selection) is not null);
         NavigateUpCommand = new RelayCommand(() => Navigate(NavigationDirection.Up));
@@ -80,14 +84,27 @@ public sealed class DocumentViewModel : ObservableObject
         ApplyNodeTypeCommand = new RelayCommand<string>(
             id => { if (id is not null) { ApplyNodeType(id); } },
             id => id is not null && Map.Palette.FindNodeType(id) is not null && SetNodeTypeCommand.WouldChange(Map, _selection, id));
+        ApplyConnectorTypeCommand = new RelayCommand<string>(
+            id => { if (id is not null) { ApplyConnectorType(id); } },
+            id => id is not null && SetConnectorTypeCommand.WouldChange(Map, ConnectorTargetIds, id));
+        ResetConnectorRouteCommand = new RelayCommand(
+            ResetConnectorRoute,
+            () => _connectorSelection.Any(id => Map.FindConnector(id) is { ControlPoints.Count: > 0 }));
         RefreshNodeTypeChoices();
+        RefreshConnectorTypeChoices();
     }
 
     /// <summary>Se lanza cuando cambia el contenido del mapa (también al deshacer y rehacer).</summary>
     public event EventHandler? MapChanged;
 
-    /// <summary>Se lanza cuando cambia la selección.</summary>
+    /// <summary>Se lanza cuando cambia la selección (de nodos o de conectores).</summary>
     public event EventHandler? SelectionChanged;
+
+    /// <summary>
+    /// Pide a la vista que lleve el foco al cuadro de la etiqueta del conector seleccionado (por
+    /// ejemplo, al hacer doble clic en un conector).
+    /// </summary>
+    public event EventHandler? ConnectorLabelEditRequested;
 
     /// <summary>
     /// Pide a la vista que desplace el lienzo, si hace falta, para que se vea el nodo indicado
@@ -254,6 +271,96 @@ public sealed class DocumentViewModel : ObservableObject
         var n => $"Se aplica a los {n} nodos seleccionados. El cambio se puede deshacer.",
     };
 
+    /// <summary>Conectores seleccionados. La selección de conectores y la de nodos no se mezclan.</summary>
+    public IReadOnlyCollection<Guid> SelectedConnectorIds => _connectorSelection;
+
+    /// <summary>Número de conectores seleccionados.</summary>
+    public int ConnectorSelectionCount => _connectorSelection.Count;
+
+    /// <summary>Indica si hay conectores seleccionados.</summary>
+    public bool HasConnectorSelection => _connectorSelection.Count > 0;
+
+    /// <summary>Aplica a los conectores del panel lateral el tipo indicado (Id del tipo como parámetro).</summary>
+    public RelayCommand<string> ApplyConnectorTypeCommand { get; }
+
+    /// <summary>Quita los puntos de control de los conectores seleccionados: vuelven a su recorrido automático.</summary>
+    public RelayCommand ResetConnectorRouteCommand { get; }
+
+    /// <summary>Tipos de conector de la paleta del mapa (Id y nombre), para el panel lateral y el menú Formato.</summary>
+    public IReadOnlyList<Option<string>> ConnectorTypeChoices
+    {
+        get => _connectorTypeChoices;
+        private set => SetProperty(ref _connectorTypeChoices, value);
+    }
+
+    /// <summary>
+    /// Conectores a los que se aplica un tipo desde el panel lateral o el menú: los seleccionados o,
+    /// si hay nodos seleccionados, sus ramas (el conector que los une con su padre).
+    /// </summary>
+    public IReadOnlyList<Guid> ConnectorTargetIds => _connectorSelection.Count > 0
+        ? [.. _connectorSelection]
+        : [.. _selection.Select(Map.FindHierarchicalConnector).OfType<Connector>().Select(c => c.Id)];
+
+    /// <summary>Indica si hay conectores a los que aplicar un tipo.</summary>
+    public bool HasConnectorTarget => ConnectorTargetIds.Count > 0;
+
+    /// <summary>
+    /// Tipo de los conectores del panel lateral (<see cref="ConnectorTargetIds"/>); <see langword="null"/>
+    /// si no hay ninguno o tienen tipos distintos. Al asignarlo se cambia el tipo de todos (se puede deshacer).
+    /// </summary>
+    public string? SelectedConnectorTypeId
+    {
+        get
+        {
+            var types = ConnectorTargetIds.Select(id => Map.FindConnector(id)?.ConnectorTypeId).Distinct().ToList();
+            return types.Count == 1 ? types[0] : null;
+        }
+
+        set
+        {
+            // La lista desplegable escribe null al cambiar sus opciones: no es una petición del usuario.
+            if (value is not null)
+            {
+                ApplyConnectorType(value);
+            }
+        }
+    }
+
+    /// <summary>Título de la lista de tipos de conector del panel lateral.</summary>
+    public string ConnectorTypeCaption => _connectorSelection.Count > 0 ? "Tipo de _conector:" : "Tipo de _rama (unión con el padre):";
+
+    /// <summary>Texto del panel lateral sobre el tipo de conector.</summary>
+    public string ConnectorTypeHint => ConnectorTargetIds.Count switch
+    {
+        0 when _selection.Count > 0 => "El nodo central no tiene rama.",
+        0 => "Seleccione un conector (clic en la línea) o los nodos cuyas ramas quiera cambiar.",
+        _ when SelectedConnectorTypeId is null => "Tienen tipos distintos. Elija uno para aplicarlo a todos.",
+        1 => "El cambio se puede deshacer.",
+        var n => $"Se aplica a {n} conectores. El cambio se puede deshacer.",
+    };
+
+    /// <summary>
+    /// Etiqueta de los conectores seleccionados (vacía si no tienen o si son distintas). Al asignarla
+    /// se cambia la de todos (se puede deshacer); un texto vacío quita la etiqueta.
+    /// </summary>
+    public string ConnectorLabel
+    {
+        get
+        {
+            var labels = _connectorSelection.Select(id => Map.FindConnector(id)?.Label).Distinct().ToList();
+            return labels.Count == 1 ? labels[0] ?? string.Empty : string.Empty;
+        }
+
+        set
+        {
+            if (_connectorSelection.Count > 0 && SetConnectorLabelCommand.WouldChange(Map, _connectorSelection, value))
+            {
+                CancelEdit();
+                History.Execute(new SetConnectorLabelCommand(Map, [.. _connectorSelection], value));
+            }
+        }
+    }
+
     /// <summary>Tema de la interfaz guardado en el mapa.</summary>
     public MenuTheme Theme => Map.Settings.MenuTheme;
 
@@ -278,11 +385,12 @@ public sealed class DocumentViewModel : ObservableObject
     /// <param name="nodeId">Id del nodo.</param>
     public void SelectOnly(Guid nodeId)
     {
-        if (_selection.Count == 1 && _selection.Contains(nodeId))
+        if (_selection.Count == 1 && _selection.Contains(nodeId) && _connectorSelection.Count == 0)
         {
             return;
         }
 
+        _connectorSelection.Clear();
         _selection.Clear();
         _selection.Add(nodeId);
         _primaryId = nodeId;
@@ -293,6 +401,7 @@ public sealed class DocumentViewModel : ObservableObject
     /// <param name="nodeId">Id del nodo.</param>
     public void ToggleSelection(Guid nodeId)
     {
+        _connectorSelection.Clear();
         if (_selection.Remove(nodeId))
         {
             if (_primaryId == nodeId)
@@ -315,6 +424,7 @@ public sealed class DocumentViewModel : ObservableObject
     public void SetSelection(IEnumerable<Guid> nodeIds, bool additive)
     {
         ArgumentNullException.ThrowIfNull(nodeIds);
+        _connectorSelection.Clear();
         if (!additive)
         {
             _selection.Clear();
@@ -335,14 +445,70 @@ public sealed class DocumentViewModel : ObservableObject
     /// <summary>Vacía la selección.</summary>
     public void ClearSelection()
     {
-        if (_selection.Count == 0)
+        if (_selection.Count == 0 && _connectorSelection.Count == 0)
         {
             return;
         }
 
         _selection.Clear();
+        _connectorSelection.Clear();
         _primaryId = null;
         OnSelectionChanged();
+    }
+
+    /// <summary>Indica si el conector está seleccionado.</summary>
+    /// <param name="connectorId">Id del conector.</param>
+    public bool IsConnectorSelected(Guid connectorId) => _connectorSelection.Contains(connectorId);
+
+    /// <summary>Selecciona solo el conector indicado (y ningún nodo).</summary>
+    /// <param name="connectorId">Id del conector.</param>
+    public void SelectConnectorOnly(Guid connectorId)
+    {
+        if (Map.FindConnector(connectorId) is null
+            || (_connectorSelection.Count == 1 && _connectorSelection.Contains(connectorId) && _selection.Count == 0))
+        {
+            return;
+        }
+
+        CancelEdit();
+        _selection.Clear();
+        _primaryId = null;
+        _connectorSelection.Clear();
+        _connectorSelection.Add(connectorId);
+        OnSelectionChanged();
+    }
+
+    /// <summary>Añade el conector a la selección o lo quita si ya estaba (Ctrl+clic). Deselecciona los nodos.</summary>
+    /// <param name="connectorId">Id del conector.</param>
+    public void ToggleConnectorSelection(Guid connectorId)
+    {
+        if (Map.FindConnector(connectorId) is null)
+        {
+            return;
+        }
+
+        CancelEdit();
+        _selection.Clear();
+        _primaryId = null;
+        if (!_connectorSelection.Remove(connectorId))
+        {
+            _connectorSelection.Add(connectorId);
+        }
+
+        OnSelectionChanged();
+    }
+
+    /// <summary>Selecciona el conector y pide a la vista que lleve el foco a su etiqueta (doble clic).</summary>
+    /// <param name="connectorId">Id del conector.</param>
+    public void BeginConnectorLabelEdit(Guid connectorId)
+    {
+        if (Map.FindConnector(connectorId) is null)
+        {
+            return;
+        }
+
+        SelectConnectorOnly(connectorId);
+        ConnectorLabelEditRequested?.Invoke(this, EventArgs.Empty);
     }
 
     // ───────────────────────────── Cambios del mapa ─────────────────────────────
@@ -479,6 +645,26 @@ public sealed class DocumentViewModel : ObservableObject
         return true;
     }
 
+    /// <summary>
+    /// Cambia los puntos de control de un conector (al arrastrarlos en el lienzo), si cambian.
+    /// </summary>
+    /// <param name="connectorId">Conector.</param>
+    /// <param name="controlPoints">Puntos nuevos.</param>
+    /// <returns><see langword="true"/> si ha cambiado.</returns>
+    public bool SetControlPoints(Guid connectorId, IReadOnlyList<Point2D> controlPoints)
+    {
+        ArgumentNullException.ThrowIfNull(controlPoints);
+        if (!SetConnectorControlPointsCommand.WouldChange(Map, connectorId, controlPoints)
+            || controlPoints.Any(p => !double.IsFinite(p.X) || !double.IsFinite(p.Y)))
+        {
+            return false;
+        }
+
+        CancelEdit();
+        History.Execute(new SetConnectorControlPointsCommand(Map, connectorId, controlPoints));
+        return true;
+    }
+
     /// <summary>Empieza a editar el texto de un nodo.</summary>
     /// <param name="nodeId">Id del nodo.</param>
     public void BeginEdit(Guid nodeId)
@@ -611,6 +797,16 @@ public sealed class DocumentViewModel : ObservableObject
     {
         CancelEdit();
         CancelReparentPick();
+        if (_connectorSelection.Count > 0)
+        {
+            if (DeleteFreeConnectorsCommand.CanDelete(Map, _connectorSelection))
+            {
+                History.Execute(new DeleteFreeConnectorsCommand(Map, [.. _connectorSelection]));
+            }
+
+            return;
+        }
+
         var topLevel = DeleteNodesCommand.TopLevel(Map, _selection);
         if (topLevel.Count == 0)
         {
@@ -664,6 +860,22 @@ public sealed class DocumentViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Abre el editor de tipos de conector y aplica los cambios aceptados como un único paso de deshacer.
+    /// </summary>
+    /// <param name="options">Fuentes disponibles.</param>
+    public void EditConnectorTypes(StyleOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        CancelEdit();
+        CancelReparentPick();
+        var editor = new ConnectorTypesViewModel(Map, options, _dialogs, SelectedConnectorTypeId);
+        if (_dialogs.ShowConnectorTypes(editor) && editor.BuildCommand() is { } command)
+        {
+            History.Execute(command);
+        }
+    }
+
     /// <summary>Abre la configuración general y aplica los cambios aceptados (se pueden deshacer).</summary>
     public void EditGeneralSettings()
     {
@@ -685,6 +897,40 @@ public sealed class DocumentViewModel : ObservableObject
         }
     }
 
+    private void ApplyConnectorType(string connectorTypeId)
+    {
+        var targets = ConnectorTargetIds;
+        if (SetConnectorTypeCommand.WouldChange(Map, targets, connectorTypeId))
+        {
+            CancelEdit();
+            History.Execute(new SetConnectorTypeCommand(Map, targets, connectorTypeId));
+        }
+    }
+
+    private void ResetConnectorRoute()
+    {
+        var commands = _connectorSelection
+            .Where(id => Map.FindConnector(id) is { ControlPoints.Count: > 0 })
+            .Select(id => (IUndoableCommand)new SetConnectorControlPointsCommand(Map, id, []))
+            .ToList();
+        if (commands.Count == 0)
+        {
+            return;
+        }
+
+        CancelEdit();
+        History.Execute(commands.Count == 1 ? commands[0] : new CompositeCommand("Restablecer el recorrido de los conectores", commands));
+    }
+
+    private void RefreshConnectorTypeChoices()
+    {
+        var choices = Map.Palette.ConnectorTypes.Select(t => new Option<string>(t.Id, t.Name)).ToList();
+        if (!choices.SequenceEqual(ConnectorTypeChoices))
+        {
+            ConnectorTypeChoices = choices;
+        }
+    }
+
     private void RefreshNodeTypeChoices()
     {
         var choices = Map.Palette.NodeTypes.Select(t => new Option<string>(t.Id, t.Name)).ToList();
@@ -699,6 +945,12 @@ public sealed class DocumentViewModel : ObservableObject
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(SelectedNodeTypeId));
         OnPropertyChanged(nameof(SelectionTypeHint));
+        OnPropertyChanged(nameof(HasConnectorSelection));
+        OnPropertyChanged(nameof(HasConnectorTarget));
+        OnPropertyChanged(nameof(SelectedConnectorTypeId));
+        OnPropertyChanged(nameof(ConnectorTypeCaption));
+        OnPropertyChanged(nameof(ConnectorTypeHint));
+        OnPropertyChanged(nameof(ConnectorLabel));
     }
 
     private void SetKind(NodeKind kind)
@@ -791,6 +1043,7 @@ public sealed class DocumentViewModel : ObservableObject
     {
         // Lo que se deshizo puede haber quitado nodos seleccionados, y al plegar una rama sus nodos dejan de verse.
         var removed = _selection.RemoveWhere(id => !Map.ContainsNode(id) || Map.IsHidden(id));
+        removed += _connectorSelection.RemoveWhere(id => Map.FindConnector(id) is not { } c || Map.IsHidden(c.SourceId) || Map.IsHidden(c.TargetId));
         if (_primaryId is Guid p && !_selection.Contains(p))
         {
             _primaryId = _selection.Count > 0 ? _selection.Last() : null;
@@ -807,6 +1060,7 @@ public sealed class DocumentViewModel : ObservableObject
         OnPropertyChanged(nameof(RedoHeader));
         OnPropertyChanged(nameof(Theme));
         RefreshNodeTypeChoices();
+        RefreshConnectorTypeChoices();
         OnSelectionTypeChanged();
         MapChanged?.Invoke(this, EventArgs.Empty);
         if (removed > 0)
@@ -820,6 +1074,7 @@ public sealed class DocumentViewModel : ObservableObject
     private void OnSelectionChanged()
     {
         OnPropertyChanged(nameof(SelectionCount));
+        OnPropertyChanged(nameof(ConnectorSelectionCount));
         OnPropertyChanged(nameof(PrimarySelectionId));
         OnSelectionTypeChanged();
         SelectionChanged?.Invoke(this, EventArgs.Empty);

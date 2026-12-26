@@ -15,6 +15,7 @@
         WindowStartupLocation="CenterScreen">
 
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
         <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource {x:Static ToolBar.ButtonStyleKey}}">
@@ -137,6 +138,24 @@
                         </Style>
                     </MenuItem.ItemContainerStyle>
                 </MenuItem>
+                <MenuItem Header="Tipos de _conector…" InputGestureText="{Binding Gestures[ConnectorTypes]}" Command="{Binding ConnectorTypesCommand}"
+                          ToolTip="Crear y modificar los tipos de conector del mapa (trazado, línea, terminaciones y etiqueta)." />
+                <MenuItem Header="Aplicar tipo de c_onector"
+                          ItemsSource="{Binding Document.ConnectorTypeChoices}"
+                          ToolTip="A los conectores seleccionados o, si hay nodos seleccionados, a sus ramas."
+                          ToolTipService.ShowOnDisabled="True">
+                    <MenuItem.ItemContainerStyle>
+                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                            <Setter Property="Header" Value="{Binding Name}" />
+                            <Setter Property="Command" Value="{Binding DataContext.Document.ApplyConnectorTypeCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                            <Setter Property="CommandParameter" Value="{Binding Value}" />
+                        </Style>
+                    </MenuItem.ItemContainerStyle>
+                </MenuItem>
+                <MenuItem Header="_Restablecer recorrido del conector" Command="{Binding Document.ResetConnectorRouteCommand}"
+                          ToolTip="Quita los puntos de control de los conectores seleccionados: vuelven al trazado automático."
+                          ToolTipService.ShowOnDisabled="True" />
+                <Separator />
                 <MenuItem Header="_Clase de nodo">
                     <MenuItem Header="Nodo _estándar" InputGestureText="{Binding Gestures[ToStandard]}" Command="{Binding Document.ToStandardCommand}" />
                     <MenuItem Header="_Texto simple" InputGestureText="{Binding Gestures[ToPlainText]}" Command="{Binding Document.ToPlainTextCommand}" />
@@ -272,6 +291,43 @@
                             Content="_Editar tipos…"
                             Command="{Binding NodeTypesCommand}"
                             ToolTip="{Binding ToolTips[NodeTypes]}" />
+
+                    <!-- Conector: los conectores seleccionados o las ramas de los nodos seleccionados -->
+                    <Separator Margin="0,14,0,10" />
+                    <Label Padding="0" Margin="0,0,0,4" Content="{Binding Document.ConnectorTypeCaption}" Target="{Binding ElementName=ConnectorTypeBox}" />
+                    <ComboBox x:Name="ConnectorTypeBox"
+                              IsEnabled="{Binding Document.HasConnectorTarget}"
+                              ItemsSource="{Binding Document.ConnectorTypeChoices}"
+                              DisplayMemberPath="Name"
+                              SelectedValuePath="Value"
+                              SelectedValue="{Binding Document.SelectedConnectorTypeId}"
+                              DropDownClosed="OnNodeTypeDropDownClosed" />
+                    <TextBlock Margin="0,6,0,0"
+                               Opacity="0.7"
+                               TextWrapping="Wrap"
+                               Text="{Binding Document.ConnectorTypeHint}" />
+                    <StackPanel Visibility="{Binding Document.HasConnectorSelection, Converter={StaticResource BoolToVisibility}}">
+                        <Label Padding="0" Margin="0,10,0,4" Content="E_tiqueta:" Target="{Binding ElementName=ConnectorLabelBox}" />
+                        <TextBox x:Name="ConnectorLabelBox"
+                                 Text="{Binding Document.ConnectorLabel, UpdateSourceTrigger=LostFocus}"
+                                 KeyDown="OnConnectorLabelKeyDown"
+                                 ToolTip="Texto que se muestra en el centro del conector. Intro para aplicarlo." />
+                        <Button Margin="0,10,0,0"
+                                Padding="10,3"
+                                HorizontalAlignment="Left"
+                                Focusable="False"
+                                Content="Restablecer _recorrido"
+                                Command="{Binding Document.ResetConnectorRouteCommand}"
+                                ToolTip="Quita los puntos de control: el conector vuelve al trazado automático."
+                                ToolTipService.ShowOnDisabled="True" />
+                    </StackPanel>
+                    <Button Margin="0,10,0,0"
+                            Padding="10,3"
+                            HorizontalAlignment="Left"
+                            Focusable="False"
+                            Content="Editar t_ipos de conector…"
+                            Command="{Binding ConnectorTypesCommand}"
+                            ToolTip="{Binding ToolTips[ConnectorTypes]}" />
                 </StackPanel>
             </Border>
         </Grid>

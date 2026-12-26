@@ -7,8 +7,10 @@ using System.Windows.Threading;
 using SGMM.App.Shortcuts;
 using SGMM.App.ViewModels;
 using SGMM.Core.Commands;
+using SGMM.Core.Geometry;
 using SGMM.Core.Model;
 using SGMM.Core.Styles;
+using SGMM.Layout;
 
 namespace SGMM.App.Views;
 
@@ -28,6 +30,12 @@ namespace SGMM.App.Views;
 /// rectángulo para seleccionar; arrastrar para mover nodos con sus descendientes; Alt + arrastrar sobre
 /// otro nodo para reconectarlos a él; Ctrl + arrastrar desde el borde de un nodo para crear una conexión
 /// libre; doble clic para editar el texto; clic en el indicador de una rama plegada para desplegarla.
+/// </para>
+/// <para>
+/// Los conectores se dibujan con su tipo (<see cref="ConnectorRenderer"/>) y el trazado de
+/// <see cref="ConnectorRouter"/>. Clic en una línea o en su etiqueta selecciona el conector (Ctrl + clic
+/// lo añade a la selección) y doble clic lleva a escribir su etiqueta en el panel lateral. Las
+/// conexiones libres seleccionadas muestran sus puntos de control, que se ajustan arrastrándolos.
 /// </para>
 /// <para>
 /// Los atajos de teclado (Tab, Enter, F2, Supr, flechas…) no se gestionan aquí: la ventana los resuelve
@@ -55,6 +63,10 @@ public sealed class MapCanvas : FrameworkElement
     // Franja del borde de un nodo (en píxeles de pantalla) desde la que Ctrl + arrastrar crea una conexión.
     private const double ConnectBorderBand = 7;
 
+    // Radio de los puntos de control y distancia a la que un clic alcanza una línea (en píxeles de pantalla).
+    private const double HandleRadius = 5;
+    private const double ConnectorHitTolerance = 5;
+
     private readonly VisualCollection _children;
     private readonly ContainerVisual _world = new();
     private readonly MatrixTransform _worldTransform = new();
@@ -66,6 +78,7 @@ public sealed class MapCanvas : FrameworkElement
     private readonly ScaleTransform _editorScale = new();
     private readonly TranslateTransform _dragTransform = new();
     private readonly Dictionary<Guid, NodeVisual> _visuals = [];
+    private readonly Dictionary<Guid, DrawnConnector> _drawnConnectors = [];
 
     private double _scale = 1;
     private Vector _offset;
@@ -89,7 +102,14 @@ public sealed class MapCanvas : FrameworkElement
     private bool _dropValid;
     private Guid _connectSourceId;
     private bool _hoverBorder;
+    private bool _hoverHandle;
+    private bool _hoverConnector;
     private bool _suppressAltUp;
+
+    // Punto de control que se arrastra y los puntos de control que resultarían (vista previa).
+    private Guid _handleConnectorId;
+    private int _handleIndex;
+    private IReadOnlyList<Point2D>? _handlePreview;
 
     /// <summary>Crea el lienzo.</summary>
     public MapCanvas()
@@ -131,6 +151,7 @@ public sealed class MapCanvas : FrameworkElement
         NodeDrag,
         RubberBand,
         Connect,
+        HandleDrag,
     }
 
     private static bool AltDown => Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
@@ -356,6 +377,17 @@ public sealed class MapCanvas : FrameworkElement
         }
 
         var ctrl = CtrlDown;
+        if (!ctrl && HitTestHandle(world) is var (handleConnectorId, handleIndex))
+        {
+            // Punto de control de una conexión libre seleccionada: se arrastra.
+            _handleConnectorId = handleConnectorId;
+            _handleIndex = handleIndex;
+            _handlePreview = null;
+            StartGesture(Gesture.HandleDrag, point);
+            e.Handled = true;
+            return;
+        }
+
         if (ctrl && e.ClickCount == 1 && HitTestNodeBorder(world) is Guid sourceId)
         {
             _connectSourceId = sourceId;
@@ -388,6 +420,21 @@ public sealed class MapCanvas : FrameworkElement
             {
                 _pressedNodeId = nodeId;
                 StartGesture(Gesture.NodePending, point);
+            }
+        }
+        else if (HitTestConnector(world) is Guid connectorId)
+        {
+            if (e.ClickCount == 2)
+            {
+                document.BeginConnectorLabelEdit(connectorId);
+            }
+            else if (ctrl)
+            {
+                document.ToggleConnectorSelection(connectorId);
+            }
+            else
+            {
+                document.SelectConnectorOnly(connectorId);
             }
         }
         else
@@ -439,6 +486,10 @@ public sealed class MapCanvas : FrameworkElement
                 UpdateConnectPreview(point);
                 break;
 
+            case Gesture.HandleDrag:
+                UpdateHandleDrag(point);
+                break;
+
             case Gesture.None:
                 UpdateHover(point);
                 break;
@@ -451,9 +502,11 @@ public sealed class MapCanvas : FrameworkElement
     protected override void OnMouseLeave(MouseEventArgs e)
     {
         base.OnMouseLeave(e);
-        if (_gesture == Gesture.None && _hoverBorder)
+        if (_gesture == Gesture.None && (_hoverBorder || _hoverHandle || _hoverConnector))
         {
             _hoverBorder = false;
+            _hoverHandle = false;
+            _hoverConnector = false;
             UpdateCursor();
         }
     }
@@ -517,6 +570,18 @@ public sealed class MapCanvas : FrameworkElement
                 if (connectTarget is Guid targetId)
                 {
                     document.Connect(source, targetId);
+                }
+
+                break;
+
+            case Gesture.HandleDrag when e.ChangedButton == MouseButton.Left:
+                var handleConnector = _handleConnectorId;
+                var newPoints = _handlePreview;
+                EndGesture();
+                _handlePreview = null;
+                if (newPoints is null || !document.SetControlPoints(handleConnector, newPoints))
+                {
+                    RedrawConnectors();
                 }
 
                 break;
@@ -826,53 +891,168 @@ public sealed class MapCanvas : FrameworkElement
         }
     }
 
+    /// <summary>
+    /// Dibuja todos los conectores con su tipo y guarda sus trazados para saber después dónde se hace
+    /// clic. Los conectores seleccionados llevan un resalte, y las conexiones libres seleccionadas, sus
+    /// puntos de control.
+    /// </summary>
     private void RedrawConnectors()
     {
+        _drawnConnectors.Clear();
         using var dc = _connectorsVisual.RenderOpen();
         if (Document is not { } document)
         {
             return;
         }
 
-        var branches = new StreamGeometry();
-        var free = new StreamGeometry();
-        using (var branchContext = branches.Open())
-        using (var freeContext = free.Open())
+        var map = document.Map;
+        var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var selectionColor = map.Settings.SelectionColor;
+        var withHandles = new List<ConnectorRoute>();
+        foreach (var connector in map.Connectors)
         {
-            foreach (var connector in document.Map.Connectors)
+            if (!TryGetDisplayedBounds(connector.SourceId, out var source) || !TryGetDisplayedBounds(connector.TargetId, out var target))
             {
-                if (!TryGetDisplayedBounds(connector.SourceId, out var source) || !TryGetDisplayedBounds(connector.TargetId, out var target))
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                if (connector.IsHierarchical)
+            var style = map.GetEffectiveStyle(connector);
+            var route = ConnectorRouter.Route(style, ConnectorRenderer.ToRect2D(source), ConnectorRenderer.ToRect2D(target), DisplayedControlPoints(connector), connector.IsHierarchical);
+            var label = string.IsNullOrEmpty(connector.Label) ? (Rect?)null : ConnectorRenderer.LabelBounds(route, style, connector.Label, pixelsPerDip);
+            _drawnConnectors[connector.Id] = new DrawnConnector(route, ConnectorRenderer.ThicknessOf(style) / 2, label);
+
+            if (document.IsConnectorSelected(connector.Id))
+            {
+                ConnectorRenderer.DrawSelection(dc, route, style, selectionColor);
+                if (!connector.IsHierarchical)
                 {
-                    AddBranch(branchContext, source, target);
+                    withHandles.Add(route);
                 }
-                else
+            }
+
+            ConnectorRenderer.Draw(dc, route, style, connector.Label, pixelsPerDip);
+        }
+
+        // Los puntos de control, encima de todo y con un tamaño fijo en pantalla.
+        if (withHandles.Count > 0)
+        {
+            var (pen, _) = NodeAppearance.SelectionOf(NodeRenderer.ToColor(selectionColor));
+            var handlePen = new Pen(pen.Brush, 1.5 / _scale);
+            handlePen.Freeze();
+            foreach (var handle in withHandles.SelectMany(r => r.Handles))
+            {
+                dc.DrawEllipse(Brushes.White, handlePen, ConnectorRenderer.ToPoint(handle), HandleRadius / _scale, HandleRadius / _scale);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Puntos de control con los que se dibuja un conector: los que se están arrastrando o, si sus dos
+    /// nodos se están arrastrando, desplazados con ellos.
+    /// </summary>
+    private IReadOnlyList<Point2D> DisplayedControlPoints(Connector connector)
+    {
+        if (_gesture == Gesture.HandleDrag && connector.Id == _handleConnectorId && _handlePreview is { } preview)
+        {
+            return preview;
+        }
+
+        if (_gesture == Gesture.NodeDrag && connector.ControlPoints.Count > 0 && _dragSet.Contains(connector.SourceId) && _dragSet.Contains(connector.TargetId))
+        {
+            return [.. connector.ControlPoints.Select(p => p.Offset(_dragDelta.X, _dragDelta.Y))];
+        }
+
+        return connector.ControlPoints;
+    }
+
+    /// <summary>Conector cuya línea (o etiqueta) está bajo el punto; el más cercano si hay varios.</summary>
+    private Guid? HitTestConnector(Point worldPoint)
+    {
+        var point = new Point2D(worldPoint.X, worldPoint.Y);
+        var tolerance = ConnectorHitTolerance / _scale;
+        Guid? best = null;
+        var bestDistance = double.MaxValue;
+        foreach (var (id, drawn) in _drawnConnectors)
+        {
+            if (drawn.Label is Rect label && label.Contains(worldPoint))
+            {
+                return id;
+            }
+
+            var distance = drawn.Route.DistanceTo(point) - drawn.HalfThickness;
+            if (distance <= tolerance && distance < bestDistance)
+            {
+                best = id;
+                bestDistance = distance;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Punto de control de una conexión libre seleccionada que está bajo el punto.</summary>
+    private (Guid ConnectorId, int Index)? HitTestHandle(Point worldPoint)
+    {
+        if (Document is not { HasConnectorSelection: true } document)
+        {
+            return null;
+        }
+
+        var reach = (HandleRadius + 2) / _scale;
+        foreach (var id in document.SelectedConnectorIds)
+        {
+            if (document.Map.FindConnector(id) is not { IsHierarchical: false } || !_drawnConnectors.TryGetValue(id, out var drawn))
+            {
+                continue;
+            }
+
+            for (var i = 0; i < drawn.Route.Handles.Count; i++)
+            {
+                var handle = drawn.Route.Handles[i];
+                if ((worldPoint - ConnectorRenderer.ToPoint(handle)).Length <= reach)
                 {
-                    freeContext.BeginFigure(Center(source), isFilled: false, isClosed: false);
-                    freeContext.LineTo(Center(target), isStroked: true, isSmoothJoin: false);
+                    return (id, i);
                 }
             }
         }
 
-        branches.Freeze();
-        free.Freeze();
-        dc.DrawGeometry(null, NodeAppearance.BranchPen, branches);
-        dc.DrawGeometry(null, NodeAppearance.FreeConnectorPen, free);
+        return null;
     }
 
-    private static void AddBranch(StreamGeometryContext context, Rect parent, Rect child)
+    /// <summary>Arrastre de un punto de control: calcula los puntos que resultarían y redibuja.</summary>
+    private void UpdateHandleDrag(Point point)
     {
-        // Curva horizontal desde el borde del padre que mira al hijo hasta el borde del hijo que mira al padre.
-        var toRight = Center(child).X >= Center(parent).X;
-        var start = new Point(toRight ? parent.Right : parent.Left, Center(parent).Y);
-        var end = new Point(toRight ? child.Left : child.Right, Center(child).Y);
-        var midX = (start.X + end.X) / 2;
-        context.BeginFigure(start, isFilled: false, isClosed: false);
-        context.BezierTo(new Point(midX, start.Y), new Point(midX, end.Y), end, isStroked: true, isSmoothJoin: true);
+        if (Document is not { } document || document.Map.FindConnector(_handleConnectorId) is not { } connector)
+        {
+            CancelGesture();
+            return;
+        }
+
+        var moved = point - _gestureStart;
+        if (_handlePreview is null
+            && Math.Abs(moved.X) < SystemParameters.MinimumHorizontalDragDistance
+            && Math.Abs(moved.Y) < SystemParameters.MinimumVerticalDragDistance)
+        {
+            // Un clic sin arrastrar no cambia nada (ni fija los puntos automáticos de una curva).
+            return;
+        }
+
+        if (!TryGetDisplayedBounds(connector.SourceId, out var source) || !TryGetDisplayedBounds(connector.TargetId, out var target))
+        {
+            CancelGesture();
+            return;
+        }
+
+        var world = ScreenToWorld(point);
+        _handlePreview = ConnectorRouter.MoveHandle(
+            document.Map.GetEffectiveStyle(connector),
+            ConnectorRenderer.ToRect2D(source),
+            ConnectorRenderer.ToRect2D(target),
+            connector.ControlPoints,
+            connector.IsHierarchical,
+            _handleIndex,
+            new Point2D(world.X, world.Y));
+        RedrawConnectors();
     }
 
     private static Point Center(Rect rect) => new(rect.Left + (rect.Width / 2), rect.Top + (rect.Height / 2));
@@ -1003,11 +1183,18 @@ public sealed class MapCanvas : FrameworkElement
         }
 
         var wasDragging = _gesture == Gesture.NodeDrag;
+        var wasHandleDrag = _gesture == Gesture.HandleDrag;
         EndGesture();
         ClearOverlay();
         if (wasDragging)
         {
             ClearDragPreview();
+        }
+
+        if (wasHandleDrag)
+        {
+            _handlePreview = null;
+            RedrawConnectors();
         }
     }
 
@@ -1119,6 +1306,8 @@ public sealed class MapCanvas : FrameworkElement
         else
         {
             _hoverBorder = CtrlDown && HitTestNodeBorder(world) is not null;
+            _hoverHandle = !CtrlDown && HitTestHandle(world) is not null;
+            _hoverConnector = !_hoverHandle && !_hoverBorder && HitTestNode(world) is null && HitTestConnector(world) is not null;
         }
 
         UpdateCursor();
@@ -1193,9 +1382,12 @@ public sealed class MapCanvas : FrameworkElement
             Gesture.NodeDrag or Gesture.Connect when invalidTarget => Cursors.No,
             Gesture.NodeDrag => Cursors.SizeAll,
             Gesture.Connect => Cursors.Cross,
+            Gesture.HandleDrag => Cursors.SizeAll,
             Gesture.None when _spaceDown => Cursors.Hand,
             Gesture.None when Document?.IsPickingParent == true => invalidTarget ? Cursors.No : _dropTarget is not null ? Cursors.Hand : Cursors.Cross,
             Gesture.None when _hoverBorder => Cursors.Cross,
+            Gesture.None when _hoverHandle => Cursors.SizeAll,
+            Gesture.None when _hoverConnector => Cursors.Hand,
             _ => null,
         };
     }
@@ -1214,6 +1406,11 @@ public sealed class MapCanvas : FrameworkElement
         _offset = new Vector(anchor.X - (world.X * _scale), anchor.Y - (world.Y * _scale));
         UpdateWorldTransform();
         PublishZoom();
+        if (Document?.HasConnectorSelection == true)
+        {
+            // Los puntos de control tienen un tamaño fijo en pantalla.
+            RedrawConnectors();
+        }
     }
 
     private void PublishZoom()
@@ -1344,4 +1541,7 @@ public sealed class MapCanvas : FrameworkElement
             Document?.CommitEdit(_editor.Text);
         }
     }
+
+    /// <summary>Conector tal como se ha dibujado, para saber dónde se hace clic.</summary>
+    private sealed record DrawnConnector(ConnectorRoute Route, double HalfThickness, Rect? Label);
 }

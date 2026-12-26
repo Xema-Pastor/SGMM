@@ -43,6 +43,26 @@ public sealed class StyleOptions(IReadOnlyList<Option<string>> shapes, IReadOnly
         new(LineStyle.Dotted, "Punteado"),
     ];
 
+    /// <summary>Recorridos de los conectores.</summary>
+    public static IReadOnlyList<Option<ConnectorRouting>> Routings { get; } =
+    [
+        new(ConnectorRouting.Straight, "Recto"),
+        new(ConnectorRouting.Curved, "Curvo (Bézier)"),
+        new(ConnectorRouting.Orthogonal, "En ángulo"),
+        new(ConnectorRouting.OrgChart, "Organigrama"),
+    ];
+
+    /// <summary>Terminaciones de los conectores.</summary>
+    public static IReadOnlyList<Option<LineCap>> LineCaps { get; } =
+    [
+        new(LineCap.None, "Ninguna"),
+        new(LineCap.OpenArrow, "Flecha abierta"),
+        new(LineCap.ClosedArrow, "Flecha cerrada"),
+        new(LineCap.Circle, "Círculo"),
+        new(LineCap.Diamond, "Rombo"),
+        new(LineCap.Square, "Cuadrado"),
+    ];
+
     /// <summary>Alineaciones del texto.</summary>
     public static IReadOnlyList<Option<TextAlign>> TextAlignments { get; } =
     [

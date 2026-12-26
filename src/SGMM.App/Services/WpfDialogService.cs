@@ -98,6 +98,9 @@ public sealed class WpfDialogService(Func<Window?> owner) : IDialogService
     public bool ShowNodeTypes(NodeTypesViewModel viewModel) => ShowDialog(new NodeTypesWindow(viewModel));
 
     /// <inheritdoc />
+    public bool ShowConnectorTypes(ConnectorTypesViewModel viewModel) => ShowDialog(new ConnectorTypesWindow(viewModel));
+
+    /// <inheritdoc />
     public bool ShowGeneralSettings(GeneralSettingsViewModel viewModel) => ShowDialog(new GeneralSettingsWindow(viewModel));
 
     /// <inheritdoc />

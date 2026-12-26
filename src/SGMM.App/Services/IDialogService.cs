@@ -55,6 +55,11 @@ public interface IDialogService
     /// <returns><see langword="true"/> si el usuario acepta los cambios.</returns>
     bool ShowNodeTypes(ViewModels.NodeTypesViewModel viewModel);
 
+    /// <summary>Muestra el editor de tipos de conector y espera a que se cierre.</summary>
+    /// <param name="viewModel">ViewModel del editor.</param>
+    /// <returns><see langword="true"/> si el usuario acepta los cambios.</returns>
+    bool ShowConnectorTypes(ViewModels.ConnectorTypesViewModel viewModel);
+
     /// <summary>Muestra la ventana Configuración general y espera a que se cierre.</summary>
     /// <param name="viewModel">ViewModel de la ventana.</param>
     /// <returns><see langword="true"/> si el usuario acepta los cambios.</returns>

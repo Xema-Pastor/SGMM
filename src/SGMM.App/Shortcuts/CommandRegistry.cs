@@ -41,6 +41,7 @@ public static class CommandIds
     public const string ToStandard = "ToStandard";
     public const string ToPlainText = "ToPlainText";
     public const string NodeTypes = "NodeTypes";
+    public const string ConnectorTypes = "ConnectorTypes";
     public const string GeneralSettings = "GeneralSettings";
 
     public const string KeyboardShortcuts = "KeyboardShortcuts";
@@ -155,6 +156,7 @@ public sealed class CommandRegistry
             new(CommandIds.ToStandard, Formato, "Convertir en nodo estándar", Map, []),
             new(CommandIds.ToPlainText, Formato, "Convertir en texto simple", Map, []),
             new(CommandIds.NodeTypes, Formato, "Tipos de nodo", Global, []),
+            new(CommandIds.ConnectorTypes, Formato, "Tipos de conector", Global, []),
             new(CommandIds.GeneralSettings, Formato, "Configuración general", Global, []),
 
             new(CommandIds.KeyboardShortcuts, Ayuda, "Atajos de teclado", Global, Keys(K(Key.L, CtrlShift))),

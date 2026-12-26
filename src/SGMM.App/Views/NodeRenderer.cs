@@ -290,7 +290,7 @@ public static class NodeRenderer
         };
     }
 
-    private static FontFamily FontFamilyOf(string name)
+    internal static FontFamily FontFamilyOf(string name)
     {
         var key = string.IsNullOrWhiteSpace(name) ? "Segoe UI" : name;
         if (!FontFamilies.TryGetValue(key, out var family))

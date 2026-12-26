@@ -4,16 +4,15 @@ using System.Windows.Media;
 namespace SGMM.App.Views;
 
 /// <summary>
-/// Colores y trazos fijos del lienzo que no dependen del mapa: ramas, rectángulo de selección,
+/// Colores y trazos fijos del lienzo que no dependen del mapa: rectángulo de selección,
 /// resaltes de destino e indicador de rama plegada. El aspecto de los nodos lo dan sus tipos
-/// (<see cref="NodeRenderer"/>), y el fondo y el color de selección, la configuración general del mapa.
+/// (<see cref="NodeRenderer"/>), el de los conectores, los suyos (<see cref="ConnectorRenderer"/>), y el
+/// fondo y el color de selección, la configuración general del mapa.
 /// </summary>
 internal static class NodeAppearance
 {
     public static readonly Typeface UiTypeface = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 
-    public static readonly Pen BranchPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x7F, 0x95, 0xB8))), 1.6));
-    public static readonly Pen FreeConnectorPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x9A, 0x9A, 0x9A))), 1.4) { DashStyle = DashStyles.Dash });
     public static readonly Brush RubberBandFill = Frozen(new SolidColorBrush(Color.FromArgb(0x26, 0x33, 0x7A, 0xD6)));
     public static readonly Pen RubberBandPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x33, 0x7A, 0xD6))), 1));
 
