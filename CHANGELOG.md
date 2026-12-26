@@ -7,6 +7,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.12.0] - 2026-12-26
+
 ### Añadido
 
 - Menú Disposición: siete formas de colocar el mapa. Son mapa mental (ramas a izquierda y derecha del nodo central), árbol horizontal, árbol vertical, organigrama, espina de pez (diagrama de Ishikawa), radial (burbujas) y libre. Los nodos de tamaños distintos y las ramas plegadas se colocan sin solaparse, y el mismo mapa queda siempre igual.
@@ -232,7 +234,10 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Integración continua en GitHub Actions (Windows).
 - Documentación: README, ADR 0001 de elección tecnológica, guía para GitHub y avisos de terceros.
 
-[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.9.0...HEAD
+[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.11.0...v0.12.0
+[0.11.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.10.0...v0.11.0
+[0.10.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.6.0...v0.7.0

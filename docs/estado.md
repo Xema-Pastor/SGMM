@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-26 · Versión: **0.11.0**
+> Última actualización: 2026-12-26 · Versión: **0.12.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
@@ -415,9 +415,52 @@ El responsable revisó los pendientes de las fases 1 a 9 y decidió:
 - Pendiente: que el responsable pruebe a mano agrupar, entrar y salir de un grupo, arrastrarlo, el editor de tipos de grupo, Insertar > Texto, el doble clic en el lienzo y Alt + arrastrar un texto libre sobre un nodo.
 
 ### Pendiente
-- Un texto libre se coloca donde se crea; la fase 11 decidirá si las disposiciones automáticas lo mueven.
+- ~~Un texto libre se coloca donde se crea; la fase 11 decidirá si las disposiciones automáticas lo mueven.~~ Resuelto en la fase 11: los nodos libres no se mueven; sus hijos sí se colocan.
 - No hay grupos anidados (un grupo dentro de otro).
 
+## Fase 11: disposiciones automáticas ✅
+
+### Hecho (0.12.0)
+- **Core**:
+  - `MindMap.Layout` (`LayoutSettings`) guarda el tipo de disposición y las separaciones horizontal y vertical (de 0 a 500).
+  - `Node.BranchLayout` da a una rama una disposición propia; `MindMap.GetChildrenLayout` resuelve la que se aplica.
+  - Comandos `SetLayoutSettingsCommand` y `SetBranchLayoutCommand`, incluidos en las pruebas encadenadas.
+- **Layout**:
+  - `ILayoutAlgorithm` (con `LayoutSpacing`) y siete algoritmos: mapa mental, árbol vertical, árbol horizontal, organigrama, espina de pez, radial y libre.
+  - Los árboles usan Reingold-Tilford con contornos, para nodos de tamaños distintos, y reparten el espacio entre hermanos como Walker.
+  - `MapLayout` combina la disposición del mapa con la de las ramas, que se tratan como bloques rígidos. Respeta las ramas plegadas, cuyos descendientes ocultos se mueven con su nodo, y deja en su sitio los nodos libres.
+  - `MapLayout` también da el lugar entre hermanos al soltar un nodo (`SiblingIndexForDrop`) y el lado de una rama nueva del mapa mental.
+- **Persistence**: formato `.tmm` 1.4 ([tmm-1.4.xsd](formato/tmm-1.4.xsd)), con el elemento `<layout>` y el atributo `layout` de los nodos. `Migrator13To14` solo cambia la versión. Hay una prueba de compatibilidad con un archivo 1.3 real.
+- **App**:
+  - Menú Disposición: disposición del mapa, disposición de la rama, Reorganizar ahora (Ctrl+Mayús+R) y Separación entre nodos….
+  - Con una disposición automática, el mapa se recoloca tras cada cambio, dentro del mismo paso de deshacer (`DocumentViewModel.Layout.cs`).
+  - Arrastrar un nodo lo reordena entre sus hermanos.
+  - El lienzo anima los cambios de posición (`MapCanvas.Animation.cs`).
+
+### Decisiones tomadas
+Están detalladas en el [ADR 0003](adr/0003-disposiciones-automaticas.md).
+
+| Decisión | Motivo |
+|---|---|
+| Mover un nodo en una disposición automática **reordena a sus hermanos**, no lo fija | Un nodo fijado rompe la garantía de que no hay solapes y crea un estado que no se ve. En un árbol, arrastrar para cambiar el orden es lo esperado. Para colocar a mano una parte del mapa, se le pone a esa rama la disposición Libre. |
+| Soltar un nodo en su sitio no añade ningún paso de deshacer | Vuelve a su sitio con la transición y el documento no queda modificado. |
+| La disposición se guarda en `map.xml`, no en la configuración general | Las bibliotecas de estilos sustituyen la configuración general, y no deben cambiar cómo se coloca el mapa. |
+| Se recoloca tras cada cambio, en el mismo paso de deshacer | Deshacer devuelve a la vez el cambio y las posiciones. Resuelve también los solapes al duplicar, cambiar de tipo o aplicar estilos, que estaban pendientes de la fase 9. |
+| Los archivos anteriores y los mapas nuevos empiezan con la disposición libre | Al abrir un archivo no se mueve nada. Que los mapas nuevos empiecen en mapa mental queda a decisión del responsable. |
+| Los nodos libres (por ejemplo, los textos libres) no se mueven; sus hijos sí se colocan | Se crean precisamente para ponerlos donde se quiera. |
+| En el mapa mental, cada rama se queda en su lado salvo al elegir la disposición o al usar Reorganizar ahora | El mapa no salta de lado con cada cambio. Las ramas nuevas van al lado con menos altura. |
+| La animación es solo de la vista (250 ms, con salida suave) | El modelo ya tiene las posiciones finales y los clics usan esas. Si Windows tiene las animaciones desactivadas, el cambio es inmediato. |
+| Versión 0.12.0 | Funcionalidad nueva y compatible: el formato pasa a la 1.4 y los archivos anteriores se siguen abriendo. |
+
+### Verificación
+- 0.12.0: `dotnet build` sin avisos y `dotnet test` con 1294 pruebas correctas (976 en la 0.11.0). Cada commit de la fase compila y pasa sus pruebas por separado.
+- Las pruebas de Layout comprueban, con mapas aleatorios de todas las disposiciones (con ramas propias y plegadas), que no hay solapes, que el resultado es el mismo para el mismo mapa (también tras guardarlo y volver a abrirlo) y que aplicar la disposición dos veces no cambia nada. Rendimiento: unos 5 ms con 500 nodos y unos 25 ms con 2000.
+- No se ha arrancado la aplicación en esta fase. Pendiente: que el responsable pruebe a mano el menú Disposición, el arrastre en las disposiciones automáticas y la animación.
+
+### Pendiente
+- Decidir si los mapas nuevos empiezan con la disposición de mapa mental en lugar de la libre.
+- Mientras se arrastra en una disposición automática, no se ve el lugar en el que caerá el nodo: solo se ve al soltarlo.
+- Los puntos de control de las conexiones libres no se recolocan cuando la disposición automática mueve sus nodos.
+
 ## Próximas fases (orientativo, según el plan de `interaccion_con_claude.md`)
-- Fase 11: disposiciones automáticas.
 - Fases 13 y 14: vínculos (activa Insertar vínculo), impresión y exportación (activan Imprimir y Exportar).
