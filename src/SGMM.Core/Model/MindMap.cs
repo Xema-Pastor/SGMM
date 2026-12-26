@@ -234,6 +234,19 @@ public sealed partial class MindMap
     public string GetDefaultNodeTypeId(Guid parentId, NodeKind kind) =>
         DefaultNodeTypeId(GetNode(parentId).IsRoot, kind);
 
+    /// <summary>
+    /// Tipo de conector que recibe la rama de un hijo nuevo de <paramref name="parentId"/>: el de la
+    /// rama del padre, para que una rama conserve su aspecto al crecer, o «Jerárquico» si el padre es
+    /// el nodo central.
+    /// </summary>
+    /// <param name="parentId">Padre del nodo.</param>
+    /// <exception cref="KeyNotFoundException">Si el padre no existe.</exception>
+    public string GetDefaultBranchTypeId(Guid parentId)
+    {
+        GetNode(parentId);
+        return FindHierarchicalConnector(parentId)?.ConnectorTypeId ?? BuiltInStyleIds.HierarchicalConnector;
+    }
+
     /// <summary>Número de nodos que usan el tipo indicado.</summary>
     /// <param name="nodeTypeId">Id del tipo.</param>
     public int CountNodesOfType(string nodeTypeId) => _nodes.Values.Count(n => n.NodeTypeId == nodeTypeId);
@@ -254,7 +267,10 @@ public sealed partial class MindMap
 
     // ─────────────── Modificaciones (solo para comandos de Core) ───────────────
 
-    /// <summary>Crea un hijo de <paramref name="parentId"/> y su conector jerárquico.</summary>
+    /// <summary>
+    /// Crea un hijo de <paramref name="parentId"/> y su conector jerárquico, con el tipo de
+    /// <see cref="GetDefaultBranchTypeId"/>.
+    /// </summary>
     /// <param name="parentId">Padre.</param>
     /// <param name="text">Texto del nuevo nodo.</param>
     /// <param name="kind">Clase de nodo.</param>
@@ -267,7 +283,7 @@ public sealed partial class MindMap
         var typeId = nodeTypeId ?? GetDefaultNodeTypeId(parentId, kind);
         RequireNodeType(typeId);
         var node = new Node(Guid.NewGuid(), kind, text, typeId) { ParentId = parentId };
-        var connector = new Connector(Guid.NewGuid(), parentId, node.Id, BuiltInStyleIds.HierarchicalConnector, isHierarchical: true);
+        var connector = new Connector(Guid.NewGuid(), parentId, node.Id, GetDefaultBranchTypeId(parentId), isHierarchical: true);
 
         _nodes.Add(node.Id, node);
         _childIds.Add(node.Id, []);

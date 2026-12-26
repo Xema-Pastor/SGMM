@@ -1,12 +1,15 @@
 using SGMM.Core.Commands;
 using SGMM.Core.Geometry;
 using SGMM.Core.Model;
+using SGMM.Core.Styles;
 using SGMM.Core.Tests.Model;
 
 namespace SGMM.Core.Tests.Commands;
 
 public class AddChildNodeCommandTests
 {
+    private static readonly ConnectorType Critico = new() { Id = "conector.critico", Name = "Crítico", Color = new ColorRgba(200, 0, 0) };
+
     private readonly ArbolDePrueba _arbol = new();
     private readonly UndoRedoStack _historial = new();
 
@@ -127,6 +130,73 @@ public class AddChildNodeCommandTests
     public void Description_EsInsertarNodo()
     {
         Assert.Equal("Insertar nodo", new AddChildNodeCommand(_arbol.Mapa, _arbol.B.Id, "x", Point2D.Origin).Description);
+    }
+
+    [Fact]
+    public void Execute_HijoDelCentral_SuRamaEsJerarquica()
+    {
+        var comando = new AddChildNodeCommand(_arbol.Mapa, _arbol.Central.Id, "x", Point2D.Origin);
+
+        _historial.Execute(comando);
+
+        Assert.Equal(BuiltInStyleIds.HierarchicalConnector, _arbol.Mapa.FindHierarchicalConnector(comando.CreatedNode!.Id)!.ConnectorTypeId);
+    }
+
+    [Fact]
+    public void Execute_PadreConRamaDeOtroTipo_LaRamaNuevaHeredaElTipo()
+    {
+        UsarRamaCritica(_arbol.A);
+        var comando = new AddChildNodeCommand(_arbol.Mapa, _arbol.A.Id, "x", Point2D.Origin);
+
+        _historial.Execute(comando);
+
+        Assert.Equal(Critico.Id, _arbol.Mapa.FindHierarchicalConnector(comando.CreatedNode!.Id)!.ConnectorTypeId);
+    }
+
+    [Fact]
+    public void Execute_PadreConRamaConCambiosLocales_NoHeredaLosCambiosLocales()
+    {
+        var ramaDelPadre = _arbol.Mapa.FindHierarchicalConnector(_arbol.A.Id)!;
+        ramaDelPadre.StyleOverride = new ConnectorStyleOverride { Thickness = 6 };
+        var comando = new AddChildNodeCommand(_arbol.Mapa, _arbol.A.Id, "x", Point2D.Origin);
+
+        _historial.Execute(comando);
+
+        Assert.Null(_arbol.Mapa.FindHierarchicalConnector(comando.CreatedNode!.Id)!.StyleOverride);
+    }
+
+    [Fact]
+    public void UndoRedo_HijoQueHeredaElTipo_RecuperaLaMismaRamaConSuTipo()
+    {
+        UsarRamaCritica(_arbol.A);
+        var antes = EstadoDelMapa.De(_arbol.Mapa);
+        var comando = new AddChildNodeCommand(_arbol.Mapa, _arbol.A.Id, "x", Point2D.Origin);
+        _historial.Execute(comando);
+        var despues = EstadoDelMapa.De(_arbol.Mapa);
+
+        _historial.Undo();
+        Assert.Equal(antes, EstadoDelMapa.De(_arbol.Mapa));
+        _historial.Redo();
+
+        Assert.Equal(despues, EstadoDelMapa.De(_arbol.Mapa));
+        Assert.Equal(Critico.Id, _arbol.Mapa.FindHierarchicalConnector(comando.CreatedNode!.Id)!.ConnectorTypeId);
+    }
+
+    [Fact]
+    public void GetDefaultBranchTypeId_SegunElPadre_DevuelveJerarquicoOElTipoDeSuRama()
+    {
+        UsarRamaCritica(_arbol.A);
+
+        Assert.Equal(BuiltInStyleIds.HierarchicalConnector, _arbol.Mapa.GetDefaultBranchTypeId(_arbol.Central.Id));
+        Assert.Equal(Critico.Id, _arbol.Mapa.GetDefaultBranchTypeId(_arbol.A.Id));
+        Assert.Equal(BuiltInStyleIds.HierarchicalConnector, _arbol.Mapa.GetDefaultBranchTypeId(_arbol.B.Id));
+        Assert.Throws<KeyNotFoundException>(() => _arbol.Mapa.GetDefaultBranchTypeId(Guid.NewGuid()));
+    }
+
+    private void UsarRamaCritica(Node nodo)
+    {
+        new AddConnectorTypeCommand(_arbol.Mapa, Critico).Execute();
+        new SetConnectorTypeCommand(_arbol.Mapa, [_arbol.Mapa.FindHierarchicalConnector(nodo.Id)!.Id], Critico.Id).Execute();
     }
 
     [Fact]

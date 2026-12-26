@@ -7,6 +7,10 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Al crear un nodo, su rama toma el tipo de conector de la rama de su padre, en lugar de ser siempre «Jerárquico». Así una rama con un tipo propio conserva su aspecto al crecer. Los hijos del nodo central siguen usando «Jerárquico».
+
 ### Corregido
 
 - Al guardar un mapa no se actualizaba su fecha de modificación. Ahora el archivo guarda la fecha y hora en que se guardó.

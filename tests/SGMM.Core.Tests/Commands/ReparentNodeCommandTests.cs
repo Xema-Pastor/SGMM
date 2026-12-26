@@ -26,6 +26,17 @@ public class ReparentNodeCommandTests
     }
 
     [Fact]
+    public void Execute_RamaDeOtroTipo_ConservaElTipoDeLaRama()
+    {
+        var rama = _arbol.Mapa.FindHierarchicalConnector(_arbol.A1.Id)!;
+        rama.ConnectorTypeId = BuiltInStyleIds.FreeConnector;
+
+        _historial.Execute(new ReparentNodeCommand(_arbol.Mapa, _arbol.A1.Id, _arbol.B.Id));
+
+        Assert.Equal(BuiltInStyleIds.FreeConnector, _arbol.Mapa.FindHierarchicalConnector(_arbol.A1.Id)!.ConnectorTypeId);
+    }
+
+    [Fact]
     public void Execute_TipoQueNoEsDeNivel_LoConserva()
     {
         _arbol.A1.NodeTypeId = BuiltInStyleIds.CentralNode;
