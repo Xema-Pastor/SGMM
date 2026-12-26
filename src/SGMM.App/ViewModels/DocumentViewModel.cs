@@ -4,6 +4,7 @@ using SGMM.App.Services;
 using SGMM.Core.Commands;
 using SGMM.Core.Geometry;
 using SGMM.Core.Model;
+using SGMM.Core.Styles;
 using SGMM.Layout;
 using SGMM.Persistence;
 
@@ -31,6 +32,7 @@ public sealed class DocumentViewModel : ObservableObject
     private Guid? _primaryId;
     private Guid? _editingNodeId;
     private IReadOnlyList<Guid>? _reparentPending;
+    private IReadOnlyList<Option<string>> _nodeTypeChoices = [];
 
     /// <summary>Crea el documento.</summary>
     /// <param name="map">Mapa.</param>
@@ -75,6 +77,10 @@ public sealed class DocumentViewModel : ObservableObject
         ToStandardCommand = new RelayCommand(
             () => SetKind(NodeKind.Standard),
             () => SetNodeKindCommand.WouldChange(Map, _selection, NodeKind.Standard));
+        ApplyNodeTypeCommand = new RelayCommand<string>(
+            id => { if (id is not null) { ApplyNodeType(id); } },
+            id => id is not null && Map.Palette.FindNodeType(id) is not null && SetNodeTypeCommand.WouldChange(Map, _selection, id));
+        RefreshNodeTypeChoices();
     }
 
     /// <summary>Se lanza cuando cambia el contenido del mapa (también al deshacer y rehacer).</summary>
@@ -186,6 +192,70 @@ public sealed class DocumentViewModel : ObservableObject
 
     /// <summary>Convierte los nodos seleccionados en nodos estándar.</summary>
     public RelayCommand ToStandardCommand { get; }
+
+    /// <summary>Aplica a los nodos seleccionados el tipo indicado (Id del tipo como parámetro).</summary>
+    public RelayCommand<string> ApplyNodeTypeCommand { get; }
+
+    /// <summary>Tipos de nodo de la paleta del mapa (Id y nombre), para el panel lateral y el menú Formato.</summary>
+    public IReadOnlyList<Option<string>> NodeTypeChoices
+    {
+        get => _nodeTypeChoices;
+        private set => SetProperty(ref _nodeTypeChoices, value);
+    }
+
+    /// <summary>
+    /// Tipo de los nodos seleccionados; <see langword="null"/> si no hay selección o tienen tipos
+    /// distintos. Al asignarlo, se cambia el tipo de todos los seleccionados (se puede deshacer).
+    /// </summary>
+    public string? SelectedNodeTypeId
+    {
+        get
+        {
+            string? common = null;
+            foreach (var id in _selection)
+            {
+                if (!Map.TryGetNode(id, out var node))
+                {
+                    continue;
+                }
+
+                if (common is null)
+                {
+                    common = node.NodeTypeId;
+                }
+                else if (common != node.NodeTypeId)
+                {
+                    return null;
+                }
+            }
+
+            return common;
+        }
+
+        set
+        {
+            // La lista desplegable escribe null al cambiar sus opciones: no es una petición del usuario.
+            if (value is not null)
+            {
+                ApplyNodeType(value);
+            }
+        }
+    }
+
+    /// <summary>Indica si hay nodos seleccionados.</summary>
+    public bool HasSelection => _selection.Count > 0;
+
+    /// <summary>Texto del panel lateral sobre el tipo de la selección.</summary>
+    public string SelectionTypeHint => _selection.Count switch
+    {
+        0 => "Seleccione uno o varios nodos para cambiar su tipo.",
+        _ when SelectedNodeTypeId is null => "Los nodos seleccionados tienen tipos distintos. Elija uno para aplicarlo a todos.",
+        1 => "El cambio se puede deshacer.",
+        var n => $"Se aplica a los {n} nodos seleccionados. El cambio se puede deshacer.",
+    };
+
+    /// <summary>Tema de la interfaz guardado en el mapa.</summary>
+    public MenuTheme Theme => Map.Settings.MenuTheme;
 
     /// <summary>Indica si se está esperando a que el usuario elija el nuevo padre («Reconectar a…»).</summary>
     public bool IsPickingParent => _reparentPending is not null;
@@ -578,6 +648,59 @@ public sealed class DocumentViewModel : ObservableObject
         OnPropertyChanged(nameof(StatusHint));
     }
 
+    /// <summary>
+    /// Abre el editor de tipos de nodo y aplica los cambios aceptados como un único paso de deshacer.
+    /// </summary>
+    /// <param name="options">Formas y fuentes disponibles.</param>
+    public void EditNodeTypes(StyleOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        CancelEdit();
+        CancelReparentPick();
+        var editor = new NodeTypesViewModel(Map, options, _dialogs, SelectedNodeTypeId);
+        if (_dialogs.ShowNodeTypes(editor) && editor.BuildCommand() is { } command)
+        {
+            History.Execute(command);
+        }
+    }
+
+    /// <summary>Abre la configuración general y aplica los cambios aceptados (se pueden deshacer).</summary>
+    public void EditGeneralSettings()
+    {
+        CancelEdit();
+        CancelReparentPick();
+        var editor = new GeneralSettingsViewModel(Map.Settings, _dialogs);
+        if (_dialogs.ShowGeneralSettings(editor) && editor.ToSettings() is var settings && settings != Map.Settings)
+        {
+            History.Execute(new SetGeneralSettingsCommand(Map, settings));
+        }
+    }
+
+    private void ApplyNodeType(string nodeTypeId)
+    {
+        if (Map.Palette.FindNodeType(nodeTypeId) is not null && SetNodeTypeCommand.WouldChange(Map, _selection, nodeTypeId))
+        {
+            CancelEdit();
+            History.Execute(new SetNodeTypeCommand(Map, [.. _selection], nodeTypeId));
+        }
+    }
+
+    private void RefreshNodeTypeChoices()
+    {
+        var choices = Map.Palette.NodeTypes.Select(t => new Option<string>(t.Id, t.Name)).ToList();
+        if (!choices.SequenceEqual(NodeTypeChoices))
+        {
+            NodeTypeChoices = choices;
+        }
+    }
+
+    private void OnSelectionTypeChanged()
+    {
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(SelectedNodeTypeId));
+        OnPropertyChanged(nameof(SelectionTypeHint));
+    }
+
     private void SetKind(NodeKind kind)
     {
         if (SetNodeKindCommand.WouldChange(Map, _selection, kind))
@@ -682,6 +805,9 @@ public sealed class DocumentViewModel : ObservableObject
         OnPropertyChanged(nameof(NodeCount));
         OnPropertyChanged(nameof(UndoHeader));
         OnPropertyChanged(nameof(RedoHeader));
+        OnPropertyChanged(nameof(Theme));
+        RefreshNodeTypeChoices();
+        OnSelectionTypeChanged();
         MapChanged?.Invoke(this, EventArgs.Empty);
         if (removed > 0)
         {
@@ -695,6 +821,7 @@ public sealed class DocumentViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(SelectionCount));
         OnPropertyChanged(nameof(PrimarySelectionId));
+        OnSelectionTypeChanged();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
         RelayCommand.RaiseCanExecuteChanged();
     }

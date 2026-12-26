@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Interop;
 using Microsoft.Win32;
+using SGMM.Core.Styles;
 using SGMM.App.ViewModels;
 using SGMM.App.Views;
 
@@ -89,6 +91,35 @@ public sealed class WpfDialogService(Func<Window?> owner) : IDialogService
         finally
         {
             _activeWindow = null;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool ShowNodeTypes(NodeTypesViewModel viewModel) => ShowDialog(new NodeTypesWindow(viewModel));
+
+    /// <inheritdoc />
+    public bool ShowGeneralSettings(GeneralSettingsViewModel viewModel) => ShowDialog(new GeneralSettingsWindow(viewModel));
+
+    /// <inheritdoc />
+    public ColorRgba? PickColor(ColorRgba initial)
+    {
+        var window = _activeWindow ?? owner();
+        var handle = window is null ? IntPtr.Zero : new WindowInteropHelper(window).Handle;
+        return ColorDialog.Show(handle, initial);
+    }
+
+    private bool ShowDialog(Window window)
+    {
+        var previous = _activeWindow;
+        window.Owner = previous ?? owner();
+        _activeWindow = window;
+        try
+        {
+            return window.ShowDialog() == true;
+        }
+        finally
+        {
+            _activeWindow = previous;
         }
     }
 

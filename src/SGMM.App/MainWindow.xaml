@@ -115,10 +115,25 @@
                 <MenuItem Header="Conexión libre: Ctrl + arrastrar desde el borde de un nodo" IsEnabled="False" />
             </MenuItem>
             <MenuItem Header="_Formato">
-                <MenuItem Header="_Tipo de nodo">
+                <MenuItem Header="_Tipos de nodo…" InputGestureText="{Binding Gestures[NodeTypes]}" Command="{Binding NodeTypesCommand}"
+                          ToolTip="Crear y modificar los tipos de nodo del mapa (forma, colores, borde, texto y tamaño)." />
+                <MenuItem Header="_Aplicar tipo"
+                          ItemsSource="{Binding Document.NodeTypeChoices}">
+                    <MenuItem.ItemContainerStyle>
+                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                            <Setter Property="Header" Value="{Binding Name}" />
+                            <Setter Property="Command" Value="{Binding DataContext.Document.ApplyNodeTypeCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                            <Setter Property="CommandParameter" Value="{Binding Value}" />
+                        </Style>
+                    </MenuItem.ItemContainerStyle>
+                </MenuItem>
+                <MenuItem Header="_Clase de nodo">
                     <MenuItem Header="Nodo _estándar" InputGestureText="{Binding Gestures[ToStandard]}" Command="{Binding Document.ToStandardCommand}" />
                     <MenuItem Header="_Texto simple" InputGestureText="{Binding Gestures[ToPlainText]}" Command="{Binding Document.ToPlainTextCommand}" />
                 </MenuItem>
+                <Separator />
+                <MenuItem Header="Configuración _general…" InputGestureText="{Binding Gestures[GeneralSettings]}" Command="{Binding GeneralSettingsCommand}"
+                          ToolTip="Fondo del lienzo, cuadrícula, tema de la interfaz y color de selección." />
             </MenuItem>
             <MenuItem Header="_Disposición">
                 <MenuItem Header="(Disponible en una versión posterior)" IsEnabled="False" />
@@ -219,19 +234,35 @@
                           Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" />
 
             <Border Grid.Column="2"
-                    Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
                     BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}"
                     BorderThickness="1,0,0,0">
-                <DockPanel Margin="12">
-                    <TextBlock DockPanel.Dock="Top"
-                               Margin="0,0,0,8"
+                <StackPanel Margin="12">
+                    <TextBlock Margin="0,0,0,10"
                                FontSize="15"
                                FontWeight="SemiBold"
                                Text="Propiedades" />
-                    <TextBlock Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+
+                    <!-- Tipo de los nodos seleccionados -->
+                    <Label Padding="0" Margin="0,0,0,4" Content="Tipo de _nodo:" Target="{Binding ElementName=NodeTypeBox}" />
+                    <ComboBox x:Name="NodeTypeBox"
+                              IsEnabled="{Binding Document.HasSelection}"
+                              ItemsSource="{Binding Document.NodeTypeChoices}"
+                              DisplayMemberPath="Name"
+                              SelectedValuePath="Value"
+                              SelectedValue="{Binding Document.SelectedNodeTypeId}"
+                              DropDownClosed="OnNodeTypeDropDownClosed" />
+                    <TextBlock Margin="0,6,0,0"
+                               Opacity="0.7"
                                TextWrapping="Wrap"
-                               Text="Las propiedades de los nodos estarán disponibles en una versión posterior." />
-                </DockPanel>
+                               Text="{Binding Document.SelectionTypeHint}" />
+                    <Button Margin="0,10,0,0"
+                            Padding="10,3"
+                            HorizontalAlignment="Left"
+                            Focusable="False"
+                            Content="_Editar tipos…"
+                            Command="{Binding NodeTypesCommand}"
+                            ToolTip="{Binding ToolTips[NodeTypes]}" />
+                </StackPanel>
             </Border>
         </Grid>
     </DockPanel>

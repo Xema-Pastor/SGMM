@@ -181,27 +181,4 @@ public sealed class ShortcutsViewModelTests : IDisposable
     {
         Assert.Equal("Disponible en una versión posterior", _vm.Rows.Single(r => r.Id == CommandIds.Print).Status);
     }
-
-    private sealed class DialogosDePrueba : IDialogService
-    {
-        public bool Respuesta { get; set; } = true;
-
-        public string? AskOpenPath() => null;
-
-        public string? AskSavePath(string suggestedFileName, string? initialDirectory) => null;
-
-        public SaveChangesAnswer AskSaveChanges(string documentName) => SaveChangesAnswer.Cancel;
-
-        public bool Confirm(string message) => Respuesta;
-
-        public void ShowError(string message) => throw new InvalidOperationException(message);
-
-        public void ShowInfo(string title, string message)
-        {
-        }
-
-        public void ShowKeyboardShortcuts(ShortcutsViewModel viewModel)
-        {
-        }
-    }
 }

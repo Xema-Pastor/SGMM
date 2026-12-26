@@ -1,0 +1,278 @@
+<Window x:Class="SGMM.App.Views.NodeTypesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:SGMM.App.ViewModels"
+        xmlns:views="clr-namespace:SGMM.App.Views"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:NodeTypesViewModel}"
+        Title="Tipos de nodo"
+        Width="960"
+        Height="800"
+        MinWidth="800"
+        MinHeight="600"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        ResizeMode="CanResizeWithGrip">
+
+    <Window.Resources>
+        <Style x:Key="DialogButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinWidth" Value="88" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,10,6" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="NumberBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Width" Value="72" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="SectionHeader" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,10,0,6" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <views:ColorBrushConverter x:Key="ColorBrush" />
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </Window.Resources>
+
+    <DockPanel Margin="12">
+        <!-- Aceptar y cancelar -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
+            <TextBlock DockPanel.Dock="Left"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                       Text="Los cambios se aplican a todos los nodos de cada tipo y se pueden deshacer." />
+            <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}"
+                    Content="Cancelar" IsCancel="True" Command="{Binding CancelCommand}" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}"
+                    Content="Aceptar" IsDefault="True" Command="{Binding AcceptCommand}" />
+        </DockPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Lista de tipos -->
+            <DockPanel Grid.Column="0">
+                <Label DockPanel.Dock="Top" Padding="0" Margin="0,0,0,6" Content="_Tipos:" Target="{Binding ElementName=TypeList}" />
+                <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <Button Margin="0,0,6,6" Padding="8,3" Content="_Nuevo" Command="{Binding AddCommand}"
+                            ToolTip="Crea un tipo con el aspecto de «Secundario»." />
+                    <Button Margin="0,0,6,6" Padding="8,3" Content="_Duplicar" Command="{Binding DuplicateCommand}"
+                            ToolTip="Crea una copia del tipo seleccionado." />
+                    <Button Margin="0,0,6,6" Padding="8,3" Content="_Borrar" Command="{Binding DeleteCommand}"
+                            ToolTip="Borra el tipo. Sus nodos pasan a «Secundario». Los tipos predeterminados no se pueden borrar."
+                            ToolTipService.ShowOnDisabled="True" />
+                    <Button Margin="0,0,6,6" Padding="8,3" Content="_Restablecer" Command="{Binding ResetCommand}"
+                            ToolTip="Devuelve un tipo predeterminado a sus valores originales."
+                            ToolTipService.ShowOnDisabled="True" />
+                </WrapPanel>
+                <ListBox x:Name="TypeList"
+                         ItemsSource="{Binding Types}"
+                         SelectedItem="{Binding SelectedType}"
+                         HorizontalContentAlignment="Stretch">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:NodeTypeEditorItem}">
+                            <Grid Margin="2,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="22" Height="16" Margin="0,0,8,0" VerticalAlignment="Center"
+                                        CornerRadius="3"
+                                        Background="{Binding Fill.Color, Converter={StaticResource ColorBrush}}"
+                                        BorderBrush="{Binding BorderColor.Color, Converter={StaticResource ColorBrush}}"
+                                        BorderThickness="1.5" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock FontSize="11" Opacity="0.7" Text="{Binding UsageText}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- Propiedades y vista previa -->
+            <Grid Grid.Column="2" IsEnabled="{Binding HasSelection}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Grid DataContext="{Binding SelectedType}" Margin="0,0,8,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="18" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Nombre -->
+                        <Label Grid.Row="0" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="N_ombre:" Target="{Binding ElementName=NameBox}" />
+                        <TextBox x:Name="NameBox" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="4" Margin="0,0,0,6"
+                                 VerticalContentAlignment="Center"
+                                 Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <!-- Forma y borde -->
+                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource SectionHeader}" Text="Forma y borde" />
+                        <TextBlock Grid.Row="1" Grid.Column="3" Grid.ColumnSpan="2" Style="{StaticResource SectionHeader}" Text="Relleno" />
+
+                        <Label Grid.Row="2" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="_Forma:" Target="{Binding ElementName=ShapeBox}" />
+                        <ComboBox x:Name="ShapeBox" Grid.Row="2" Grid.Column="1" Margin="0,0,0,6" VerticalAlignment="Center"
+                                  ItemsSource="{Binding DataContext.Shapes, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  DisplayMemberPath="Name" SelectedValuePath="Value"
+                                  SelectedValue="{Binding Shape}" />
+
+                        <Label Grid.Row="3" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="Radio _esquinas:" Target="{Binding ElementName=RadiusBox}"
+                               IsEnabled="{Binding HasCornerRadius}" />
+                        <TextBox x:Name="RadiusBox" Grid.Row="3" Grid.Column="1" Style="{StaticResource NumberBox}"
+                                 IsEnabled="{Binding HasCornerRadius}"
+                                 Text="{Binding CornerRadius, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <Label Grid.Row="4" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="Color del bor_de:" />
+                        <views:ColorEditor Grid.Row="4" Grid.Column="1" Margin="0,0,0,6" VerticalAlignment="Center" DataContext="{Binding BorderColor}" />
+
+                        <Label Grid.Row="5" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="_Grosor del borde:" Target="{Binding ElementName=ThicknessBox}" />
+                        <TextBox x:Name="ThicknessBox" Grid.Row="5" Grid.Column="1" Style="{StaticResource NumberBox}"
+                                 ToolTip="0 = sin borde."
+                                 Text="{Binding BorderThickness, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <Label Grid.Row="6" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="Estilo del borde:" Target="{Binding ElementName=BorderStyleBox}" />
+                        <ComboBox x:Name="BorderStyleBox" Grid.Row="6" Grid.Column="1" Margin="0,0,0,6" VerticalAlignment="Center"
+                                  ItemsSource="{x:Static vm:NodeTypesViewModel.BorderStyles}"
+                                  DisplayMemberPath="Name" SelectedValuePath="Value"
+                                  SelectedValue="{Binding BorderStyle}" />
+
+                        <CheckBox Grid.Row="7" Grid.Column="1" Margin="0,0,0,6" VerticalAlignment="Center" Content="_Sombra" IsChecked="{Binding HasShadow}" />
+
+                        <!-- Relleno -->
+                        <Label Grid.Row="2" Grid.Column="3" Style="{StaticResource FieldLabel}" Content="_Relleno:" Target="{Binding ElementName=FillStyleBox}" />
+                        <ComboBox x:Name="FillStyleBox" Grid.Row="2" Grid.Column="4" Margin="0,0,0,6" VerticalAlignment="Center"
+                                  ItemsSource="{x:Static vm:NodeTypesViewModel.FillStyles}"
+                                  DisplayMemberPath="Name" SelectedValuePath="Value"
+                                  SelectedValue="{Binding FillStyle}" />
+
+                        <Label Grid.Row="3" Grid.Column="3" Style="{StaticResource FieldLabel}" Content="Color de fondo:" />
+                        <views:ColorEditor Grid.Row="3" Grid.Column="4" Margin="0,0,0,6" VerticalAlignment="Center" DataContext="{Binding Fill}" />
+
+                        <Label Grid.Row="4" Grid.Column="3" Style="{StaticResource FieldLabel}" Content="Fin del degradado:"
+                               IsEnabled="{Binding IsGradient}" />
+                        <views:ColorEditor Grid.Row="4" Grid.Column="4" Margin="0,0,0,6" VerticalAlignment="Center" DataContext="{Binding FillEnd}"
+                                           IsEnabled="{Binding DataContext.IsGradient, RelativeSource={RelativeSource AncestorType=Grid}}" />
+
+                        <Label Grid.Row="5" Grid.Column="3" Style="{StaticResource FieldLabel}" Content="Márgenes _interiores:" Target="{Binding ElementName=PaddingBox}" />
+                        <TextBox x:Name="PaddingBox" Grid.Row="5" Grid.Column="4" Style="{StaticResource NumberBox}"
+                                 Text="{Binding Padding, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <!-- Texto -->
+                        <TextBlock Grid.Row="8" Grid.ColumnSpan="2" Style="{StaticResource SectionHeader}" Text="Texto" />
+                        <TextBlock Grid.Row="8" Grid.Column="3" Grid.ColumnSpan="2" Style="{StaticResource SectionHeader}" Text="Tamaño y ajuste de línea" />
+
+                        <StackPanel Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="2">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Label Grid.Row="0" Style="{StaticResource FieldLabel}" Content="F_uente:" Target="{Binding ElementName=FontBox}" />
+                                <ComboBox x:Name="FontBox" Grid.Row="0" Grid.Column="1" Margin="0,0,0,6" VerticalAlignment="Center"
+                                          IsEditable="True"
+                                          ItemsSource="{Binding DataContext.FontFamilies, RelativeSource={RelativeSource AncestorType=Window}}"
+                                          Text="{Binding FontFamily, UpdateSourceTrigger=LostFocus}" />
+                                <Label Grid.Row="1" Style="{StaticResource FieldLabel}" Content="_Tamaño (pt):" Target="{Binding ElementName=FontSizeBox}" />
+                                <TextBox x:Name="FontSizeBox" Grid.Row="1" Grid.Column="1" Style="{StaticResource NumberBox}"
+                                         Text="{Binding FontSize, UpdateSourceTrigger=PropertyChanged}" />
+                                <Label Grid.Row="2" Style="{StaticResource FieldLabel}" Content="Color del te_xto:" />
+                                <views:ColorEditor Grid.Row="2" Grid.Column="1" Margin="0,0,0,6" VerticalAlignment="Center" DataContext="{Binding TextColor}" />
+                                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
+                                    <CheckBox Margin="0,0,16,0" Content="Ne_grita" IsChecked="{Binding IsBold}" />
+                                    <CheckBox Content="C_ursiva" IsChecked="{Binding IsItalic}" />
+                                </StackPanel>
+                                <Label Grid.Row="4" Style="{StaticResource FieldLabel}" Content="_Alineación:" Target="{Binding ElementName=AlignBox}" />
+                                <ComboBox x:Name="AlignBox" Grid.Row="4" Grid.Column="1" Margin="0,0,0,6" VerticalAlignment="Center"
+                                          ItemsSource="{x:Static vm:NodeTypesViewModel.TextAlignments}"
+                                          DisplayMemberPath="Name" SelectedValuePath="Value"
+                                          SelectedValue="{Binding TextAlignment}" />
+                            </Grid>
+                        </StackPanel>
+
+                        <Grid Grid.Row="9" Grid.Column="3" Grid.ColumnSpan="2" VerticalAlignment="Top">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Label Grid.Row="0" Style="{StaticResource FieldLabel}" Content="Ancho mínimo:" Target="{Binding ElementName=MinWidthBox}" />
+                            <TextBox x:Name="MinWidthBox" Grid.Row="0" Grid.Column="1" Style="{StaticResource NumberBox}"
+                                     Text="{Binding MinWidth, UpdateSourceTrigger=PropertyChanged}" />
+                            <Label Grid.Row="1" Style="{StaticResource FieldLabel}" Content="Alto mínimo:" Target="{Binding ElementName=MinHeightBox}" />
+                            <TextBox x:Name="MinHeightBox" Grid.Row="1" Grid.Column="1" Style="{StaticResource NumberBox}"
+                                     Text="{Binding MinHeight, UpdateSourceTrigger=PropertyChanged}" />
+                            <Label Grid.Row="2" Style="{StaticResource FieldLabel}" Content="Ancho má_ximo:" Target="{Binding ElementName=MaxWidthBox}" />
+                            <TextBox x:Name="MaxWidthBox" Grid.Row="2" Grid.Column="1" Style="{StaticResource NumberBox}"
+                                     Text="{Binding MaxWidth, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Grid.Row="3" Grid.ColumnSpan="2" TextWrapping="Wrap" Opacity="0.7"
+                                       Text="Si el texto es más ancho que el ancho máximo, pasa a la línea siguiente y el nodo crece hacia abajo." />
+                        </Grid>
+                    </Grid>
+                </ScrollViewer>
+
+                <!-- Vista previa en vivo -->
+                <GroupBox Grid.Row="1" Margin="0,10,0,0" Header="Vista previa">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                            <Label DockPanel.Dock="Left" Padding="0" Margin="0,0,8,0" VerticalAlignment="Center"
+                                   Content="Texto de _ejemplo:" Target="{Binding ElementName=PreviewTextBox}" />
+                            <TextBox x:Name="PreviewTextBox" VerticalContentAlignment="Center"
+                                     Text="{Binding PreviewText, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Escriba un texto largo para ver el ajuste de línea." />
+                        </DockPanel>
+                        <Border BorderThickness="1" BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}">
+                            <views:NodeTypePreview Height="120"
+                                                   NodeStyle="{Binding SelectedType.Preview}"
+                                                   Text="{Binding PreviewText}"
+                                                   CanvasBrush="{Binding CanvasBackground, Converter={StaticResource ColorBrush}}" />
+                        </Border>
+                    </DockPanel>
+                </GroupBox>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>

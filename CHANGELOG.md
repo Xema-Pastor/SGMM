@@ -7,6 +7,24 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Tipos de nodo completos: forma (rectángulo, rectángulo redondeado con su radio, elipse, círculo, hexágono, rombo, paralelogramo, cápsula, subrayado o sin borde), color, grosor y estilo del borde (continuo, discontinuo o punteado), fondo sólido o degradado (vertical u horizontal), sombra, márgenes interiores, fuente, tamaño, color, negrita, cursiva y alineación del texto, y tamaño mínimo y ancho máximo. Si el texto no cabe en el ancho máximo, pasa a la línea siguiente.
+- Formato > Tipos de nodo…: editor con la lista de tipos del mapa, sus propiedades y una vista previa en vivo con un texto de ejemplo. Se pueden crear, duplicar y borrar tipos (los nodos de un tipo borrado pasan a «Secundario») y devolver los tipos predeterminados a sus valores. Al cambiar un tipo cambian todos los nodos que lo usan. Todos los cambios del editor forman un único paso de deshacer.
+- Tipos predeterminados: Central, Principal (hijos del nodo central), Secundario (el resto de niveles) y Texto plano. Los nodos nuevos y los que se reconectan toman el tipo de su nivel.
+- Panel lateral Propiedades: muestra el tipo de los nodos seleccionados y permite cambiarlo; también Formato > Aplicar tipo. Se puede deshacer.
+- Formato > Configuración general…: color de fondo del lienzo, cuadrícula (separación y color), tema claro u oscuro de la interfaz (o el de Windows) y color con el que se resaltan los nodos seleccionados. Se guarda con el mapa y se puede deshacer.
+- Selector de color con paleta rápida, código hexadecimal (`#RRGGBB` o `#RRGGBBAA`) y el selector de colores de Windows.
+- Las formas se dibujan con un registro de formas, preparado para añadir bibliotecas de formas en versiones posteriores. Un archivo con una forma que este equipo no tiene se abre igual: el nodo se dibuja como un rectángulo y conserva su forma al guardar.
+- En `SGMM.Core`, comandos para cambiar el tipo de los nodos (`SetNodeTypeCommand`), crear, modificar y borrar tipos (`AddNodeTypeCommand`, `UpdateNodeTypeCommand`, `RemoveNodeTypeCommand`) y cambiar la configuración general (`SetGeneralSettingsCommand`).
+
+### Cambiado
+
+- Formato de archivo 1.1: nuevos atributos opcionales en los tipos de nodo y color de selección en la configuración. Los archivos 1.0 se abren sin avisos y se convierten: los tipos predeterminados que no se habían cambiado toman el aspecto nuevo y los hijos del nodo central pasan al tipo Principal. Las versiones anteriores de SGMM abren los archivos 1.1 con un aviso.
+- La interfaz usa el tema Fluent de Windows (claro, oscuro o el de Windows).
+- El antiguo submenú Formato > Tipo de nodo se llama ahora Formato > Clase de nodo (nodo estándar o texto simple).
+- El tipo «Estándar» se llama ahora «Secundario».
+
 ## [0.6.0] - 2026-12-23
 
 ### Añadido

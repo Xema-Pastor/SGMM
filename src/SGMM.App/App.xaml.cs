@@ -1,5 +1,9 @@
+using System.Globalization;
 using System.IO;
 using System.Windows;
+using System.Windows.Markup;
+using System.Windows.Media;
+using SGMM.App.Shapes;
 using System.Windows.Threading;
 using SGMM.App.Services;
 using SGMM.App.Shortcuts;
@@ -19,8 +23,14 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += OnDispatcherUnhandledException;
 
+        // Las vinculaciones de WPF convierten números con el idioma del elemento (en-US si no se
+        // indica): así «1,5» se entiende como en el resto de Windows.
+        FrameworkElement.LanguageProperty.OverrideMetadata(
+            typeof(FrameworkElement),
+            new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(CultureInfo.CurrentCulture.IetfLanguageTag)));
+
         var dialogs = new WpfDialogService(() => MainWindow);
-        var viewModel = new MainViewModel(dialogs, new RecentFilesStore(), new NodeMeasurer(), new KeyMapStore());
+        var viewModel = new MainViewModel(dialogs, new RecentFilesStore(), new NodeMeasurer(), new KeyMapStore(), CreateStyleOptions());
         var window = new MainWindow(viewModel);
         MainWindow = window;
         window.Show();
@@ -30,6 +40,19 @@ public partial class App : Application
         {
             viewModel.OpenFile(e.Args[0]);
         }
+    }
+
+    /// <summary>Formas del registro y fuentes instaladas, para el editor de tipos de nodo.</summary>
+    private static StyleOptions CreateStyleOptions()
+    {
+        var shapes = ShapeRegistry.Default.All.Select(s => new Option<string>(s.Id, s.DisplayName)).ToList();
+        var language = XmlLanguage.GetLanguage(CultureInfo.CurrentUICulture.IetfLanguageTag);
+        var fonts = Fonts.SystemFontFamilies
+            .Select(f => f.FamilyNames.TryGetValue(language, out var name) ? name : f.Source)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        return new StyleOptions(shapes, fonts);
     }
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

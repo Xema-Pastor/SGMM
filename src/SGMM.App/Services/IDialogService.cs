@@ -49,4 +49,19 @@ public interface IDialogService
     /// <summary>Muestra la ventana Atajos de teclado y espera a que se cierre.</summary>
     /// <param name="viewModel">ViewModel de la ventana.</param>
     void ShowKeyboardShortcuts(ViewModels.ShortcutsViewModel viewModel);
+
+    /// <summary>Muestra el editor de tipos de nodo y espera a que se cierre.</summary>
+    /// <param name="viewModel">ViewModel del editor.</param>
+    /// <returns><see langword="true"/> si el usuario acepta los cambios.</returns>
+    bool ShowNodeTypes(ViewModels.NodeTypesViewModel viewModel);
+
+    /// <summary>Muestra la ventana Configuración general y espera a que se cierre.</summary>
+    /// <param name="viewModel">ViewModel de la ventana.</param>
+    /// <returns><see langword="true"/> si el usuario acepta los cambios.</returns>
+    bool ShowGeneralSettings(ViewModels.GeneralSettingsViewModel viewModel);
+
+    /// <summary>Muestra el selector de colores de Windows.</summary>
+    /// <param name="initial">Color inicial.</param>
+    /// <returns>El color elegido (opaco), o <see langword="null"/> si el usuario cancela.</returns>
+    SGMM.Core.Styles.ColorRgba? PickColor(SGMM.Core.Styles.ColorRgba initial);
 }

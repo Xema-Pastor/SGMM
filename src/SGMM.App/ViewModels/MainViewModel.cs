@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
@@ -8,6 +8,7 @@ using SGMM.App.Mvvm;
 using SGMM.App.Services;
 using SGMM.App.Shortcuts;
 using SGMM.Core.Model;
+using SGMM.Core.Styles;
 using SGMM.Persistence;
 
 namespace SGMM.App.ViewModels;
@@ -32,6 +33,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly RecentFilesStore _recentFiles;
     private readonly INodeMeasurer _measurer;
     private readonly KeyMapStore _keyMapStore;
+    private readonly StyleOptions _styleOptions;
     private DocumentViewModel _document;
     private double _zoom = 1.0;
 
@@ -40,8 +42,11 @@ public sealed class MainViewModel : ObservableObject
     /// <param name="recentFiles">Lista de archivos recientes.</param>
     /// <param name="measurer">Medidas de los nodos.</param>
     /// <param name="keyMapStore">Archivo del mapa de atajos.</param>
-    public MainViewModel(IDialogService dialogs, RecentFilesStore recentFiles, INodeMeasurer measurer, KeyMapStore keyMapStore)
+    /// <param name="styleOptions">Formas y fuentes para el editor de tipos de nodo.</param>
+    public MainViewModel(IDialogService dialogs, RecentFilesStore recentFiles, INodeMeasurer measurer, KeyMapStore keyMapStore, StyleOptions styleOptions)
     {
+        ArgumentNullException.ThrowIfNull(styleOptions);
+        _styleOptions = styleOptions;
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(recentFiles);
         ArgumentNullException.ThrowIfNull(measurer);
@@ -69,6 +74,8 @@ public sealed class MainViewModel : ObservableObject
         AboutCommand = new RelayCommand(ShowAbout);
         KeyboardShortcutsCommand = new RelayCommand(ShowKeyboardShortcuts);
         NotAvailableCommand = new RelayCommand(() => { }, () => false);
+        NodeTypesCommand = new RelayCommand(() => Document.EditNodeTypes(_styleOptions));
+        GeneralSettingsCommand = new RelayCommand(() => Document.EditGeneralSettings());
 
         RefreshRecentFiles();
     }
@@ -102,6 +109,7 @@ public sealed class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(Title));
                 OnPropertyChanged(nameof(NodeCountText));
                 OnPropertyChanged(nameof(SelectionText));
+                OnPropertyChanged(nameof(Theme));
                 RelayCommand.RaiseCanExecuteChanged();
             }
         }
@@ -179,6 +187,15 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Ayuda &gt; Atajos de teclado.</summary>
     public RelayCommand KeyboardShortcutsCommand { get; }
 
+    /// <summary>Formato &gt; Tipos de nodo.</summary>
+    public RelayCommand NodeTypesCommand { get; }
+
+    /// <summary>Formato &gt; Configuración general.</summary>
+    public RelayCommand GeneralSettingsCommand { get; }
+
+    /// <summary>Tema de la interfaz del documento abierto (se guarda en su configuración general).</summary>
+    public MenuTheme Theme => Document.Theme;
+
     /// <summary>Opciones que llegarán en una versión posterior (imprimir, exportar, agrupar, vínculos): siempre desactivado.</summary>
     public RelayCommand NotAvailableCommand { get; }
 
@@ -211,6 +228,8 @@ public sealed class MainViewModel : ObservableObject
         CommandIds.NavigateRight => Document.NavigateRightCommand,
         CommandIds.ToStandard => Document.ToStandardCommand,
         CommandIds.ToPlainText => Document.ToPlainTextCommand,
+        CommandIds.NodeTypes => NodeTypesCommand,
+        CommandIds.GeneralSettings => GeneralSettingsCommand,
         CommandIds.KeyboardShortcuts => KeyboardShortcutsCommand,
         CommandIds.About => AboutCommand,
         CommandIds.Print or CommandIds.Export or CommandIds.Group or CommandIds.Ungroup or CommandIds.InsertLink => NotAvailableCommand,
@@ -431,6 +450,9 @@ public sealed class MainViewModel : ObservableObject
                 break;
             case nameof(DocumentViewModel.SelectionCount):
                 OnPropertyChanged(nameof(SelectionText));
+                break;
+            case nameof(DocumentViewModel.Theme):
+                OnPropertyChanged(nameof(Theme));
                 break;
         }
     }

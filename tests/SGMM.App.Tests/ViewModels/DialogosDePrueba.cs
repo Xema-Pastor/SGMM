@@ -1,0 +1,52 @@
+using SGMM.App.Services;
+using SGMM.App.ViewModels;
+using SGMM.Core.Styles;
+
+namespace SGMM.App.Tests.ViewModels;
+
+/// <summary>Diálogos sin ventanas: devuelven respuestas preparadas y anotan lo que se ha pedido.</summary>
+internal sealed class DialogosDePrueba : IDialogService
+{
+    /// <summary>Respuesta a las confirmaciones.</summary>
+    public bool Respuesta { get; set; } = true;
+
+    /// <summary>Confirmaciones pedidas.</summary>
+    public List<string> Confirmaciones { get; } = [];
+
+    /// <summary>Color que devuelve el selector; <see langword="null"/> = el usuario cancela.</summary>
+    public ColorRgba? ColorElegido { get; set; }
+
+    /// <summary>Lo que hace el «usuario» en el editor de tipos; devuelve si acepta.</summary>
+    public Func<NodeTypesViewModel, bool>? EnEditorDeTipos { get; set; }
+
+    /// <summary>Lo que hace el «usuario» en la configuración general; devuelve si acepta.</summary>
+    public Func<GeneralSettingsViewModel, bool>? EnConfiguracionGeneral { get; set; }
+
+    public string? AskOpenPath() => null;
+
+    public string? AskSavePath(string suggestedFileName, string? initialDirectory) => null;
+
+    public SaveChangesAnswer AskSaveChanges(string documentName) => SaveChangesAnswer.Cancel;
+
+    public bool Confirm(string message)
+    {
+        Confirmaciones.Add(message);
+        return Respuesta;
+    }
+
+    public void ShowError(string message) => throw new InvalidOperationException(message);
+
+    public void ShowInfo(string title, string message)
+    {
+    }
+
+    public void ShowKeyboardShortcuts(ShortcutsViewModel viewModel)
+    {
+    }
+
+    public bool ShowNodeTypes(NodeTypesViewModel viewModel) => EnEditorDeTipos?.Invoke(viewModel) ?? false;
+
+    public bool ShowGeneralSettings(GeneralSettingsViewModel viewModel) => EnConfiguracionGeneral?.Invoke(viewModel) ?? false;
+
+    public ColorRgba? PickColor(ColorRgba initial) => ColorElegido;
+}
