@@ -7,6 +7,10 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Corregido
+
+- En el tema oscuro, las opciones de los desplegables de Formato > Tipos de conector (trazado, patrón, terminaciones y fuente) no se veían. Ahora tienen el mismo aspecto que los de Formato > Tipos de nodo.
+
 ## [0.8.0] - 2026-12-26
 
 ### Añadido
