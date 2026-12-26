@@ -44,7 +44,15 @@ public sealed class AddChildNodeCommand : IUndoableCommand
     }
 
     /// <inheritdoc />
-    public string Description => "Insertar nodo";
+    public string Description => Image is not null ? "Insertar imagen"
+        : Icon is not null && _text.Length == 0 ? "Insertar icono"
+        : "Insertar nodo";
+
+    /// <summary>Imagen con la que se crea el nodo; <see langword="null"/> si no tiene.</summary>
+    public NodeImage? Image { get; init; }
+
+    /// <summary>Icono con el que se crea el nodo; <see langword="null"/> si no tiene.</summary>
+    public IconRef? Icon { get; init; }
 
     /// <summary>Padre del nuevo nodo.</summary>
     public Guid ParentId { get; }
@@ -64,6 +72,8 @@ public sealed class AddChildNodeCommand : IUndoableCommand
         {
             var node = _map.AddChild(ParentId, _text, _kind, _requestedIndex);
             node.Position = _position;
+            node.Image = Image;
+            node.Icon = Icon;
             _node = node;
             _branch = _map.FindHierarchicalConnector(node.Id)!;
             _index = IndexOf(_map.GetChildren(ParentId), node.Id);

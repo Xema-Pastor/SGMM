@@ -66,6 +66,9 @@ public sealed class Node
     /// <summary>Icono asociado opcional, que da significado al nodo.</summary>
     public IconRef? Icon { get; internal set; }
 
+    /// <summary>Imagen opcional, que se dibuja encima del texto.</summary>
+    public NodeImage? Image { get; internal set; }
+
     /// <summary>Si los descendientes están ocultos.</summary>
     public bool IsCollapsed { get; internal set; }
 

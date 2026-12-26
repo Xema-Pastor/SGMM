@@ -46,6 +46,13 @@ public class EncadenadoTests
         Paso(new SetNodeStyleOverrideCommand(mapa, [nuevo, _arbol.A2.Id], o => (o ?? new NodeStyleOverride()) with { IsBold = true }, "Negrita"));
         Paso(new SetConnectorStyleOverrideCommand(mapa, [mapa.FindHierarchicalConnector(nuevo)!.Id], o => (o ?? new ConnectorStyleOverride()) with { Thickness = 3 }, "Grosor"));
         Paso(SetNodeStyleOverrideCommand.Clear(mapa, [_arbol.A2.Id]));
+        var imagen = NodeImage.Create("images/foto.png", new Size2D(300, 200), 150);
+        Paso(new SetNodeImageCommand(mapa, [nuevo, _arbol.A2.Id], _ => imagen, "Imagen"));
+        Paso(new SetNodeImageCommand(mapa, [nuevo], i => i?.WithWidth(60), "Tamaño de la imagen"));
+        Paso(new SetNodeIconCommand(mapa, [nuevo, _arbol.A1a.Id], _ => new IconRef("tabler:flag") { Size = 24 }, "Icono"));
+        Paso(new SetNodeIconCommand(mapa, [nuevo], i => i! with { Placement = IconPlacement.Right }, "Lugar del icono"));
+        var icono = new AddFloatingNodeCommand(mapa, string.Empty, new Point2D(400, 400)) { Icon = new IconRef("tabler:star") };
+        Paso(icono);
         Paso(new DeleteNodesCommand(mapa, [_arbol.A1a.Id, _arbol.A2.Id]));
         Paso(new ReparentNodeCommand(mapa, _arbol.B.Id, _arbol.A.Id, index: 0));
         Paso(new DeleteNodesCommand(mapa, [_arbol.B.Id]));

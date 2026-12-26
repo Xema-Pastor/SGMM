@@ -169,6 +169,7 @@ public sealed class DuplicateNodesCommand : IUndoableCommand
             copy.Size = node.Size;
             copy.StyleOverride = node.StyleOverride;
             copy.Icon = node.Icon;
+            copy.Image = node.Image;
             copy.IsCollapsed = node.IsCollapsed;
             copy.BranchLayout = node.BranchLayout;
             copy.Notes = node.Notes;

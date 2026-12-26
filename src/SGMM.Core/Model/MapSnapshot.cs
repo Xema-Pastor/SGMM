@@ -82,6 +82,9 @@ public sealed record NodeSnapshot
     /// <summary>Icono asociado.</summary>
     public IconRef? Icon { get; init; }
 
+    /// <summary>Imagen.</summary>
+    public NodeImage? Image { get; init; }
+
     /// <summary>Si los descendientes están ocultos.</summary>
     public bool IsCollapsed { get; init; }
 

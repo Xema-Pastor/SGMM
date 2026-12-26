@@ -43,7 +43,16 @@ public sealed class AddFloatingNodeCommand : IUndoableCommand
     }
 
     /// <inheritdoc />
-    public string Description => _kind == NodeKind.PlainText ? "Insertar texto" : "Insertar nodo libre";
+    public string Description => Image is not null ? "Insertar imagen"
+        : Icon is not null && _text.Length == 0 ? "Insertar icono"
+        : _kind == NodeKind.PlainText ? "Insertar texto"
+        : "Insertar nodo libre";
+
+    /// <summary>Imagen con la que se crea el nodo; <see langword="null"/> si no tiene.</summary>
+    public NodeImage? Image { get; init; }
+
+    /// <summary>Icono con el que se crea el nodo; <see langword="null"/> si no tiene.</summary>
+    public IconRef? Icon { get; init; }
 
     /// <summary>Nodo creado; <see langword="null"/> hasta la primera ejecución.</summary>
     public Node? CreatedNode => _node;
@@ -60,6 +69,8 @@ public sealed class AddFloatingNodeCommand : IUndoableCommand
         {
             var node = _map.AddFloatingNode(_text, _kind);
             node.Position = _position;
+            node.Image = Image;
+            node.Icon = Icon;
             _node = node;
             _index = _map.IndexOfFloating(node.Id);
         }
