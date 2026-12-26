@@ -7,8 +7,12 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.10.0] - 2026-12-26
+
 ### Añadido
 
+- Panel Propiedades > Formato de la selección: cambia el aspecto de los nodos seleccionados (forma, relleno, color y grosor del borde, color y tamaño del texto, negrita y cursiva) o de los conectores seleccionados (color, grosor, patrón y terminaciones) sin cambiar su tipo. Cada cambio se aplica a todos los seleccionados y se deshace en un paso. El botón «Quitar cambios de formato» devuelve los elementos al aspecto de su tipo.
+- En `SGMM.Core`, los comandos `SetNodeStyleOverrideCommand` y `SetConnectorStyleOverrideCommand`, que cambian los cambios locales de estilo de varios nodos o conectores en un solo paso de deshacer.
 - Formato > Estilos > Propiedades…: cambia el nombre y la descripción de una biblioteca de Mis estilos. Si era la predeterminada para los mapas nuevos, lo sigue siendo. Los ejemplos y las bibliotecas corporativas no se pueden cambiar.
 
 ### Cambiado

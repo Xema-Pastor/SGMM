@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-26 · Versión: **0.9.0**
+> Última actualización: 2026-12-26 · Versión: **0.10.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
@@ -132,7 +132,7 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - 0.4.0: `dotnet build` sin avisos y `dotnet test` con 261 pruebas correctas (213 en la 0.3.0). Verificado a mano el 2026-12-23 por el responsable: todo funciona; la lista de recientes mostraba archivos borrados y se corrigió.
 
 ### Pendiente
-- Al guardar no se actualiza `MapMetadata.ModifiedAt`, y `MindMap.Title` no cambia con el texto del nodo central: hace falta un comando en Core (propuesto para la fase 5). El título se resolvió en la fase 5; para la fecha, véase [Decisiones sobre los pendientes](#decisiones-sobre-los-pendientes-2026-12-26).
+- Al guardar no se actualiza `MapMetadata.ModifiedAt`, y `MindMap.Title` no cambia con el texto del nodo central: hace falta un comando en Core (propuesto para la fase 5). El título se resolvió en la fase 5; la fecha, en la 0.10.0 (la pone Persistence al guardar).
 - ~~La fase 6 prevé Espacio para plegar y desplegar ramas: hay que distinguir pulsar Espacio de mantenerlo para desplazar el lienzo~~: resuelto en la fase 6.
 - Las conexiones libres que traiga un archivo se dibujan como una línea discontinua recta; su creación llegó en la fase 5; su edición y sus estilos llegan en la fase 8.
 - ~~La App no tiene proyecto de pruebas~~: desde la fase 6 existe `tests/SGMM.App.Tests` para la lógica que no necesita ventanas.
@@ -172,7 +172,7 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - Pendiente: que el responsable pruebe a mano los gestos (Alt + arrastrar, Ctrl + arrastrar desde el borde, Reconectar a…, Supr con más de 10 nodos).
 
 ### Pendiente
-- `MapMetadata.ModifiedAt` sigue sin actualizarse al guardar. Decidido el 2026-12-26: lo pondrá Persistence al escribir (véase [Decisiones sobre los pendientes](#decisiones-sobre-los-pendientes-2026-12-26)).
+- ~~`MapMetadata.ModifiedAt` sigue sin actualizarse al guardar~~: resuelto en la 0.10.0; lo pone Persistence al escribir.
 - Las conexiones libres aún no se pueden seleccionar ni borrar sueltas (se borran con sus nodos o con Deshacer). Su edición llega en la fase 8.
 - ~~Borrar estilos de la paleta (pendiente de la fase 2)~~: resuelto en las fases 7 y 8.
 
@@ -213,7 +213,7 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 ### Pendiente
 - Duplicar coloca la copia debajo del original y puede taparse con otros nodos hasta que lleguen las disposiciones automáticas (fase 11).
 - Las opciones desactivadas (agrupar, desagrupar, vínculo, imprimir y exportar) se activarán en sus fases.
-- Siguen pendientes de fases anteriores: `MapMetadata.ModifiedAt` al guardar y seleccionar y borrar conexiones libres sueltas (resuelto en la fase 8). Borrar estilos de la paleta se resolvió en las fases 7 y 8.
+- Siguen pendientes de fases anteriores: `MapMetadata.ModifiedAt` al guardar (resuelto en la 0.10.0) y seleccionar y borrar conexiones libres sueltas (resuelto en la fase 8). Borrar estilos de la paleta se resolvió en las fases 7 y 8.
 
 ## Fase 7: tipos de nodo y configuración general ✅
 
@@ -257,8 +257,8 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - Cambiar un tipo a uno más grande puede hacer que los nodos se solapen: las posiciones no se recalculan hasta las disposiciones automáticas (fase 11).
 - ~~En tema oscuro, los iconos de la barra de herramientas se ven algo apagados~~: el responsable confirma el 2026-12-26 que se ven bien.
 - La vista previa del editor muestra un único nodo; no hay vista previa del lienzo completo mientras se edita.
-- Los cambios locales de estilo de un nodo (`NodeStyleOverride`) existen en el modelo y el formato, pero aún no hay interfaz para editarlos. Decidido el 2026-12-26: sección «Formato de la selección» en el panel Propiedades.
-- Siguen pendientes de fases anteriores: `MapMetadata.ModifiedAt` al guardar y seleccionar y borrar conexiones libres sueltas (resuelto en la fase 8). Borrar estilos de conector y de grupo llegará con sus editores (fases 8 a 10).
+- Los cambios locales de estilo de un nodo (`NodeStyleOverride`) existen en el modelo y el formato, pero aún no hay interfaz para editarlos. Resuelto en la 0.10.0: sección «Formato de la selección» del panel Propiedades (forma, relleno, borde, color y tamaño del texto, negrita y cursiva; el resto de propiedades solo desde el archivo).
+- Siguen pendientes de fases anteriores: `MapMetadata.ModifiedAt` al guardar (resuelto en la 0.10.0) y seleccionar y borrar conexiones libres sueltas (resuelto en la fase 8). Borrar estilos de conector y de grupo llegará con sus editores (fases 8 a 10).
 
 ## Fase 8: tipos de conector ✅
 
@@ -296,9 +296,9 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - Pendiente: que el responsable pruebe a mano el arrastre de los puntos de control, la selección de conectores y el editor.
 
 ### Pendiente
-- Las ramas nuevas toman siempre el tipo Jerárquico, aunque la rama del padre tenga otro. Decidido el 2026-12-26: heredarán el tipo de la rama del padre.
+- ~~Las ramas nuevas toman siempre el tipo Jerárquico, aunque la rama del padre tenga otro~~: resuelto en la 0.10.0; heredan el tipo de la rama del padre.
 - ~~La etiqueta va siempre en el punto medio del recorrido; no se puede arrastrar~~: el responsable decide el 2026-12-26 dejarlo así.
-- Los cambios locales de estilo de un conector (`ConnectorStyleOverride`) existen en el modelo y el formato, pero aún no hay interfaz para editarlos. Decidido el 2026-12-26: sección «Formato de la selección» en el panel Propiedades.
+- Los cambios locales de estilo de un conector (`ConnectorStyleOverride`) existen en el modelo y el formato, pero aún no hay interfaz para editarlos. Resuelto en la 0.10.0: sección «Formato de la selección» del panel Propiedades (color, grosor, patrón y terminaciones; el recorrido y la etiqueta, solo desde el tipo).
 - No se puede llegar a un conector con el teclado. Aplazado el 2026-12-26 hasta que se trabaje la accesibilidad.
 
 ## Fase 9: bibliotecas de estilos reutilizables ✅
@@ -336,7 +336,7 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - Los colores de «Corporativo TYPSA» (rojo `#C8102E` y gris `#3C3C3B`) son una propuesta; hay que ajustarlos a la guía oficial. El responsable decide el 2026-12-26 dejarlos así por el momento.
 - Aplicar un estilo con nodos más grandes puede hacer que se solapen: las posiciones no se recalculan hasta las disposiciones automáticas (fase 11).
 - No hay editor de tipos de grupo (fase 10); las bibliotecas ya los guardan y los aplican.
-- No se puede renombrar ni editar la descripción de una biblioteca guardada: hay que volver a guardarla. Decidido el 2026-12-26: botón «Propiedades…» en Formato > Estilos.
+- ~~No se puede renombrar ni editar la descripción de una biblioteca guardada~~: resuelto en la 0.10.0 con Formato > Estilos > Propiedades…
 
 ## Decisiones sobre los pendientes (2026-12-26)
 
@@ -357,11 +357,29 @@ El responsable revisó los pendientes de las fases 1 a 9 y decidió:
 | Pruebas a mano de las fases 5 a 9 | **Siguen pendientes.** | — |
 | `samples/borrar.tmm` (archivo temporal sin versionar) | **Borrado.** | — |
 
-### Por hacer
-1. `ModifiedAt` al guardar (Persistence, con pruebas).
-2. Ramas nuevas que heredan el tipo de la rama del padre (Core, con pruebas de deshacer y rehacer).
-3. Renombrar bibliotecas: «Propiedades…» en Formato > Estilos (App, y Persistence si hace falta).
-4. «Formato de la selección» en el panel Propiedades: comandos `SetNodeStyleOverrideCommand` y `SetConnectorStyleOverrideCommand` en Core, con pruebas, y la sección del panel en la App.
+### Hecho (0.10.0)
+- **Persistence**: `TmmFile.Save` escribe la hora de guardado en `<metadata modified>`; la sobrecarga con `TimeProvider` permite fijarla en las pruebas. `TmmWriter.Write` sigue escribiendo el mapa tal cual.
+- **Core**:
+  - `MindMap.GetDefaultBranchTypeId`: la rama de un hijo nuevo toma el tipo de la rama de su padre (Jerárquico para los hijos del central). Los cambios locales de la rama del padre no se heredan.
+  - `SetNodeStyleOverrideCommand` y `SetConnectorStyleOverrideCommand`: cambian los cambios locales de varios elementos con una función (así se conservan los demás cambios de cada uno) y guardan como `null` los que se quedan vacíos (`IsEmpty`). `Clear` los quita. Incluidos en las pruebas encadenadas.
+- **App**:
+  - Panel Propiedades > Formato de la selección (`SelectionFormatViewModel`): forma, relleno, color y grosor del borde, color y tamaño del texto, negrita y cursiva de los nodos; color, grosor, patrón y terminaciones de los conectores; «Quitar cambios de formato». El panel tiene barra de desplazamiento.
+  - Formato > Estilos > Propiedades…: nombre y descripción de las bibliotecas de Mis estilos (`StyleLibraryStore.UpdateProperties`); el archivo cambia de nombre y la predeterminada se conserva.
+
+### Decisiones tomadas (0.10.0)
+| Decisión | Motivo |
+|---|---|
+| Los comandos de estilo local reciben una función, no los valores finales | Cambiar una propiedad en varios elementos conserva el resto de cambios locales de cada uno. |
+| Los controles muestran el estilo efectivo del elemento principal de la selección | Con una selección mixta no hay un único valor que mostrar; el cambio se aplica a todos. |
+| Los números del panel se aplican con Intro o al salir del cuadro, y se acotan a los rangos del editor de tipos | Evita un paso de deshacer por cada tecla y valores que no se pueden dibujar. |
+| El panel no ofrece todas las propiedades del estilo (degradado, sombra, márgenes, fuente, recorrido, etiqueta…) | Son las de uso más frecuente; para lo demás está el editor de tipos. Se pueden añadir sin cambiar Core ni el formato. |
+| Renombrar una biblioteca con el nombre de otra se rechaza con un aviso | Igual que importar, no se sustituye una biblioteca sin querer. |
+| Versión 0.10.0 | Funcionalidad nueva y compatible; el formato de archivo no cambia. |
+
+### Verificación
+- 0.10.0: `dotnet build` sin avisos y `dotnet test` con 876 pruebas correctas (823 en la 0.9.0). Cada commit compila y pasa sus pruebas por separado.
+- La aplicación arranca, abre `samples/ejemplo.tmm` y muestra la sección «Formato de la selección» en el panel.
+- Pendiente: que el responsable pruebe a mano la sección con nodos y conectores seleccionados y Formato > Estilos > Propiedades…
 
 ## Próximas fases (orientativo, según el plan de `interaccion_con_claude.md`)
 - Fase 10: grupos y nodos de texto plano (activa Agrupar y Desagrupar).
