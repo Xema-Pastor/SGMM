@@ -69,7 +69,7 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 
 ### Pendiente (pasa a la fase 5)
 - Comandos de dominio y pila de deshacer y rehacer. La base y los primeros comandos se adelantaron a la fase 4.
-- Borrar estilos de la paleta (sin borrar los integrados ni los que están en uso).
+- ~~Borrar estilos de la paleta (sin borrar los integrados ni los que están en uso)~~: cerrado el 2026-12-26. Resuelto para los tipos de nodo (fase 7) y de conector (fase 8); los tipos de grupo llegan con su editor en la fase 10.
 
 ## Fase 3: formato de archivo propio ✅
 
@@ -132,7 +132,7 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - 0.4.0: `dotnet build` sin avisos y `dotnet test` con 261 pruebas correctas (213 en la 0.3.0). Verificado a mano el 2026-12-23 por el responsable: todo funciona; la lista de recientes mostraba archivos borrados y se corrigió.
 
 ### Pendiente
-- Al guardar no se actualiza `MapMetadata.ModifiedAt`, y `MindMap.Title` no cambia con el texto del nodo central: hace falta un comando en Core (propuesto para la fase 5). El título se resolvió en la fase 5; la fecha sigue pendiente.
+- Al guardar no se actualiza `MapMetadata.ModifiedAt`, y `MindMap.Title` no cambia con el texto del nodo central: hace falta un comando en Core (propuesto para la fase 5). El título se resolvió en la fase 5; para la fecha, véase [Decisiones sobre los pendientes](#decisiones-sobre-los-pendientes-2026-12-26).
 - ~~La fase 6 prevé Espacio para plegar y desplegar ramas: hay que distinguir pulsar Espacio de mantenerlo para desplazar el lienzo~~: resuelto en la fase 6.
 - Las conexiones libres que traiga un archivo se dibujan como una línea discontinua recta; su creación llegó en la fase 5; su edición y sus estilos llegan en la fase 8.
 - ~~La App no tiene proyecto de pruebas~~: desde la fase 6 existe `tests/SGMM.App.Tests` para la lógica que no necesita ventanas.
@@ -172,9 +172,9 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - Pendiente: que el responsable pruebe a mano los gestos (Alt + arrastrar, Ctrl + arrastrar desde el borde, Reconectar a…, Supr con más de 10 nodos).
 
 ### Pendiente
-- `MapMetadata.ModifiedAt` sigue sin actualizarse al guardar. Hacerlo con un comando dejaría un paso «Guardar» en el historial; parece más adecuado que lo ponga Persistence al escribir. Queda para decidir.
+- `MapMetadata.ModifiedAt` sigue sin actualizarse al guardar. Decidido el 2026-12-26: lo pondrá Persistence al escribir (véase [Decisiones sobre los pendientes](#decisiones-sobre-los-pendientes-2026-12-26)).
 - Las conexiones libres aún no se pueden seleccionar ni borrar sueltas (se borran con sus nodos o con Deshacer). Su edición llega en la fase 8.
-- Borrar estilos de la paleta (pendiente de la fase 2): no se ha hecho porque no hay interfaz de estilos hasta la fase 7.
+- ~~Borrar estilos de la paleta (pendiente de la fase 2)~~: resuelto en las fases 7 y 8.
 
 ## Fase 6: atajos de teclado centralizados ✅
 
@@ -213,7 +213,7 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 ### Pendiente
 - Duplicar coloca la copia debajo del original y puede taparse con otros nodos hasta que lleguen las disposiciones automáticas (fase 11).
 - Las opciones desactivadas (agrupar, desagrupar, vínculo, imprimir y exportar) se activarán en sus fases.
-- Siguen pendientes de fases anteriores: `MapMetadata.ModifiedAt` al guardar, seleccionar y borrar conexiones libres sueltas y borrar estilos de la paleta.
+- Siguen pendientes de fases anteriores: `MapMetadata.ModifiedAt` al guardar y seleccionar y borrar conexiones libres sueltas (resuelto en la fase 8). Borrar estilos de la paleta se resolvió en las fases 7 y 8.
 
 ## Fase 7: tipos de nodo y configuración general ✅
 
@@ -255,9 +255,9 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 
 ### Pendiente
 - Cambiar un tipo a uno más grande puede hacer que los nodos se solapen: las posiciones no se recalculan hasta las disposiciones automáticas (fase 11).
-- En tema oscuro, los iconos de la barra de herramientas se ven algo apagados.
+- ~~En tema oscuro, los iconos de la barra de herramientas se ven algo apagados~~: el responsable confirma el 2026-12-26 que se ven bien.
 - La vista previa del editor muestra un único nodo; no hay vista previa del lienzo completo mientras se edita.
-- Los cambios locales de estilo de un nodo (`NodeStyleOverride`) existen en el modelo y el formato, pero aún no hay interfaz para editarlos.
+- Los cambios locales de estilo de un nodo (`NodeStyleOverride`) existen en el modelo y el formato, pero aún no hay interfaz para editarlos. Decidido el 2026-12-26: sección «Formato de la selección» en el panel Propiedades.
 - Siguen pendientes de fases anteriores: `MapMetadata.ModifiedAt` al guardar y seleccionar y borrar conexiones libres sueltas (resuelto en la fase 8). Borrar estilos de conector y de grupo llegará con sus editores (fases 8 a 10).
 
 ## Fase 8: tipos de conector ✅
@@ -296,10 +296,10 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - Pendiente: que el responsable pruebe a mano el arrastre de los puntos de control, la selección de conectores y el editor.
 
 ### Pendiente
-- Las ramas nuevas toman siempre el tipo Jerárquico, aunque la rama del padre tenga otro.
-- La etiqueta va siempre en el punto medio del recorrido; no se puede arrastrar.
-- Los cambios locales de estilo de un conector (`ConnectorStyleOverride`) existen en el modelo y el formato, pero aún no hay interfaz para editarlos.
-- No se puede llegar a un conector con el teclado.
+- Las ramas nuevas toman siempre el tipo Jerárquico, aunque la rama del padre tenga otro. Decidido el 2026-12-26: heredarán el tipo de la rama del padre.
+- ~~La etiqueta va siempre en el punto medio del recorrido; no se puede arrastrar~~: el responsable decide el 2026-12-26 dejarlo así.
+- Los cambios locales de estilo de un conector (`ConnectorStyleOverride`) existen en el modelo y el formato, pero aún no hay interfaz para editarlos. Decidido el 2026-12-26: sección «Formato de la selección» en el panel Propiedades.
+- No se puede llegar a un conector con el teclado. Aplazado el 2026-12-26 hasta que se trabaje la accesibilidad.
 
 ## Fase 9: bibliotecas de estilos reutilizables ✅
 
@@ -333,10 +333,35 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - Pendiente: que el responsable pruebe a mano la ventana en la aplicación (aplicar, guardar, importar, exportar, predeterminada y carpeta corporativa) y revise los colores de «Corporativo TYPSA» con la guía de imagen corporativa.
 
 ### Pendiente
-- Los colores de «Corporativo TYPSA» (rojo `#C8102E` y gris `#3C3C3B`) son una propuesta; hay que ajustarlos a la guía oficial.
+- Los colores de «Corporativo TYPSA» (rojo `#C8102E` y gris `#3C3C3B`) son una propuesta; hay que ajustarlos a la guía oficial. El responsable decide el 2026-12-26 dejarlos así por el momento.
 - Aplicar un estilo con nodos más grandes puede hacer que se solapen: las posiciones no se recalculan hasta las disposiciones automáticas (fase 11).
 - No hay editor de tipos de grupo (fase 10); las bibliotecas ya los guardan y los aplican.
-- No se puede renombrar ni editar la descripción de una biblioteca guardada: hay que volver a guardarla.
+- No se puede renombrar ni editar la descripción de una biblioteca guardada: hay que volver a guardarla. Decidido el 2026-12-26: botón «Propiedades…» en Formato > Estilos.
+
+## Decisiones sobre los pendientes (2026-12-26)
+
+El responsable revisó los pendientes de las fases 1 a 9 y decidió:
+
+| Pendiente | Decisión | Motivo |
+|---|---|---|
+| `MapMetadata.ModifiedAt` no se actualiza | **Lo pone Persistence al guardar**: `TmmFile.Save` escribe la fecha actual en el archivo (con un reloj que se puede sustituir en las pruebas). El mapa en memoria no cambia. | No deja un paso «Guardar» en el historial ni necesita una excepción a la regla de los comandos (CLAUDE.md §3). La interfaz no muestra la fecha. |
+| Tipo de las ramas nuevas | **Heredan el tipo de la rama del padre**; los hijos del nodo central usan Jerárquico. Duplicar sigue copiando la rama y reconectar conserva el tipo de la rama. | Una rama con un tipo propio mantiene su aspecto al crecer, como en otras herramientas de mapas mentales. No cambia el formato. |
+| Mover la etiqueta de un conector | **Se deja como está**: siempre en el punto medio del recorrido. | No compensa cambiar el formato por ello. |
+| Llegar a un conector con el teclado | **Aplazado** hasta que se trabaje la accesibilidad. | — |
+| Interfaz para los cambios locales de estilo | **Sección «Formato de la selección» en el panel Propiedades** para los nodos y conectores seleccionados, con «Quitar cambios locales». Cada cambio es un paso de deshacer. | Retocar un elemento sin abrir ventanas ni crear tipos. |
+| Renombrar una biblioteca de estilos | **Botón «Propiedades…» en Formato > Estilos** (nombre y descripción), solo en Mis estilos. | Las corporativas y los ejemplos son de solo lectura. |
+| Borrar estilos de la paleta | **Cerrado**: resuelto en las fases 7 y 8; los tipos de grupo llegan con su editor en la fase 10. | — |
+| Solapamientos al duplicar, cambiar de tipo o aplicar estilos | **Esperar a la fase 11** (disposiciones automáticas). | Un arreglo provisional se tiraría después. |
+| Colores de «Corporativo TYPSA» | **Se dejan como están** por el momento. | — |
+| Iconos apagados en tema oscuro | **Cerrado**: el responsable confirma que se ven bien. | — |
+| Pruebas a mano de las fases 5 a 9 | **Siguen pendientes.** | — |
+| `samples/borrar.tmm` (archivo temporal sin versionar) | **Borrado.** | — |
+
+### Por hacer
+1. `ModifiedAt` al guardar (Persistence, con pruebas).
+2. Ramas nuevas que heredan el tipo de la rama del padre (Core, con pruebas de deshacer y rehacer).
+3. Renombrar bibliotecas: «Propiedades…» en Formato > Estilos (App, y Persistence si hace falta).
+4. «Formato de la selección» en el panel Propiedades: comandos `SetNodeStyleOverrideCommand` y `SetConnectorStyleOverrideCommand` en Core, con pruebas, y la sección del panel en la App.
 
 ## Próximas fases (orientativo, según el plan de `interaccion_con_claude.md`)
 - Fase 10: grupos y nodos de texto plano (activa Agrupar y Desagrupar).
