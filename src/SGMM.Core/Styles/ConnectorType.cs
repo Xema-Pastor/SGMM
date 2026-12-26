@@ -152,6 +152,11 @@ public sealed record ConnectorType
 /// </summary>
 public sealed record ConnectorStyleOverride
 {
+    private static readonly ConnectorStyleOverride Empty = new();
+
+    /// <summary>Indica si no cambia ninguna propiedad.</summary>
+    public bool IsEmpty => this == Empty;
+
     /// <summary>Color de la línea.</summary>
     public ColorRgba? Color { get; init; }
 

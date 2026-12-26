@@ -1,6 +1,7 @@
 using SGMM.Core.Commands;
 using SGMM.Core.Geometry;
 using SGMM.Core.Model;
+using SGMM.Core.Styles;
 using SGMM.Core.Tests.Model;
 
 namespace SGMM.Core.Tests.Commands;
@@ -40,6 +41,9 @@ public class EncadenadoTests
         var duplicar = new DuplicateNodesCommand(mapa, [_arbol.A.Id], _ => (0, 120));
         Paso(duplicar);
         Paso(new SetCollapsedCommand(mapa, [_arbol.A.Id, duplicar.Copies[0].Id], collapsed: true));
+        Paso(new SetNodeStyleOverrideCommand(mapa, [nuevo, _arbol.A2.Id], o => (o ?? new NodeStyleOverride()) with { IsBold = true }, "Negrita"));
+        Paso(new SetConnectorStyleOverrideCommand(mapa, [mapa.FindHierarchicalConnector(nuevo)!.Id], o => (o ?? new ConnectorStyleOverride()) with { Thickness = 3 }, "Grosor"));
+        Paso(SetNodeStyleOverrideCommand.Clear(mapa, [_arbol.A2.Id]));
         Paso(new DeleteNodesCommand(mapa, [_arbol.A1a.Id, _arbol.A2.Id]));
         Paso(new ReparentNodeCommand(mapa, _arbol.B.Id, _arbol.A.Id, index: 0));
         Paso(new DeleteNodesCommand(mapa, [_arbol.B.Id]));

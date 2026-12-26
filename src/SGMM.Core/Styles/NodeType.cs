@@ -137,6 +137,11 @@ public sealed record NodeType
 /// </summary>
 public sealed record NodeStyleOverride
 {
+    private static readonly NodeStyleOverride Empty = new();
+
+    /// <summary>Indica si no cambia ninguna propiedad.</summary>
+    public bool IsEmpty => this == Empty;
+
     /// <summary>Forma del contorno.</summary>
     public string? Shape { get; init; }
 
