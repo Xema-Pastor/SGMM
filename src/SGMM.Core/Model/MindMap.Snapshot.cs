@@ -20,7 +20,7 @@ public sealed partial class MindMap
     ///   <item>Paleta: se descartan los estilos sin Id o con el Id repetido y se añaden los integrados que falten.</item>
     ///   <item>Estilos que no están en la paleta: se sustituyen por el estilo integrado que corresponde.</item>
     ///   <item>Ids de nodo, conector o grupo repetidos: se asigna un Id nuevo.</item>
-    ///   <item>Nodo sin rama: se crea una rama con el estilo predeterminado. Rama en el nodo central: se descarta.</item>
+    ///   <item>Nodo sin rama: se crea una rama con el estilo predeterminado. Rama en el nodo central o en un nodo libre: se descarta.</item>
     ///   <item>Enlaces a nodos que no existen o al propio nodo: se descartan.</item>
     ///   <item>Conexiones libres entre nodos que no existen o de un nodo consigo mismo: se descartan.</item>
     ///   <item>Grupos: se quitan los miembros que no existen o repetidos, y se descartan los grupos que se quedan vacíos.</item>
@@ -57,35 +57,32 @@ public sealed partial class MindMap
             Problem("El nodo central no puede tener rama; se descarta.");
         }
 
-        var root = RestoreNode(rootSnapshot, rootSnapshot.Id, BuiltInStyleIds.CentralNode, palette, Problem);
+        var root = RestoreNode(rootSnapshot, rootSnapshot.Id, BuiltInStyleIds.CentralNode, palette, Problem, isRoot: true);
         var map = new MindMap(snapshot.Id, snapshot.Title, snapshot.Metadata, root, palette)
         {
             Settings = snapshot.Settings ?? new GeneralSettings(),
         };
 
-        // Recorrido iterativo en preorden, para no agotar la pila con árboles muy profundos.
-        var pending = new Stack<(NodeSnapshot Snapshot, Guid ParentId)>();
-        PushChildrenReversed(rootSnapshot, root.Id, pending);
-        while (pending.TryPop(out var entry))
+        map.RestoreSubtree(rootSnapshot, root.Id, palette, connectorIds, Problem);
+        foreach (var floatingSnapshot in snapshot.FloatingNodes ?? [])
         {
-            var nodeSnapshot = entry.Snapshot;
-            var id = nodeSnapshot.Id;
+            var id = floatingSnapshot.Id;
             if (map._nodes.ContainsKey(id))
             {
                 Problem($"El Id de nodo {id} está repetido; se le asigna uno nuevo.");
                 id = Guid.NewGuid();
             }
 
-            var fallbackType = DefaultNodeTypeId(entry.ParentId == root.Id, nodeSnapshot.Kind);
-            var node = RestoreNode(nodeSnapshot, id, fallbackType, palette, Problem);
-            node.ParentId = entry.ParentId;
-            var branch = RestoreBranch(nodeSnapshot.Branch, entry.ParentId, id, palette, connectorIds, Problem);
+            if (floatingSnapshot.Branch is not null)
+            {
+                Problem($"El nodo libre {id} no puede tener rama; se descarta.");
+            }
 
-            map._nodes.Add(id, node);
+            var floating = RestoreNode(floatingSnapshot, id, GetDefaultFloatingNodeTypeId(floatingSnapshot.Kind), palette, Problem);
+            map._nodes.Add(id, floating);
             map._childIds.Add(id, []);
-            map._childIds[entry.ParentId].Add(id);
-            map._connectors.Add(branch);
-            PushChildrenReversed(nodeSnapshot, id, pending);
+            map._floatingIds.Add(id);
+            map.RestoreSubtree(floatingSnapshot, id, palette, connectorIds, Problem);
         }
 
         map.RemoveInvalidLinks(Problem);
@@ -105,6 +102,12 @@ public sealed partial class MindMap
         // Se construye de las hojas hacia arriba (preorden recorrido al revés), sin recursión.
         var preorder = new List<Node> { Root };
         CollectDescendants(Root.Id, preorder);
+        foreach (var floatingId in _floatingIds)
+        {
+            preorder.Add(_nodes[floatingId]);
+            CollectDescendants(floatingId, preorder);
+        }
+
         var built = new Dictionary<Guid, NodeSnapshot>(preorder.Count);
         for (var i = preorder.Count - 1; i >= 0; i--)
         {
@@ -137,9 +140,39 @@ public sealed partial class MindMap
             ConnectorTypes = [.. Palette.ConnectorTypes],
             GroupTypes = [.. Palette.GroupTypes],
             Root = built[Root.Id],
+            FloatingNodes = [.. _floatingIds.Select(id => built[id])],
             FreeConnectors = [.. _connectors.Where(c => !c.IsHierarchical).Select(ToConnectorSnapshot)],
             Groups = [.. _groups.Select(g => new GroupSnapshot { Id = g.Id, MemberIds = [.. g.MemberIds], GroupTypeId = g.GroupTypeId })],
         };
+    }
+
+    /// <summary>Reconstruye los descendientes de un nodo ya restaurado.</summary>
+    private void RestoreSubtree(NodeSnapshot topSnapshot, Guid topId, StylePalette palette, HashSet<Guid> connectorIds, Action<string> problem)
+    {
+        // Recorrido iterativo en preorden, para no agotar la pila con árboles muy profundos.
+        var pending = new Stack<(NodeSnapshot Snapshot, Guid ParentId)>();
+        PushChildrenReversed(topSnapshot, topId, pending);
+        while (pending.TryPop(out var entry))
+        {
+            var nodeSnapshot = entry.Snapshot;
+            var id = nodeSnapshot.Id;
+            if (_nodes.ContainsKey(id))
+            {
+                problem($"El Id de nodo {id} está repetido; se le asigna uno nuevo.");
+                id = Guid.NewGuid();
+            }
+
+            var fallbackType = DefaultNodeTypeId(entry.ParentId == Root.Id, nodeSnapshot.Kind);
+            var node = RestoreNode(nodeSnapshot, id, fallbackType, palette, problem);
+            node.ParentId = entry.ParentId;
+            var branch = RestoreBranch(nodeSnapshot.Branch, entry.ParentId, id, palette, connectorIds, problem);
+
+            _nodes.Add(id, node);
+            _childIds.Add(id, []);
+            _childIds[entry.ParentId].Add(id);
+            _connectors.Add(branch);
+            PushChildrenReversed(nodeSnapshot, id, pending);
+        }
     }
 
     private static void PushChildrenReversed(NodeSnapshot parent, Guid parentId, Stack<(NodeSnapshot, Guid)> stack)
@@ -151,7 +184,7 @@ public sealed partial class MindMap
         }
     }
 
-    private static Node RestoreNode(NodeSnapshot snapshot, Guid id, string fallbackTypeId, StylePalette palette, Action<string> problem)
+    private static Node RestoreNode(NodeSnapshot snapshot, Guid id, string fallbackTypeId, StylePalette palette, Action<string> problem, bool isRoot = false)
     {
         ArgumentNullException.ThrowIfNull(snapshot.Text);
         var kind = snapshot.Kind;
@@ -170,6 +203,7 @@ public sealed partial class MindMap
 
         var node = new Node(id, kind, snapshot.Text, typeId)
         {
+            IsRoot = isRoot,
             Position = snapshot.Position,
             Size = snapshot.Size,
             StyleOverride = snapshot.StyleOverride,

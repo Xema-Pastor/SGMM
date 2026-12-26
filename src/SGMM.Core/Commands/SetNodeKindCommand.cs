@@ -76,7 +76,7 @@ public sealed class SetNodeKindCommand : IUndoableCommand
             old[i] = (node.Kind, node.NodeTypeId);
             if (IsBuiltInTypeOf(node.Kind, node.NodeTypeId))
             {
-                node.NodeTypeId = _map.GetDefaultNodeTypeId(node.ParentId!.Value, _kind);
+                node.NodeTypeId = _map.DefaultNodeTypeIdFor(node, _kind);
             }
 
             node.Kind = _kind;

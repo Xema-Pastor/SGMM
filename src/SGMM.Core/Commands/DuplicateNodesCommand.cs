@@ -133,12 +133,20 @@ public sealed class DuplicateNodesCommand : IUndoableCommand
     private Node CopySubtree(Guid originalId, double dx, double dy)
     {
         var original = _map.GetNode(originalId);
-        var parentId = original.ParentId!.Value;
-        var siblings = _map.GetChildren(parentId);
-        var index = 0;
-        while (siblings[index].Id != originalId)
+        var parentId = original.ParentId;
+        int index;
+        if (parentId is Guid p)
         {
-            index++;
+            var siblings = _map.GetChildren(p);
+            index = 0;
+            while (siblings[index].Id != originalId)
+            {
+                index++;
+            }
+        }
+        else
+        {
+            index = _map.IndexOfFloating(originalId);
         }
 
         var subtree = new List<Node> { original };
@@ -149,9 +157,11 @@ public sealed class DuplicateNodesCommand : IUndoableCommand
         Node? rootCopy = null;
         foreach (var node in subtree)
         {
-            var copy = node == original
-                ? _map.AddChild(parentId, node.Text, node.Kind, index + 1, node.NodeTypeId)
-                : _map.AddChild(copyOf[node.ParentId!.Value], node.Text, node.Kind, null, node.NodeTypeId);
+            var copy = node != original
+                ? _map.AddChild(copyOf[node.ParentId!.Value], node.Text, node.Kind, null, node.NodeTypeId)
+                : parentId is Guid parent
+                    ? _map.AddChild(parent, node.Text, node.Kind, index + 1, node.NodeTypeId)
+                    : _map.AddFloatingNode(node.Text, node.Kind, node.NodeTypeId, index + 1);
             copyOf.Add(node.Id, copy.Id);
             rootCopy ??= copy;
 
@@ -161,7 +171,10 @@ public sealed class DuplicateNodesCommand : IUndoableCommand
             copy.Icon = node.Icon;
             copy.IsCollapsed = node.IsCollapsed;
             copy.Notes = node.Notes;
-            CopyConnectorDetails(_map.FindHierarchicalConnector(node.Id)!, _map.FindHierarchicalConnector(copy.Id)!, dx, dy);
+            if (_map.FindHierarchicalConnector(node.Id) is Connector branch)
+            {
+                CopyConnectorDetails(branch, _map.FindHierarchicalConnector(copy.Id)!, dx, dy);
+            }
         }
 
         // Enlaces, cuando ya existen todas las copias a las que pueden apuntar.

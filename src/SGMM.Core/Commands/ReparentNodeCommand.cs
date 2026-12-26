@@ -4,7 +4,7 @@ namespace SGMM.Core.Commands;
 
 /// <summary>
 /// Reconecta un nodo (con su subárbol) a otro padre, o lo cambia de posición entre sus hermanos.
-/// Su rama pasa a salir del nuevo padre.
+/// Su rama pasa a salir del nuevo padre. Si es un nodo libre, se enlaza al padre con una rama nueva.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -16,19 +16,24 @@ namespace SGMM.Core.Commands;
 /// <see cref="Styles.BuiltInStyleIds.IsLevelNodeType(string?)"/>), pasa al que corresponde a su nuevo
 /// nivel: «Principal» si cuelga del nodo central y «Secundario» si no. Los demás tipos se conservan.
 /// </para>
+/// <para>
+/// La rama nueva de un nodo libre toma el tipo de <see cref="MindMap.GetDefaultBranchTypeId"/>. Al
+/// deshacer, el nodo vuelve a ser libre en la misma posición de la lista; al rehacer se usa la misma rama.
+/// </para>
 /// </remarks>
 public sealed class ReparentNodeCommand : IUndoableCommand
 {
     private readonly MindMap _map;
     private readonly int? _requestedIndex;
-    private Guid _oldParentId;
+    private Guid? _oldParentId;
     private int _oldIndex;
     private string? _oldTypeId;
+    private Connector? _newBranch;
     private bool _applied;
 
     /// <summary>Prepara el comando.</summary>
     /// <param name="map">Mapa.</param>
-    /// <param name="nodeId">Nodo que se reconecta.</param>
+    /// <param name="nodeId">Nodo que se reconecta (con padre o libre).</param>
     /// <param name="newParentId">Nuevo padre.</param>
     /// <param name="index">Posición entre los nuevos hermanos; <see langword="null"/> para el final.</param>
     /// <exception cref="KeyNotFoundException">Si el nodo o el nuevo padre no existen.</exception>
@@ -70,12 +75,21 @@ public sealed class ReparentNodeCommand : IUndoableCommand
         }
 
         var node = _map.GetNode(NodeId);
-        var oldParentId = node.ParentId ?? throw new InvalidOperationException("El nodo central no se puede reconectar.");
-        var oldIndex = IndexAmongSiblings(oldParentId);
+        if (node.IsFloating)
+        {
+            _oldParentId = null;
+            _oldIndex = _map.IndexOfFloating(NodeId);
+            _newBranch ??= new Connector(Guid.NewGuid(), NewParentId, NodeId, _map.GetDefaultBranchTypeId(NewParentId), isHierarchical: true);
+            _map.AttachFloating(NodeId, NewParentId, _requestedIndex, _newBranch);
+        }
+        else
+        {
+            var oldParentId = node.ParentId ?? throw new InvalidOperationException("El nodo central no se puede reconectar.");
+            _oldIndex = IndexAmongSiblings(oldParentId);
+            _oldParentId = oldParentId;
+            _map.Reparent(NodeId, NewParentId, _requestedIndex);
+        }
 
-        _map.Reparent(NodeId, NewParentId, _requestedIndex);
-        _oldParentId = oldParentId;
-        _oldIndex = oldIndex;
         _oldTypeId = node.NodeTypeId;
         if (Styles.BuiltInStyleIds.IsLevelNodeType(node.NodeTypeId))
         {
@@ -93,7 +107,15 @@ public sealed class ReparentNodeCommand : IUndoableCommand
             throw new InvalidOperationException("El comando no está aplicado.");
         }
 
-        _map.Reparent(NodeId, _oldParentId, _oldIndex);
+        if (_oldParentId is Guid oldParentId)
+        {
+            _map.Reparent(NodeId, oldParentId, _oldIndex);
+        }
+        else
+        {
+            _map.Detach(NodeId, _oldIndex);
+        }
+
         _map.GetNode(NodeId).NodeTypeId = _oldTypeId!;
         _applied = false;
     }

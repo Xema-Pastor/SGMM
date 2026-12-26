@@ -30,11 +30,17 @@ public sealed class Node
     /// <summary>Identificador único.</summary>
     public Guid Id { get; }
 
-    /// <summary>Id del nodo padre; <see langword="null"/> solo en el nodo central.</summary>
+    /// <summary>Id del nodo padre; <see langword="null"/> en el nodo central y en los nodos libres.</summary>
     public Guid? ParentId { get; internal set; }
 
     /// <summary>Indica si es el nodo central del mapa.</summary>
-    public bool IsRoot => ParentId is null;
+    public bool IsRoot { get; internal init; }
+
+    /// <summary>
+    /// Indica si es un nodo libre: no es el central y no cuelga de ningún nodo (no tiene rama). Puede
+    /// tener hijos.
+    /// </summary>
+    public bool IsFloating => ParentId is null && !IsRoot;
 
     /// <summary>Clase de nodo.</summary>
     public NodeKind Kind { get; internal set; }

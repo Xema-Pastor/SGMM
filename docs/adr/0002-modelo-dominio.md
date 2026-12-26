@@ -11,6 +11,7 @@
 | 2026-12-22 | Versión inicial, publicada en 0.1.0. |
 | 2026-12-22 | Revisión tras las decisiones del responsable del proyecto: aplicación sencilla. Se eliminan los elementos sueltos (iconos e imágenes en el lienzo), las imágenes en nodos, las bibliotecas de formas y la biblioteca de estilos compartida. Se añaden una paleta de estilos propia de cada mapa y los cambios locales de estilo en nodos y conectores. Los enlaces a un nodo borrado se borran. Los grupos solo contienen nodos. |
 | 2026-12-26 | Fase 7 (tipos de nodo): la forma de un tipo deja de ser una lista cerrada (`ShapeKind`) y pasa a ser un identificador abierto (`ShapeIds`), para poder añadir más adelante bibliotecas de formas sin tocar el modelo ni el formato. Los tipos de nodo amplían sus propiedades y aparece el tipo integrado «Principal». |
+| 2026-12-26 | Fase 10 (grupos y texto plano): se revisa la decisión 1. El mapa admite **nodos libres**, sin padre ni rama, además del central. |
 
 ## Contexto
 
@@ -25,7 +26,7 @@ SGMM necesita un modelo de dominio en `SGMM.Core` que represente un mapa mental:
 
 Las tomó el responsable del proyecto:
 
-1. **Sin elementos sueltos.** No hay nodos flotantes ni iconos o imágenes sueltos en el lienzo. Todo lo que se ve es un nodo del árbol, un conector o un grupo.
+1. **Nodos libres, sin otros elementos sueltos.** Además del árbol del nodo central, el mapa puede tener nodos libres: no cuelgan de nadie, no tienen rama y se colocan en cualquier sitio del lienzo (por ejemplo, un texto plano). Un nodo libre puede tener hijos y se puede enlazar a otro nodo; un nodo con padre se puede desenlazar y pasa a ser libre. No hay iconos ni imágenes sueltos. Todo lo que se ve es un nodo, un conector o un grupo. (Revisado el 2026-12-26, fase 10: antes no había nodos flotantes.)
 2. **Sin imágenes.** Un nodo puede llevar **un icono** que le da significado (prioridad, estado, aviso…), pero no imágenes.
 3. **Sin diagramas de flujo, de momento.** Los conectores solo unen nodos. La forma de un tipo de nodo es un identificador abierto (`ShapeIds`): Core solo conoce las formas integradas (rectángulo, rectángulo redondeado, elipse, círculo, hexágono, rombo, paralelogramo, cápsula, subrayado y sin borde) y valida la sintaxis del identificador. Cómo se dibuja cada forma lo decide la aplicación con su registro de formas (`IShapeRenderer` y `ShapeRegistry` en `SGMM.App`), de modo que una biblioteca de formas futura (diagrama de flujo, imágenes) se añade registrando formas nuevas, sin cambiar el modelo ni el formato. (Revisado el 2026-12-26: antes era una lista cerrada, `ShapeKind`.)
 4. **Estilos por mapa.** Cada mapa tiene su propia paleta de estilos y viaja con ella. No hay bibliotecas de estilos compartidas ni centralizadas.
@@ -48,10 +49,11 @@ Las tomó el responsable del proyecto:
 
 Toda la estructura se consulta y se modifica a través de `MindMap`, que mantiene estas invariantes:
 
-- **Un único nodo central** (`Root`), creado en `MindMap.Create`. Es el único nodo con `ParentId` nulo, **no se puede borrar** y no se puede colgar de otro nodo.
+- **Un único nodo central** (`Root`, con `IsRoot`), creado en `MindMap.Create`. **No se puede borrar** y no se puede colgar de otro nodo.
+- **Nodos libres.** Los nodos sin padre que no son el central (`IsFloating`) están en `FloatingNodes`, en orden. Se crean con `AddFloatingNode` (comando `AddFloatingNodeCommand`), se enlazan a un padre con `AttachFloating` (comando `ReparentNodeCommand`, que crea la rama) y un nodo con padre pasa a ser libre con `Detach` (comando `DetachNodesCommand`, que quita la rama). Los nodos forman así un bosque: todo nodo llega al central o a un nodo libre.
 - **Árbol sin ciclos.** `Reparent` rechaza como nuevo padre el propio nodo y sus descendientes. `CanReparent` permite consultarlo antes, por ejemplo para pintar el arrastre.
 - **Orden de los hijos.** Es significativo, porque lo usará la disposición automática. `MindMap` guarda internamente la lista ordenada de hijos de cada nodo. `Node.ParentId` es la vista desde el hijo.
-- **Una rama por nodo.** Cada nodo que no es el central tiene exactamente un conector jerárquico (`IsHierarchical = true`), que va de su padre a él. Lo crea `AddChild` y lo actualiza `Reparent`. Existe como objeto para guardar el estilo, los cambios locales, la etiqueta y los puntos de control de esa rama.
+- **Una rama por nodo con padre.** Cada nodo que tiene padre tiene exactamente un conector jerárquico (`IsHierarchical = true`), que va de su padre a él. Lo crea `AddChild` y lo actualiza `Reparent`. Existe como objeto para guardar el estilo, los cambios locales, la etiqueta y los puntos de control de esa rama.
 - **Conectores y grupos solo de nodos.** Los conectores solo unen nodos que existen. Los grupos solo contienen nodos y **nunca están vacíos**.
 - **Enlaces a nodos siempre válidos.** Un `LinkRef` de clase `Node` siempre apunta a un nodo que existe. Al borrar un nodo, se borran los enlaces de otros nodos que apuntaban a él. Los enlaces externos (URL, archivo u otro mapa) no se comprueban.
 - **Estilos en la paleta.** Todo estilo al que se refiere un nodo, conector o grupo existe en la paleta del mapa. `AddChild`, `AddConnector` y `AddGroup` lo comprueban.

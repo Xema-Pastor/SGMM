@@ -10,9 +10,13 @@ namespace SGMM.Core.Model;
 /// <remarks>
 /// <para>Invariantes que mantiene esta clase:</para>
 /// <list type="bullet">
-///   <item>Hay exactamente un nodo central (<see cref="Root"/>); es el único sin padre y no se puede borrar.</item>
-///   <item>Los nodos forman un árbol: no hay ciclos y todo nodo llega al central.</item>
-///   <item>Cada nodo que no es el central tiene exactamente un conector jerárquico, desde su padre.</item>
+///   <item>Hay exactamente un nodo central (<see cref="Root"/>), que no se puede borrar.</item>
+///   <item>
+///     Además del central, puede haber nodos libres (<see cref="FloatingNodes"/>): sin padre ni rama,
+///     colocados donde se quiera en el lienzo. Pueden tener hijos.
+///   </item>
+///   <item>Los nodos forman un bosque: no hay ciclos y todo nodo llega al central o a un nodo libre.</item>
+///   <item>Cada nodo que tiene padre tiene exactamente un conector jerárquico, desde su padre.</item>
 ///   <item>Los conectores solo unen nodos que existen. Los grupos solo contienen nodos y nunca están vacíos.</item>
 ///   <item>Los enlaces a nodos siempre apuntan a nodos que existen.</item>
 ///   <item>Todo estilo al que se refiere un elemento existe en la <see cref="Palette"/> del mapa.</item>
@@ -28,6 +32,7 @@ public sealed partial class MindMap
     private readonly Dictionary<Guid, List<Guid>> _childIds = [];
     private readonly List<Connector> _connectors = [];
     private readonly List<Group> _groups = [];
+    private readonly List<Guid> _floatingIds = [];
 
     private MindMap(Guid id, string title, MapMetadata metadata, Node root, StylePalette palette)
     {
@@ -69,6 +74,9 @@ public sealed partial class MindMap
     /// <summary>Grupos.</summary>
     public IReadOnlyList<Group> Groups { get; }
 
+    /// <summary>Nodos libres (sin padre ni rama, distintos del central), en orden.</summary>
+    public IReadOnlyList<Node> FloatingNodes => [.. _floatingIds.Select(id => _nodes[id])];
+
     /// <summary>
     /// Crea un mapa nuevo con un único nodo central, cuyo texto es el título, y la paleta de estilos inicial.
     /// </summary>
@@ -81,7 +89,7 @@ public sealed partial class MindMap
         ArgumentNullException.ThrowIfNull(author);
 
         var now = (timeProvider ?? TimeProvider.System).GetUtcNow();
-        var root = new Node(Guid.NewGuid(), NodeKind.Standard, title, BuiltInStyleIds.CentralNode);
+        var root = new Node(Guid.NewGuid(), NodeKind.Standard, title, BuiltInStyleIds.CentralNode) { IsRoot = true };
         return new MindMap(Guid.NewGuid(), title, new MapMetadata(author, now, now), root, StylePalette.CreateDefault());
     }
 
@@ -118,7 +126,8 @@ public sealed partial class MindMap
     }
 
     /// <summary>
-    /// Ruta desde el nodo hasta el central: el primer elemento es el propio nodo y el último, el central.
+    /// Ruta desde el nodo hasta el principio de su árbol: el primer elemento es el propio nodo y el
+    /// último, el nodo central o el nodo libre del que cuelga.
     /// </summary>
     /// <param name="nodeId">Id del nodo.</param>
     /// <exception cref="KeyNotFoundException">Si el nodo no existe.</exception>
@@ -136,7 +145,7 @@ public sealed partial class MindMap
         return path;
     }
 
-    /// <summary>Profundidad del nodo: 0 para el central, 1 para sus hijos, etc.</summary>
+    /// <summary>Profundidad del nodo: 0 para el central y los nodos libres, 1 para sus hijos, etc.</summary>
     /// <param name="nodeId">Id del nodo.</param>
     /// <exception cref="KeyNotFoundException">Si el nodo no existe.</exception>
     public int GetDepth(Guid nodeId) => GetPathToRoot(nodeId).Count - 1;
@@ -235,6 +244,22 @@ public sealed partial class MindMap
         DefaultNodeTypeId(GetNode(parentId).IsRoot, kind);
 
     /// <summary>
+    /// Tipo de nodo que recibe un nodo libre nuevo: «Texto plano» si es de texto simple y «Principal» si es estándar.
+    /// </summary>
+    /// <param name="kind">Clase del nodo.</param>
+    public static string GetDefaultFloatingNodeTypeId(NodeKind kind) =>
+        kind == NodeKind.PlainText ? BuiltInStyleIds.PlainTextNode : BuiltInStyleIds.MainNode;
+
+    /// <summary>
+    /// Tipo de nodo que corresponde al lugar que ocupa el nodo (véase <see cref="GetDefaultNodeTypeId"/>
+    /// y <see cref="GetDefaultFloatingNodeTypeId"/>) si fuera de la clase indicada.
+    /// </summary>
+    /// <param name="node">Nodo del mapa (no el central).</param>
+    /// <param name="kind">Clase.</param>
+    internal string DefaultNodeTypeIdFor(Node node, NodeKind kind) =>
+        node.ParentId is Guid parentId ? GetDefaultNodeTypeId(parentId, kind) : GetDefaultFloatingNodeTypeId(kind);
+
+    /// <summary>
     /// Tipo de conector que recibe la rama de un hijo nuevo de <paramref name="parentId"/>: el de la
     /// rama del padre, para que una rama conserve su aspecto al crecer, o «Jerárquico» si el padre es
     /// el nodo central.
@@ -329,6 +354,122 @@ public sealed partial class MindMap
         _connectors.Add(branch);
     }
 
+    /// <summary>Crea un nodo libre.</summary>
+    /// <param name="text">Texto.</param>
+    /// <param name="kind">Clase de nodo.</param>
+    /// <param name="nodeTypeId">Estilo de la paleta; por defecto, <see cref="GetDefaultFloatingNodeTypeId"/>.</param>
+    /// <param name="index">Posición en la lista de nodos libres; <see langword="null"/> para el final.</param>
+    internal Node AddFloatingNode(string text, NodeKind kind = NodeKind.PlainText, string? nodeTypeId = null, int? index = null)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var typeId = nodeTypeId ?? GetDefaultFloatingNodeTypeId(kind);
+        RequireNodeType(typeId);
+        var insertAt = ResolveInsertIndex(index, _floatingIds.Count);
+        var node = new Node(Guid.NewGuid(), kind, text, typeId);
+        _nodes.Add(node.Id, node);
+        _childIds.Add(node.Id, []);
+        _floatingIds.Insert(insertAt, node.Id);
+        return node;
+    }
+
+    /// <summary>
+    /// Vuelve a poner en el mapa un nodo libre sin hijos que salió de él. Lo usan los comandos para
+    /// rehacer una creación sin cambiar los Id.
+    /// </summary>
+    /// <param name="node">Nodo libre.</param>
+    /// <param name="index">Posición en la lista de nodos libres.</param>
+    /// <exception cref="InvalidOperationException">Si el nodo ya está en el mapa o tiene padre.</exception>
+    internal void ReattachFloatingLeaf(Node node, int index)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        if (!node.IsFloating)
+        {
+            throw new InvalidOperationException("Solo se puede volver a poner un nodo libre.");
+        }
+
+        if (_nodes.ContainsKey(node.Id))
+        {
+            throw new InvalidOperationException($"El nodo {node.Id} ya está en el mapa.");
+        }
+
+        var insertAt = ResolveInsertIndex(index, _floatingIds.Count);
+        RequireNodeType(node.NodeTypeId);
+        _nodes.Add(node.Id, node);
+        _childIds.Add(node.Id, []);
+        _floatingIds.Insert(insertAt, node.Id);
+    }
+
+    /// <summary>
+    /// Cuelga un nodo libre (con su subárbol) de un padre, con la rama indicada.
+    /// </summary>
+    /// <param name="nodeId">Nodo libre.</param>
+    /// <param name="parentId">Nuevo padre.</param>
+    /// <param name="index">Posición entre los hijos del padre; <see langword="null"/> para el final.</param>
+    /// <param name="branch">Rama nueva, del padre al nodo, que aún no está en el mapa.</param>
+    /// <param name="connectorIndex">Posición de la rama en la lista de conectores; <see langword="null"/> para el final.</param>
+    /// <exception cref="InvalidOperationException">Si el nodo no es libre, la rama no encaja o se crearía un ciclo.</exception>
+    internal void AttachFloating(Guid nodeId, Guid parentId, int? index, Connector branch, int? connectorIndex = null)
+    {
+        ArgumentNullException.ThrowIfNull(branch);
+        var node = GetNode(nodeId);
+        if (!node.IsFloating)
+        {
+            throw new InvalidOperationException("Solo se puede colgar de otro nodo un nodo libre.");
+        }
+
+        var siblings = ChildIdsOf(parentId);
+        if (parentId == nodeId || IsDescendantOf(parentId, nodeId))
+        {
+            throw new InvalidOperationException("Un nodo no se puede colgar de sí mismo ni de uno de sus descendientes: se crearía un ciclo.");
+        }
+
+        if (!branch.IsHierarchical || branch.SourceId != parentId || branch.TargetId != nodeId || _connectors.Contains(branch))
+        {
+            throw new InvalidOperationException("El conector no es una rama nueva que une el nodo con su padre.");
+        }
+
+        RequireConnectorType(branch.ConnectorTypeId);
+        var insertAt = ResolveInsertIndex(index, siblings.Count);
+        var branchAt = ResolveInsertIndex(connectorIndex, _connectors.Count);
+        _floatingIds.Remove(nodeId);
+        siblings.Insert(insertAt, nodeId);
+        node.ParentId = parentId;
+        _connectors.Insert(branchAt, branch);
+    }
+
+    /// <summary>
+    /// Suelta un nodo de su padre: pasa a ser un nodo libre (con su subárbol) y su rama sale del mapa.
+    /// </summary>
+    /// <param name="nodeId">Nodo con padre.</param>
+    /// <param name="floatingIndex">Posición en la lista de nodos libres; <see langword="null"/> para el final.</param>
+    /// <returns>El padre que tenía, su posición entre los hermanos, la rama quitada y la posición de la rama entre los conectores.</returns>
+    /// <exception cref="InvalidOperationException">Si el nodo no tiene padre.</exception>
+    internal (Guid ParentId, int Index, Connector Branch, int ConnectorIndex) Detach(Guid nodeId, int? floatingIndex = null)
+    {
+        var node = GetNode(nodeId);
+        if (node.ParentId is not Guid parentId)
+        {
+            throw new InvalidOperationException("El nodo no cuelga de ningún otro.");
+        }
+
+        var branch = FindHierarchicalConnector(nodeId)
+            ?? throw new InvalidOperationException($"Falta el conector jerárquico del nodo {nodeId}.");
+        var insertAt = ResolveInsertIndex(floatingIndex, _floatingIds.Count);
+        var siblings = _childIds[parentId];
+        var index = siblings.IndexOf(nodeId);
+        var connectorIndex = _connectors.IndexOf(branch);
+
+        siblings.RemoveAt(index);
+        _connectors.RemoveAt(connectorIndex);
+        node.ParentId = null;
+        _floatingIds.Insert(insertAt, nodeId);
+        return (parentId, index, branch, connectorIndex);
+    }
+
+    /// <summary>Posición de un nodo libre en <see cref="FloatingNodes"/>; -1 si no es libre.</summary>
+    /// <param name="nodeId">Id del nodo.</param>
+    public int IndexOfFloating(Guid nodeId) => _floatingIds.IndexOf(nodeId);
+
     /// <summary>Crea una conexión libre entre dos nodos distintos.</summary>
     /// <param name="sourceId">Nodo de origen.</param>
     /// <param name="targetId">Nodo de destino.</param>
@@ -411,7 +552,7 @@ public sealed partial class MindMap
     internal NodeRemoval RemoveNode(Guid nodeId)
     {
         var node = GetNode(nodeId);
-        if (node.ParentId is not Guid parentId)
+        if (node.IsRoot)
         {
             throw new InvalidOperationException("El nodo central no se puede borrar.");
         }
@@ -420,7 +561,8 @@ public sealed partial class MindMap
         CollectDescendants(nodeId, removedNodes);
         var removedIds = removedNodes.Select(n => n.Id).ToHashSet();
 
-        var siblings = _childIds[parentId];
+        var parentId = node.ParentId;
+        var siblings = parentId is Guid p ? _childIds[p] : _floatingIds;
         var indexInParent = siblings.IndexOf(nodeId);
         siblings.RemoveAt(indexInParent);
         foreach (var id in removedIds)
@@ -511,7 +653,8 @@ public sealed partial class MindMap
             throw new InvalidOperationException("El resultado del borrado está incompleto.");
         }
 
-        if (!_childIds.TryGetValue(removal.ParentId, out var siblings)
+        var siblings = removal.ParentId is Guid parentId ? _childIds.GetValueOrDefault(parentId) : _floatingIds;
+        if (siblings is null
             || removal.IndexInParent < 0
             || removal.IndexInParent > siblings.Count
             || removal.Nodes.Any(n => _nodes.ContainsKey(n.Id))
@@ -624,7 +767,9 @@ public sealed partial class MindMap
         var node = GetNode(nodeId);
         if (node.ParentId is not Guid oldParentId)
         {
-            throw new InvalidOperationException("El nodo central no se puede colgar de otro nodo.");
+            throw new InvalidOperationException(node.IsRoot
+                ? "El nodo central no se puede colgar de otro nodo."
+                : "Un nodo libre se cuelga de otro con AttachFloating.");
         }
 
         var newSiblings = ChildIdsOf(newParentId);

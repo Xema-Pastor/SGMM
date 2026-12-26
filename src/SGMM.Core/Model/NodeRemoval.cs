@@ -4,15 +4,15 @@ namespace SGMM.Core.Model;
 /// Resultado de borrar un nodo: todo lo que salió del mapa. El comando de borrado lo usa para
 /// deshacer y dejar el mapa exactamente como estaba.
 /// </summary>
-/// <param name="ParentId">Padre del nodo borrado.</param>
-/// <param name="IndexInParent">Posición que ocupaba entre los hijos de su padre.</param>
+/// <param name="ParentId">Padre del nodo borrado; <see langword="null"/> si era un nodo libre.</param>
+/// <param name="IndexInParent">Posición que ocupaba entre los hijos de su padre o, si era libre, entre los nodos libres.</param>
 /// <param name="Nodes">Nodos borrados, en preorden (el primero es el nodo pedido).</param>
 /// <param name="Connectors">Conectores borrados (ramas y conexiones libres), en el orden que tenían en el mapa.</param>
 /// <param name="RemovedGroups">Grupos eliminados por quedarse vacíos.</param>
 /// <param name="ShrunkGroupIds">Grupos que perdieron miembros pero siguen existiendo.</param>
 /// <param name="RemovedLinks">Enlaces de nodos que siguen en el mapa y que apuntaban a nodos borrados.</param>
 public sealed record NodeRemoval(
-    Guid ParentId,
+    Guid? ParentId,
     int IndexInParent,
     IReadOnlyList<Node> Nodes,
     IReadOnlyList<Connector> Connectors,

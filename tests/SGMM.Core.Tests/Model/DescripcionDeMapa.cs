@@ -67,11 +67,17 @@ internal static class DescripcionDeMapa
         }
 
         var pendientes = new Stack<(NodeSnapshot Nodo, int Nivel)>();
+        for (var i = s.FloatingNodes.Count - 1; i >= 0; i--)
+        {
+            pendientes.Push((s.FloatingNodes[i], 0));
+        }
+
         pendientes.Push((s.Root, 0));
         while (pendientes.TryPop(out var actual))
         {
             var n = actual.Nodo;
-            Linea(sb, actual.Nivel, $"nodo {n.Id} {n.Kind} «{n.Text}» {n.Position} {n.Size} {n.NodeTypeId} {n.StyleOverride} {n.Icon} plegado={n.IsCollapsed} notas=«{n.Notes}»");
+            var prefijo = actual.Nivel == 0 && n != s.Root ? "libre " : string.Empty;
+            Linea(sb, actual.Nivel, $"{prefijo}nodo {n.Id} {n.Kind} «{n.Text}» {n.Position} {n.Size} {n.NodeTypeId} {n.StyleOverride} {n.Icon} plegado={n.IsCollapsed} notas=«{n.Notes}»");
             foreach (var enlace in n.Links)
             {
                 Linea(sb, actual.Nivel + 1, $"enlace {enlace}");

@@ -39,6 +39,9 @@ public sealed record MapSnapshot
     /// <summary>Nodo central, con todo el árbol colgando de él.</summary>
     public required NodeSnapshot Root { get; init; }
 
+    /// <summary>Nodos libres, en orden, cada uno con su subárbol. No tienen rama.</summary>
+    public IReadOnlyList<NodeSnapshot> FloatingNodes { get; init; } = [];
+
     /// <summary>Conexiones libres (no jerárquicas), en orden.</summary>
     public IReadOnlyList<ConnectorSnapshot> FreeConnectors { get; init; } = [];
 
@@ -84,7 +87,7 @@ public sealed record NodeSnapshot
 
     /// <summary>
     /// Rama (conector jerárquico) que une el nodo con su padre. Es obligatoria en todos los nodos
-    /// salvo en el central, que no tiene.
+    /// salvo en el central y en los nodos libres, que no tienen.
     /// </summary>
     public BranchSnapshot? Branch { get; init; }
 
