@@ -7,6 +7,10 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Corregido
+
+- En el tema oscuro (también con «Como Windows» si Windows está en modo oscuro), los iconos y los textos de la barra de herramientas salían casi negros y no se veían. Ahora usan el color de texto del tema; los botones desactivados se ven atenuados.
+
 ## [0.7.0] - 2026-12-26
 
 ### Añadido

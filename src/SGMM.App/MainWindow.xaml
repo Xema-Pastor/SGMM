@@ -22,6 +22,16 @@
             <Setter Property="Margin" Value="1,0" />
             <!-- Sin foco: así Tab, Enter y F2 siguen llegando al lienzo después de pulsar un botón. -->
             <Setter Property="Focusable" Value="False" />
+            <!--
+                El estilo de botón de ToolBar es el clásico y deja el texto en un color oscuro fijo:
+                se usan los colores de texto del tema activo (Fluent claro u oscuro).
+            -->
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <Style x:Key="ToolIcon" TargetType="TextBlock">
