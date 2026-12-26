@@ -101,6 +101,7 @@ public sealed class StyleLibrariesViewModel : ObservableObject
         ToggleDefaultCommand = new RelayCommand(ToggleDefault, () => Selected is not null);
         ExportCommand = new RelayCommand(Export, () => Selected is not null);
         DeleteCommand = new RelayCommand(Delete, () => Selected?.Entry.CanDelete == true);
+        PropertiesCommand = new RelayCommand(EditProperties, () => Selected?.Entry.CanDelete == true);
         SaveCurrentCommand = new RelayCommand(SaveCurrent, () => !string.IsNullOrWhiteSpace(NewName));
         ImportCommand = new RelayCommand(Import);
         BrowseCorporateFolderCommand = new RelayCommand(BrowseCorporateFolder);
@@ -199,6 +200,9 @@ public sealed class StyleLibrariesViewModel : ObservableObject
     /// <summary>Borra la biblioteca seleccionada (solo las del usuario).</summary>
     public RelayCommand DeleteCommand { get; }
 
+    /// <summary>Cambia el nombre y la descripción de la biblioteca seleccionada (solo las del usuario).</summary>
+    public RelayCommand PropertiesCommand { get; }
+
     /// <summary>Guarda el estilo actual del mapa como biblioteca del usuario.</summary>
     public RelayCommand SaveCurrentCommand { get; }
 
@@ -293,6 +297,45 @@ public sealed class StyleLibrariesViewModel : ObservableObject
         }
 
         Reload(selectKey: null);
+    }
+
+    private void EditProperties()
+    {
+        if (Selected is not { Entry.CanDelete: true } item)
+        {
+            return;
+        }
+
+        var properties = new StyleLibraryPropertiesViewModel(item.Name, item.Library.Description);
+        while (_dialogs.ShowStyleLibraryProperties(properties))
+        {
+            var name = properties.Name.Trim();
+            if (name.Length == 0)
+            {
+                return;
+            }
+
+            if (_store.WouldCollide(item.Entry, name))
+            {
+                // Se vuelve a abrir el diálogo con lo escrito para que el usuario elija otro nombre.
+                _dialogs.ShowError($"Ya hay una biblioteca «{name}» en Mis estilos. Elija otro nombre.");
+                continue;
+            }
+
+            StyleLibraryEntry entry;
+            try
+            {
+                entry = _store.UpdateProperties(item.Entry, name, properties.Description);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                _dialogs.ShowError($"No se pueden cambiar las propiedades de «{item.Name}».\n\n{e.Message}");
+                return;
+            }
+
+            Reload(entry.Key);
+            return;
+        }
     }
 
     private void SaveCurrent()

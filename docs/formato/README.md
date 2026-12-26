@@ -328,7 +328,7 @@ El mapa guarda una copia de los estilos en su `styles.xml`: no depende de la bib
 
 | Procedencia | Ubicación | En SGMM |
 |---|---|---|
-| Mis estilos | `%APPDATA%\TYPSA\SGMM\styles\*.tmmstyle` | Se guardan, importan y borran desde Formato > Estilos. |
+| Mis estilos | `%APPDATA%\TYPSA\SGMM\styles\*.tmmstyle` | Se guardan, importan, renombran y borran desde Formato > Estilos. El archivo se llama como la biblioteca; al cambiar el nombre, cambia el del archivo. |
 | Corporativa | Carpeta configurada en Formato > Estilos o, si no hay, la de la variable de entorno `SGMM_ESTILOS_CORPORATIVOS` | Solo lectura. |
 | Ejemplos | Incluidos en la aplicación (`src/SGMM.App/Styles`) | Solo lectura. |
 

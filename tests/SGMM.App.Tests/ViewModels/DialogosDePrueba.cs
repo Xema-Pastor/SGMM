@@ -70,6 +70,11 @@ internal sealed class DialogosDePrueba : IDialogService
 
     public bool ShowStyleLibraries(StyleLibrariesViewModel viewModel) => EnEstilos?.Invoke(viewModel) ?? false;
 
+    /// <summary>Lo que hace el «usuario» en el diálogo Propiedades de una biblioteca; devuelve si acepta.</summary>
+    public Func<StyleLibraryPropertiesViewModel, bool>? EnPropiedadesDeBiblioteca { get; set; }
+
+    public bool ShowStyleLibraryProperties(StyleLibraryPropertiesViewModel viewModel) => EnPropiedadesDeBiblioteca?.Invoke(viewModel) ?? false;
+
     public string? AskOpenStyleLibraryPath() => RutaParaImportar;
 
     public string? AskSaveStyleLibraryPath(string suggestedFileName) => RutaParaExportar;

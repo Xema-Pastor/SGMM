@@ -251,6 +251,65 @@ public sealed class StyleLibraryStore
         }
     }
 
+    /// <summary>
+    /// Indica si cambiar el nombre de una biblioteca del usuario a <paramref name="name"/> chocaría con
+    /// otra biblioteca de la carpeta del usuario.
+    /// </summary>
+    /// <param name="entry">Biblioteca que se renombra.</param>
+    /// <param name="name">Nombre nuevo.</param>
+    public bool WouldCollide(StyleLibraryEntry entry, string name)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(name);
+        var path = UserPathFor(name.Trim());
+        return !SamePath(path, entry.FilePath) && File.Exists(path);
+    }
+
+    /// <summary>
+    /// Cambia el nombre y la descripción de una biblioteca del usuario. Si el nombre cambia, el
+    /// archivo pasa a llamarse como el nombre nuevo (<see cref="UserPathFor"/>) y, si era la
+    /// predeterminada, lo sigue siendo.
+    /// </summary>
+    /// <param name="entry">Biblioteca; debe ser del usuario.</param>
+    /// <param name="name">Nombre nuevo; no puede estar vacío.</param>
+    /// <param name="description">Descripción nueva; vacía o <see langword="null"/> para quitarla.</param>
+    /// <returns>La entrada de la biblioteca con sus datos nuevos.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// Si no es una biblioteca del usuario o si ya hay otra con ese nombre (<see cref="WouldCollide"/>).
+    /// </exception>
+    /// <exception cref="IOException">Si no se puede escribir.</exception>
+    /// <exception cref="UnauthorizedAccessException">Si no hay permiso.</exception>
+    public StyleLibraryEntry UpdateProperties(StyleLibraryEntry entry, string name, string? description)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        if (!entry.CanDelete || entry.FilePath is null)
+        {
+            throw new InvalidOperationException("Solo se pueden cambiar las bibliotecas del usuario.");
+        }
+
+        if (WouldCollide(entry, name))
+        {
+            throw new InvalidOperationException($"Ya hay una biblioteca «{name.Trim()}» en Mis estilos.");
+        }
+
+        var library = entry.Library with { Name = name.Trim(), Description = Blank(description) };
+        var path = UserPathFor(library.Name);
+        var key = UserPrefix + Path.GetFileName(path);
+        TmmStyleFile.Save(library, path);
+        if (!SamePath(path, entry.FilePath))
+        {
+            // El archivo nuevo ya está escrito: si falla el borrado del antiguo, la biblioteca aparece dos veces, pero no se pierde.
+            File.Delete(entry.FilePath);
+            if (IsDefault(entry.Key))
+            {
+                SetDefault(key);
+            }
+        }
+
+        return new StyleLibraryEntry(key, StyleLibrarySource.User, library, path);
+    }
+
     /// <summary>Indica si la clave es la de la biblioteca predeterminada.</summary>
     /// <param name="key">Clave.</param>
     public bool IsDefault(string key) => string.Equals(DefaultKey, key, StringComparison.OrdinalIgnoreCase);
@@ -330,6 +389,9 @@ public sealed class StyleLibraryStore
     }
 
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private static bool SamePath(string a, string? b) =>
+        b is not null && string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
 
     private static Preferences LoadPreferences(string path)
     {

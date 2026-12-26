@@ -138,6 +138,81 @@ public sealed class StyleLibraryStoreTests : IDisposable
     }
 
     [Fact]
+    public void UpdateProperties_NombreNuevo_RenombraElArchivoYConservaElContenido()
+    {
+        var almacen = _carpetas.Almacen();
+        var original = almacen.SaveToUserFolder(Biblioteca("Antiguo"));
+
+        var entrada = almacen.UpdateProperties(original, "  Nuevo ", "  Descripción nueva ");
+
+        Assert.Equal(Path.Combine(_carpetas.Usuario, "Nuevo.tmmstyle"), entrada.FilePath);
+        Assert.False(File.Exists(original.FilePath));
+        var usuario = Assert.Single(almacen.LoadAll().Entries, e => e.Source == StyleLibrarySource.User);
+        Assert.Equal("Nuevo", usuario.Library.Name);
+        Assert.Equal("Descripción nueva", usuario.Library.Description);
+        Assert.Equal(entrada.Key, usuario.Key);
+        Assert.True((original.Library with { Name = "Nuevo", Description = "Descripción nueva" }).HasSameContent(usuario.Library));
+    }
+
+    [Fact]
+    public void UpdateProperties_MismoNombre_SoloCambiaLaDescripcion()
+    {
+        var almacen = _carpetas.Almacen();
+        var original = almacen.SaveToUserFolder(Biblioteca("Mío") with { Description = "Antes" });
+
+        var entrada = almacen.UpdateProperties(original, "Mío", "   ");
+
+        Assert.Equal(original.FilePath, entrada.FilePath);
+        Assert.Equal(original.Key, entrada.Key);
+        Assert.Null(Assert.Single(almacen.LoadAll().Entries, e => e.Source == StyleLibrarySource.User).Library.Description);
+    }
+
+    [Fact]
+    public void UpdateProperties_EraLaPredeterminada_LoSigueSiendo()
+    {
+        var almacen = _carpetas.Almacen();
+        var original = almacen.SaveToUserFolder(Biblioteca("Antiguo"));
+        almacen.SetDefault(original.Key);
+
+        var entrada = almacen.UpdateProperties(original, "Nuevo", null);
+
+        Assert.Equal(entrada.Key, almacen.DefaultKey);
+        Assert.Equal("Nuevo", almacen.LoadDefault()!.Name);
+    }
+
+    [Fact]
+    public void UpdateProperties_NombreDeOtraBiblioteca_LanzaSinCambiarNada()
+    {
+        var almacen = _carpetas.Almacen();
+        var primera = almacen.SaveToUserFolder(Biblioteca("Primera"));
+        almacen.SaveToUserFolder(Biblioteca("Segunda") with { Description = "La otra" });
+
+        Assert.True(almacen.WouldCollide(primera, "segunda"));
+        Assert.Throws<InvalidOperationException>(() => almacen.UpdateProperties(primera, "Segunda", null));
+
+        Assert.Equal(["Primera", "Segunda"], almacen.LoadAll().Entries.Where(e => e.Source == StyleLibrarySource.User).Select(e => e.Library.Name));
+        Assert.Equal("La otra", almacen.LoadAll().Entries.Single(e => e.Library.Name == "Segunda").Library.Description);
+    }
+
+    [Fact]
+    public void WouldCollide_SuPropioNombre_EsFalso()
+    {
+        var almacen = _carpetas.Almacen();
+        var entrada = almacen.SaveToUserFolder(Biblioteca("Mío"));
+
+        Assert.False(almacen.WouldCollide(entrada, "Mío"));
+        Assert.False(almacen.WouldCollide(entrada, "Libre"));
+    }
+
+    [Fact]
+    public void UpdateProperties_Ejemplo_Lanza()
+    {
+        var almacen = _carpetas.Almacen();
+
+        Assert.Throws<InvalidOperationException>(() => almacen.UpdateProperties(almacen.LoadAll().Entries[0], "Otro", null));
+    }
+
+    [Fact]
     public void Delete_Ejemplo_Lanza()
     {
         var almacen = _carpetas.Almacen();

@@ -211,6 +211,88 @@ public sealed class StyleLibrariesViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Propiedades_SoloEnMisEstilos()
+    {
+        var ventana = Ventana();
+        Assert.False(ventana.PropertiesCommand.CanExecute(null));
+
+        ventana.NewName = "Mío";
+        ventana.SaveCurrentCommand.Execute(null);
+
+        Assert.True(ventana.PropertiesCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void Propiedades_AlAceptar_RenombraYSeleccionaLaBiblioteca()
+    {
+        var ventana = Ventana();
+        ventana.NewName = "Antiguo";
+        ventana.SaveCurrentCommand.Execute(null);
+        _dialogos.EnPropiedadesDeBiblioteca = propiedades =>
+        {
+            Assert.Equal("Antiguo", propiedades.Name);
+            Assert.Equal(string.Empty, propiedades.Description);
+            propiedades.Name = "Nuevo";
+            propiedades.Description = "Con descripción";
+            return true;
+        };
+
+        ventana.PropertiesCommand.Execute(null);
+
+        Assert.Equal("Nuevo", ventana.Selected!.Name);
+        Assert.Equal("Con descripción", ventana.Selected.Library.Description);
+        Assert.DoesNotContain(ventana.Libraries, i => i.Name == "Antiguo");
+    }
+
+    [Fact]
+    public void Propiedades_AlCancelar_NoCambiaNada()
+    {
+        var ventana = Ventana();
+        ventana.NewName = "Antiguo";
+        ventana.SaveCurrentCommand.Execute(null);
+        _dialogos.EnPropiedadesDeBiblioteca = propiedades =>
+        {
+            propiedades.Name = "Nuevo";
+            return false;
+        };
+
+        ventana.PropertiesCommand.Execute(null);
+
+        Assert.Equal("Antiguo", ventana.Selected!.Name);
+    }
+
+    [Fact]
+    public void Propiedades_NombreDeOtraBiblioteca_AvisaYNoCambiaNada()
+    {
+        var ventana = Ventana();
+        ventana.NewName = "Otra";
+        ventana.SaveCurrentCommand.Execute(null);
+        ventana.NewName = "Antiguo";
+        ventana.SaveCurrentCommand.Execute(null);
+        _dialogos.EnPropiedadesDeBiblioteca = propiedades =>
+        {
+            propiedades.Name = "Otra";
+            return true;
+        };
+
+        var error = Assert.Throws<InvalidOperationException>(() => ventana.PropertiesCommand.Execute(null));
+
+        Assert.Contains("Otra", error.Message, StringComparison.Ordinal);
+        Assert.Contains(ventana.Libraries, i => i.Name == "Antiguo");
+    }
+
+    [Fact]
+    public void PropiedadesDeBiblioteca_SinNombre_NoSePuedeAceptar()
+    {
+        var propiedades = new StyleLibraryPropertiesViewModel("Mío", "Texto");
+
+        propiedades.Name = "  ";
+
+        Assert.False(propiedades.AcceptCommand.CanExecute(null));
+        Assert.Equal("Texto", propiedades.Description);
+    }
+
+    [Fact]
     public void CarpetaCorporativa_CambiarYQuitar()
     {
         Directory.CreateDirectory(_carpetas.Corporativa);

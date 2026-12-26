@@ -1,0 +1,42 @@
+<Window x:Class="SGMM.App.Views.StyleLibraryPropertiesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:SGMM.App.ViewModels"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:StyleLibraryPropertiesViewModel}"
+        Title="Propiedades de la biblioteca"
+        Width="440"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+
+    <Window.Resources>
+        <Style x:Key="DialogButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinWidth" Value="88" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="14">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
+            <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}"
+                    Content="Cancelar" IsCancel="True" Command="{Binding CancelCommand}" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}"
+                    Content="Aceptar" IsDefault="True" Command="{Binding AcceptCommand}" />
+        </DockPanel>
+
+        <StackPanel>
+            <Label Padding="0" Margin="0,0,0,4" Content="_Nombre:" Target="{Binding ElementName=NameBox}" />
+            <TextBox x:Name="NameBox" Margin="0,0,0,10" VerticalContentAlignment="Center"
+                     Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Padding="0" Margin="0,0,0,4" Content="_Descripción (opcional):" Target="{Binding ElementName=DescriptionBox}" />
+            <TextBox x:Name="DescriptionBox" MinHeight="60" TextWrapping="Wrap" AcceptsReturn="True"
+                     VerticalScrollBarVisibility="Auto"
+                     Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
+        </StackPanel>
+    </DockPanel>
+</Window>
