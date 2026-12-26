@@ -19,4 +19,13 @@ public interface INodeMeasurer
     /// <param name="text">Texto.</param>
     /// <param name="nodeTypeId">Tipo del nodo.</param>
     Size2D SizeOfNewNode(MindMap map, string text, string nodeTypeId);
+
+    /// <summary>Tamaño que tendría un nodo nuevo con este texto, este tipo, esta imagen y este icono.</summary>
+    /// <param name="map">Mapa.</param>
+    /// <param name="text">Texto.</param>
+    /// <param name="nodeTypeId">Tipo del nodo.</param>
+    /// <param name="image">Imagen, si tiene.</param>
+    /// <param name="icon">Icono, si tiene.</param>
+    Size2D SizeOfNewNode(MindMap map, string text, string nodeTypeId, NodeImage? image, IconRef? icon) =>
+        SizeOfNewNode(map, text, nodeTypeId);
 }

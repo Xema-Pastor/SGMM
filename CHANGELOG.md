@@ -7,6 +7,23 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Imágenes en los mapas. Admite PNG, JPG, BMP, GIF (primer fotograma) y SVG básico. Desde el menú Insertar se pueden poner en los nodos seleccionados, como nodo hijo que solo muestra la imagen, o libres en el lienzo. También se puede arrastrar el archivo sobre un nodo o sobre una zona vacía. La imagen se ve encima del texto del nodo y se guarda dentro del archivo `.tmm`.
+- Las imágenes se redimensionan manteniendo la proporción, con el tirador de la esquina o con el ancho del panel Propiedades. Otros botones del panel devuelven la imagen a su tamaño original, la cambian por otro archivo o la quitan.
+- Herramientas > Opciones…: el tamaño máximo de las imágenes que se insertan (5 MB por defecto) y el tamaño con el que se insertan (240 puntos de lado mayor). Se guarda para el usuario.
+- Panel de iconos (pestaña Iconos del panel lateral, o Insertar > Iconos…) con 250 iconos de Tabler Icons. Tiene buscador en español y en inglés, sin tener en cuenta las tildes, y categorías. Un icono se puede asociar a los nodos seleccionados, insertar como nodo hijo o insertar libre en el lienzo. Con doble clic, se asocia o se inserta.
+- El icono de un nodo tiene color propio o el del texto, tamaño y posición respecto al texto (a la izquierda, a la derecha, encima o debajo). Se cambian en la sección Icono del panel Propiedades.
+- Botón «Descargar biblioteca completa…» del panel de iconos: descarga los más de 5.000 iconos de Tabler Icons desde jsDelivr y los guarda en `%APPDATA%\TYPSA\SGMM\icons`. Cada archivo se comprueba antes de usarlo.
+- El archivo guarda una copia de cada icono usado, para que el mapa se vea igual en un equipo que no tenga la biblioteca completa.
+- Formato de archivo `.tmm` 1.5: imágenes de los nodos y color, tamaño y posición de los iconos. Los archivos de versiones anteriores se siguen abriendo.
+- Atajo Ctrl+Mayús+I para insertar una imagen en el nodo.
+- En `SGMM.Core`, `NodeImage`, `Node.Image`, las propiedades `Color`, `Size` y `Placement` de `IconRef` y los comandos `SetNodeImageCommand` y `SetNodeIconCommand`. `AddChildNodeCommand` y `AddFloatingNodeCommand` admiten imagen e icono.
+
+### Cambiado
+
+- Un nodo con imagen o icono se puede dejar sin texto.
+
 ## [0.12.0] - 2026-12-26
 
 ### Añadido

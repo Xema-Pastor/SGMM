@@ -104,4 +104,13 @@ public interface IDialogService
     /// <param name="initial">Color inicial.</param>
     /// <returns>El color elegido (opaco), o <see langword="null"/> si el usuario cancela.</returns>
     SGMM.Core.Styles.ColorRgba? PickColor(SGMM.Core.Styles.ColorRgba initial);
+
+    /// <summary>Pide al usuario un archivo de imagen (PNG, JPG, BMP, GIF o SVG).</summary>
+    /// <returns>La ruta elegida, o <see langword="null"/> si cancela.</returns>
+    string? AskImagePath();
+
+    /// <summary>Muestra la ventana Herramientas &gt; Opciones y espera a que se cierre.</summary>
+    /// <param name="viewModel">ViewModel de la ventana.</param>
+    /// <returns><see langword="true"/> si el usuario acepta los cambios.</returns>
+    bool ShowOptions(ViewModels.OptionsViewModel viewModel);
 }

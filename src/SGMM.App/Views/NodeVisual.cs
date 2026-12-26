@@ -30,6 +30,9 @@ internal sealed class NodeVisual(Guid nodeId) : DrawingVisual
     /// </summary>
     public Rect? BadgeBounds { get; private set; }
 
+    /// <summary>Rectángulo de la imagen del nodo, en coordenadas del lienzo; <see langword="null"/> si no tiene.</summary>
+    public Rect? ImageBounds { get; private set; }
+
     /// <summary>Pone el dibujo al día.</summary>
     /// <param name="node">Nodo.</param>
     /// <param name="style">Estilo efectivo del nodo (tipo con sus cambios locales).</param>
@@ -37,13 +40,16 @@ internal sealed class NodeVisual(Guid nodeId) : DrawingVisual
     /// <param name="pixelsPerDip">PPP de la pantalla.</param>
     /// <param name="foldedCount">Número de descendientes ocultos por tener la rama plegada; 0 si no está plegada.</param>
     /// <param name="badgeOnLeft">Si el indicador va a la izquierda del nodo (nodos de la mitad izquierda del mapa).</param>
-    public void Update(Node node, NodeType style, ColorRgba? selection, double pixelsPerDip, int foldedCount, bool badgeOnLeft)
+    /// <param name="media">De dónde salen las imágenes y los iconos.</param>
+    public void Update(Node node, NodeType style, ColorRgba? selection, double pixelsPerDip, int foldedCount, bool badgeOnLeft, INodeMediaSource? media = null)
     {
-        var size = NodeRenderer.Measure(node.Text, style, node.Size);
+        var nodeMedia = NodeMedia.Of(node);
+        var size = NodeRenderer.Measure(node.Text, style, node.Size, nodeMedia);
         Bounds = new Rect(node.Position.X, node.Position.Y, size.Width, size.Height);
         BadgeBounds = foldedCount > 0 ? BadgeRect(Bounds, badgeOnLeft) : null;
+        ImageBounds = NodeRenderer.ImageBounds(Bounds, node.Text, style, node.Size, nodeMedia);
 
-        var key = new RenderKey(node.Text, node.Position, size, node.Size, style, selection, pixelsPerDip, foldedCount, badgeOnLeft);
+        var key = new RenderKey(node.Text, node.Position, size, node.Size, style, selection, pixelsPerDip, foldedCount, badgeOnLeft, nodeMedia, media, media?.Version ?? 0);
         if (key == _key)
         {
             return;
@@ -62,7 +68,7 @@ internal sealed class NodeVisual(Guid nodeId) : DrawingVisual
             dc.DrawRoundedRectangle(fill, pen, halo, radius, radius);
         }
 
-        NodeRenderer.Draw(dc, rect, node.Text, style, node.Size, pixelsPerDip);
+        NodeRenderer.Draw(dc, rect, node.Text, style, node.Size, pixelsPerDip, nodeMedia, media);
 
         if (BadgeBounds is Rect badge)
         {
@@ -102,5 +108,8 @@ internal sealed class NodeVisual(Guid nodeId) : DrawingVisual
         ColorRgba? Selection,
         double PixelsPerDip,
         int FoldedCount,
-        bool BadgeOnLeft);
+        bool BadgeOnLeft,
+        NodeMedia Media,
+        INodeMediaSource? Source,
+        int MediaVersion);
 }

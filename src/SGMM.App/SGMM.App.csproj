@@ -13,6 +13,14 @@
   <ItemGroup>
     <!-- Estilos de ejemplo (Formato > Estilos): se leen de los recursos con ExampleStyleLibraries. -->
     <EmbeddedResource Include="Styles\*.tmmstyle" LogicalName="SGMM.App.Styles.%(Filename)%(Extension)" />
+    <!-- Subconjunto de Tabler Icons (MIT) generado con tools/tabler/GenerarSubconjunto.cs; su licencia se copia junto al ejecutable. -->
+    <EmbeddedResource Include="Icons\Tabler\tabler-subset.json" LogicalName="SGMM.App.Icons.Tabler.tabler-subset.json" />
+    <None Include="Icons\Tabler\LICENSE" Link="licencias\tabler-icons-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Las pruebas comprueban piezas internas del lector de SVG y de los iconos. -->
+    <InternalsVisibleTo Include="SGMM.App.Tests" />
   </ItemGroup>
 
   <ItemGroup>

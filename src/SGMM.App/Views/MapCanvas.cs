@@ -106,6 +106,7 @@ public sealed partial class MapCanvas : FrameworkElement
     private bool _hoverBorder;
     private bool _hoverHandle;
     private bool _hoverConnector;
+    private bool _hoverImageHandle;
     private bool _suppressAltUp;
 
     // Punto de control que se arrastra y los puntos de control que resultarían (vista previa).
@@ -120,6 +121,7 @@ public sealed partial class MapCanvas : FrameworkElement
         _world.Children.Add(_groupsVisual);
         _world.Children.Add(_connectorsVisual);
         _world.Children.Add(_nodesLayer);
+        _world.Children.Add(_imageHandleVisual);
         _world.Children.Add(_previewVisual);
 
         _editor = new TextBox
@@ -156,6 +158,7 @@ public sealed partial class MapCanvas : FrameworkElement
         RubberBand,
         Connect,
         HandleDrag,
+        ImageResize,
     }
 
     private static bool AltDown => Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
@@ -382,6 +385,14 @@ public sealed partial class MapCanvas : FrameworkElement
         }
 
         var ctrl = CtrlDown;
+        if (!ctrl && HitTestImageHandle(world, out var imageNodeId, out var imageRect))
+        {
+            // Tirador de la imagen del nodo seleccionado: se redimensiona manteniendo la proporción.
+            BeginImageResize(imageNodeId, imageRect, point);
+            e.Handled = true;
+            return;
+        }
+
         if (!ctrl && HitTestHandle(world) is var (handleConnectorId, handleIndex))
         {
             // Punto de control de una conexión libre seleccionada: se arrastra.
@@ -541,6 +552,10 @@ public sealed partial class MapCanvas : FrameworkElement
                 UpdateHandleDrag(point);
                 break;
 
+            case Gesture.ImageResize:
+                UpdateImageResize(point);
+                break;
+
             case Gesture.None:
                 UpdateHover(point);
                 break;
@@ -643,6 +658,10 @@ public sealed partial class MapCanvas : FrameworkElement
                     RedrawConnectors();
                 }
 
+                break;
+
+            case Gesture.ImageResize when e.ChangedButton == MouseButton.Left:
+                EndImageResize();
                 break;
 
             case Gesture.RubberBand when e.ChangedButton == MouseButton.Left:
@@ -821,6 +840,7 @@ public sealed partial class MapCanvas : FrameworkElement
         StopAnimations();
         _nodesLayer.Children.Clear();
         _visuals.Clear();
+        ResetMedia(oldDocument, newDocument);
 
         if (newDocument is not null)
         {
@@ -945,14 +965,15 @@ public sealed partial class MapCanvas : FrameworkElement
 
             var style = map.GetEffectiveStyle(node.Id);
             var foldedCount = node.IsCollapsed ? map.GetDescendants(node.Id).Count : 0;
-            var badgeOnLeft = !node.IsRoot && node.Position.X + (NodeRenderer.Measure(node.Text, style, node.Size).Width / 2) < rootCenterX;
+            var badgeOnLeft = !node.IsRoot && node.Position.X + (NodeRenderer.Measure(node.Text, style, node.Size, NodeMedia.Of(node)).Width / 2) < rootCenterX;
             // Los miembros de un grupo seleccionado no llevan resalte propio: ya lo lleva el contorno del grupo.
             var highlighted = document.IsSelected(node.Id)
                 && !(document.HasGroupSelection && map.GetGroupOf(node.Id) is { } group && document.IsGroupSelected(group.Id));
-            visual.Update(node, style, highlighted ? selectionColor : null, pixelsPerDip, foldedCount, badgeOnLeft);
+            visual.Update(node, style, highlighted ? selectionColor : null, pixelsPerDip, foldedCount, badgeOnLeft, Media);
         }
 
         RedrawConnectors();
+        DrawImageHandle();
         if (_editor.Visibility == Visibility.Visible)
         {
             InvalidateArrange();
@@ -1311,6 +1332,7 @@ public sealed partial class MapCanvas : FrameworkElement
         }
 
         UpdateCursor();
+        DrawImageHandle();
     }
 
     private void CancelGesture()
@@ -1322,6 +1344,7 @@ public sealed partial class MapCanvas : FrameworkElement
 
         var wasDragging = _gesture == Gesture.NodeDrag;
         var wasHandleDrag = _gesture == Gesture.HandleDrag;
+        var wasImageResize = _gesture == Gesture.ImageResize;
         EndGesture();
         ClearOverlay();
         if (wasDragging)
@@ -1333,6 +1356,11 @@ public sealed partial class MapCanvas : FrameworkElement
         {
             _handlePreview = null;
             RedrawConnectors();
+        }
+
+        if (wasImageResize)
+        {
+            DrawImageHandle();
         }
     }
 
@@ -1355,6 +1383,7 @@ public sealed partial class MapCanvas : FrameworkElement
 
         _gesture = Gesture.NodeDrag;
         UpdateCursor();
+        DrawImageHandle();
     }
 
     private void UpdateNodeDrag(Point point)
@@ -1445,6 +1474,7 @@ public sealed partial class MapCanvas : FrameworkElement
         else
         {
             _hoverBorder = CtrlDown && HitTestNodeBorder(world) is not null;
+            _hoverImageHandle = !CtrlDown && HitTestImageHandle(world, out _, out _);
             _hoverHandle = !CtrlDown && HitTestHandle(world) is not null;
             _hoverConnector = !_hoverHandle && !_hoverBorder && HitTestNode(world) is null && HitTestConnector(world) is not null;
         }
@@ -1522,8 +1552,10 @@ public sealed partial class MapCanvas : FrameworkElement
             Gesture.NodeDrag => Cursors.SizeAll,
             Gesture.Connect => Cursors.Cross,
             Gesture.HandleDrag => Cursors.SizeAll,
+            Gesture.ImageResize => Cursors.SizeNWSE,
             Gesture.None when _spaceDown => Cursors.Hand,
             Gesture.None when Document?.IsPickingParent == true => invalidTarget ? Cursors.No : _dropTarget is not null ? Cursors.Hand : Cursors.Cross,
+            Gesture.None when _hoverImageHandle => Cursors.SizeNWSE,
             Gesture.None when _hoverBorder => Cursors.Cross,
             Gesture.None when _hoverHandle => Cursors.SizeAll,
             Gesture.None when _hoverConnector => Cursors.Hand,
@@ -1579,6 +1611,7 @@ public sealed partial class MapCanvas : FrameworkElement
     private void UpdateWorldTransform()
     {
         _worldTransform.Matrix = new Matrix(_scale, 0, 0, _scale, _offset.X, _offset.Y);
+        DrawImageHandle();
         PublishViewCenter();
         if (Document?.Map.Settings.Grid.IsVisible == true)
         {

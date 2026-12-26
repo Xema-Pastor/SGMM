@@ -35,9 +35,12 @@ public sealed class MainViewModel : ObservableObject
     private readonly KeyMapStore _keyMapStore;
     private readonly StyleOptions _styleOptions;
     private readonly StyleLibraryStore _styleLibraries;
+    private readonly MediaServices _media;
     private DocumentViewModel _document;
     private SelectionFormatViewModel _selectionFormat;
+    private SelectionMediaViewModel _selectionMedia;
     private double _zoom = 1.0;
+    private int _selectedPanelIndex;
 
     /// <summary>Crea el ViewModel con un mapa nuevo.</summary>
     /// <param name="dialogs">Diálogos.</param>
@@ -46,14 +49,17 @@ public sealed class MainViewModel : ObservableObject
     /// <param name="keyMapStore">Archivo del mapa de atajos.</param>
     /// <param name="styleOptions">Formas y fuentes para el editor de tipos de nodo.</param>
     /// <param name="styleLibraries">Bibliotecas de estilos (Formato &gt; Estilos) y la predeterminada para los mapas nuevos.</param>
+    /// <param name="media">Imágenes e iconos; por defecto, ninguno.</param>
     public MainViewModel(
         IDialogService dialogs,
         RecentFilesStore recentFiles,
         INodeMeasurer measurer,
         KeyMapStore keyMapStore,
         StyleOptions styleOptions,
-        StyleLibraryStore styleLibraries)
+        StyleLibraryStore styleLibraries,
+        MediaServices? media = null)
     {
+        _media = media ?? MediaServices.None;
         ArgumentNullException.ThrowIfNull(styleOptions);
         _styleOptions = styleOptions;
         ArgumentNullException.ThrowIfNull(styleLibraries);
@@ -72,6 +78,8 @@ public sealed class MainViewModel : ObservableObject
         _document = CreateNewDocument();
         _document.PropertyChanged += OnDocumentPropertyChanged;
         _selectionFormat = new SelectionFormatViewModel(_document, _styleOptions, _dialogs);
+        _selectionMedia = new SelectionMediaViewModel(_document, _dialogs);
+        IconsPanel = new IconsPanelViewModel(_media, _dialogs, () => Document);
 
         NewCommand = new RelayCommand(New);
         OpenCommand = new RelayCommand(Open);
@@ -91,6 +99,8 @@ public sealed class MainViewModel : ObservableObject
         GroupTypesCommand = new RelayCommand(() => Document.EditGroupTypes(_styleOptions));
         GeneralSettingsCommand = new RelayCommand(() => Document.EditGeneralSettings());
         StyleLibrariesCommand = new RelayCommand(ShowStyleLibraries);
+        OptionsCommand = new RelayCommand(ShowOptions);
+        ShowIconsCommand = new RelayCommand(() => SelectedPanelIndex = IconsPanelIndex);
 
         RefreshRecentFiles();
     }
@@ -123,6 +133,8 @@ public sealed class MainViewModel : ObservableObject
                 value.PropertyChanged += OnDocumentPropertyChanged;
                 _selectionFormat.Dispose();
                 SelectionFormat = new SelectionFormatViewModel(value, _styleOptions, _dialogs);
+                _selectionMedia.Dispose();
+                SelectionMedia = new SelectionMediaViewModel(value, _dialogs);
                 OnPropertyChanged(nameof(Title));
                 OnPropertyChanged(nameof(NodeCountText));
                 OnPropertyChanged(nameof(SelectionText));
@@ -138,6 +150,32 @@ public sealed class MainViewModel : ObservableObject
         get => _selectionFormat;
         private set => SetProperty(ref _selectionFormat, value);
     }
+
+    /// <summary>Secciones «Imagen» e «Icono» del panel Propiedades, para el documento abierto.</summary>
+    public SelectionMediaViewModel SelectionMedia
+    {
+        get => _selectionMedia;
+        private set => SetProperty(ref _selectionMedia, value);
+    }
+
+    /// <summary>Panel de iconos.</summary>
+    public IconsPanelViewModel IconsPanel { get; }
+
+    /// <summary>Índice de la pestaña Iconos del panel lateral.</summary>
+    public const int IconsPanelIndex = 1;
+
+    /// <summary>Pestaña visible del panel lateral (0: Propiedades; 1: Iconos).</summary>
+    public int SelectedPanelIndex
+    {
+        get => _selectedPanelIndex;
+        set => SetProperty(ref _selectedPanelIndex, value);
+    }
+
+    /// <summary>Muestra el panel de iconos.</summary>
+    public RelayCommand ShowIconsCommand { get; }
+
+    /// <summary>Abre la ventana Herramientas &gt; Opciones.</summary>
+    public RelayCommand OptionsCommand { get; }
 
     /// <summary>Título de la ventana: nombre del documento, un asterisco si tiene cambios, y la aplicación.</summary>
     public string Title => $"{Document.DisplayName}{(Document.IsModified ? " *" : string.Empty)} - SGMM";
@@ -271,6 +309,8 @@ public sealed class MainViewModel : ObservableObject
         CommandIds.RemoveFromGroup => Document.RemoveFromGroupCommand,
         CommandIds.Detach => Document.DetachCommand,
         CommandIds.InsertText => Document.InsertTextCommand,
+        CommandIds.InsertImage => Document.InsertImageInNodeCommand,
+        CommandIds.ShowIcons => ShowIconsCommand,
         CommandIds.GeneralSettings => GeneralSettingsCommand,
         CommandIds.StyleLibraries => StyleLibrariesCommand,
         CommandIds.ArrangeNow => Document.ArrangeNowCommand,
@@ -353,7 +393,7 @@ public sealed class MainViewModel : ObservableObject
             return false;
         }
 
-        var document = new DocumentViewModel(result.Document.Map, Path.GetFullPath(path), result.Document.Assets, _measurer, _dialogs);
+        var document = new DocumentViewModel(result.Document.Map, Path.GetFullPath(path), result.Document.Assets, _measurer, _dialogs, _media);
         Document = document;
         _recentFiles.Add(path);
         RefreshRecentFiles();
@@ -439,7 +479,7 @@ public sealed class MainViewModel : ObservableObject
     private DocumentViewModel CreateNewDocument()
     {
         var map = MindMap.Create(NewMapTitle, Environment.UserName);
-        var document = new DocumentViewModel(map, filePath: null, assets: null, _measurer, _dialogs);
+        var document = new DocumentViewModel(map, filePath: null, assets: null, _measurer, _dialogs, _media);
 
         // El estilo predeterminado forma parte del mapa nuevo: no es un paso que se pueda deshacer.
         if (_styleLibraries.LoadDefault() is { } library && document.ApplyStyleLibrary(library) is not null)
@@ -449,6 +489,15 @@ public sealed class MainViewModel : ObservableObject
 
         document.SelectOnly(map.Root.Id);
         return document;
+    }
+
+    private void ShowOptions()
+    {
+        var options = new OptionsViewModel(_media.Preferences.Current);
+        if (_dialogs.ShowOptions(options))
+        {
+            _media.Preferences.Save(options.ToPreferences());
+        }
     }
 
     private void ShowStyleLibraries()

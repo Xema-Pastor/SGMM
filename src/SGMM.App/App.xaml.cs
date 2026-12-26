@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Markup;
 using System.Windows.Media;
+using SGMM.App.Icons;
 using SGMM.App.Shapes;
 using System.Windows.Threading;
 using SGMM.App.Services;
@@ -36,7 +37,8 @@ public partial class App : Application
             new NodeMeasurer(),
             new KeyMapStore(),
             CreateStyleOptions(),
-            new StyleLibraryStore(ExampleStyleLibraries.Load()));
+            new StyleLibraryStore(ExampleStyleLibraries.Load()),
+            CreateMediaServices());
         var window = new MainWindow(viewModel);
         MainWindow = window;
         window.Show();
@@ -46,6 +48,16 @@ public partial class App : Application
         {
             viewModel.OpenFile(e.Args[0]);
         }
+    }
+
+    /// <summary>Biblioteca de iconos (Tabler: subconjunto incluido y descarga opcional), lector de imágenes y preferencias.</summary>
+    private static MediaServices CreateMediaServices()
+    {
+        var tabler = new TablerIconProvider();
+        return new MediaServices(new IconCatalog([tabler]), new ImageDecoder(), new AppPreferencesStore())
+        {
+            Downloads = new TablerDownloadService(tabler),
+        };
     }
 
     /// <summary>Formas del registro y fuentes instaladas, para el editor de tipos de nodo.</summary>

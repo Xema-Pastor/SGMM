@@ -1,0 +1,279 @@
+# Subconjunto de Tabler Icons que se incluye en SGMM (véase tools/tabler/README.md).
+# Una línea por icono: nombre en Tabler | palabras clave en español para el buscador.
+# Las líneas que empiezan por # y las vacías se ignoran.
+
+# Prioridad, estado y avisos
+flag|bandera, marcar, prioridad, hito
+star|estrella, favorito, destacado, importante
+heart|corazón, favorito, me gusta
+alert-triangle|alerta, aviso, peligro, riesgo, atención
+alert-circle|alerta, aviso, atención
+alert-octagon|alerta, stop, prohibido, crítico
+info-circle|información, info, nota
+help-circle|ayuda, pregunta, duda
+question-mark|pregunta, duda, interrogación
+exclamation-mark|exclamación, importante, aviso
+check|hecho, correcto, sí, ok, terminado
+circle-check|hecho, correcto, aprobado, terminado
+square-check|hecho, casilla, tarea, completado
+x|no, cerrar, cancelar, error
+circle-x|no, error, rechazado, cancelado
+ban|prohibido, bloqueado, no permitido
+clock|reloj, hora, tiempo, pendiente
+hourglass|reloj de arena, espera, plazo, tiempo
+calendar|calendario, fecha, día
+calendar-event|calendario, evento, cita, reunión
+calendar-time|calendario, plazo, programación
+bell|campana, aviso, notificación, recordatorio
+bookmark|marcador, guardar, señal
+pin|chincheta, fijar, anclar
+lock|candado, cerrado, bloqueado, seguro
+lock-open|candado, abierto, desbloqueado
+eye|ojo, ver, revisar, visible
+eye-off|ojo, oculto, invisible
+thumb-up|pulgar arriba, bien, aprobado, me gusta
+thumb-down|pulgar abajo, mal, rechazado
+bolt|rayo, energía, urgente, rápido
+flame|fuego, llama, urgente, caliente
+target|diana, objetivo, meta
+trophy|trofeo, premio, logro, éxito
+award|premio, galardón, reconocimiento
+medal|medalla, premio, logro
+rocket|cohete, lanzamiento, inicio, despegue
+bulb|bombilla, idea, innovación
+sparkles|brillo, novedad, mejora
+crown|corona, líder, principal
+diamond|diamante, valor, premium
+
+# Números
+circle-number-1|uno, 1, número, primero, paso
+circle-number-2|dos, 2, número, segundo, paso
+circle-number-3|tres, 3, número, tercero, paso
+circle-number-4|cuatro, 4, número, cuarto, paso
+circle-number-5|cinco, 5, número, quinto, paso
+
+# Flechas
+arrow-up|flecha, arriba, subir
+arrow-down|flecha, abajo, bajar
+arrow-left|flecha, izquierda, atrás
+arrow-right|flecha, derecha, siguiente
+arrow-up-right|flecha, diagonal, salida
+arrows-exchange|intercambio, cambio, flechas
+refresh|actualizar, recargar, ciclo
+repeat|repetir, ciclo, bucle
+trending-up|tendencia, subida, crecimiento, mejora
+trending-down|tendencia, bajada, descenso
+arrow-back-up|deshacer, volver, atrás
+corner-down-right|esquina, derivar, subtarea
+chevrons-right|avanzar, siguiente, adelante
+
+# Personas y comunicación
+user|usuario, persona, responsable
+users|usuarios, personas, equipo
+users-group|grupo, equipo, comunidad
+user-check|usuario, aprobado, asignado
+user-plus|usuario, añadir, alta
+user-question|usuario, duda, pendiente de asignar
+user-circle|usuario, perfil, cuenta
+man|hombre, persona
+woman|mujer, persona
+friends|amigos, pareja, personas
+id-badge|identificación, credencial, tarjeta
+briefcase|maletín, trabajo, negocio, cliente
+school|escuela, formación, educación, curso
+heart-handshake|acuerdo, colaboración, apretón de manos
+speakerphone|megáfono, anuncio, comunicación
+message|mensaje, comentario, chat
+messages|mensajes, conversación, chat
+mail|correo, email, carta
+phone|teléfono, llamada
+at|arroba, email, correo
+send|enviar, mandar
+share|compartir
+link|enlace, vínculo, unión
+world|mundo, global, internet, web
+
+# Informática
+wifi|wifi, red, conexión
+cloud|nube, internet, servicio
+database|base de datos, datos, almacenamiento
+server|servidor, sistema
+device-desktop|ordenador, pantalla, monitor
+device-laptop|portátil, ordenador
+device-mobile|móvil, teléfono, smartphone
+printer|impresora, imprimir
+code|código, programación, desarrollo
+terminal|terminal, consola, comandos
+bug|error, fallo, incidencia
+settings|configuración, ajustes, engranaje
+adjustments|ajustes, controles, parámetros
+
+# Herramientas y edición
+tool|herramienta, llave, mantenimiento
+tools|herramientas, mantenimiento, reparación
+hammer|martillo, construcción, obra
+ruler|regla, medida, dimensión
+ruler-measure|medición, cota, dimensión
+compass|brújula, orientación, dirección
+pencil|lápiz, escribir, editar
+eraser|goma, borrar
+trash|papelera, borrar, eliminar
+copy|copiar, duplicar
+clipboard|portapapeles, documento
+clipboard-list|lista, tareas, inventario
+clipboard-check|lista, revisado, control
+search|buscar, lupa
+zoom-in|ampliar, acercar, lupa
+filter|filtro, filtrar
+plus|más, añadir, sumar
+minus|menos, quitar, restar
+percentage|porcentaje, por ciento
+calculator|calculadora, cálculo, presupuesto
+
+# Documentos
+file|archivo, documento
+file-text|documento, texto, informe
+file-description|documento, descripción, memoria
+file-spreadsheet|hoja de cálculo, excel, tabla
+file-invoice|factura, documento
+file-certificate|certificado, documento oficial
+files|archivos, documentos
+folder|carpeta, directorio
+folder-open|carpeta abierta, directorio
+archive|archivo, caja, histórico
+book|libro, manual, documentación
+books|libros, biblioteca, referencias
+notebook|cuaderno, notas
+notes|notas, apuntes
+report|informe, reporte
+report-analytics|informe, análisis, estadísticas
+presentation|presentación, diapositivas
+license|licencia, permiso, contrato
+certificate|certificado, diploma, calidad
+
+# Gráficos y organización
+chart-bar|gráfico, barras, estadística
+chart-pie|gráfico, sectores, tarta, reparto
+chart-line|gráfico, líneas, evolución
+chart-dots|gráfico, dispersión, datos
+table|tabla, datos
+list|lista
+list-check|lista, tareas, comprobación
+list-numbers|lista numerada, pasos
+checklist|lista de control, verificación
+layout-kanban|kanban, tablero, tareas
+sitemap|organigrama, estructura, jerarquía
+hierarchy|jerarquía, árbol, estructura
+hierarchy-2|jerarquía, organigrama
+binary-tree|árbol, ramas, estructura
+git-branch|rama, bifurcación, alternativa
+git-merge|unir, fusionar, convergencia
+timeline|cronograma, línea de tiempo, planificación
+stack|capas, pila, niveles
+puzzle|puzle, pieza, encaje, solución
+box|caja, paquete
+package|paquete, entrega, envío
+cube|cubo, 3D, volumen
+
+# Transporte e infraestructura
+truck|camión, transporte, logística
+car|coche, vehículo, carretera
+bus|autobús, transporte público
+train|tren, ferrocarril
+plane|avión, aeropuerto, vuelo
+ship|barco, puerto, marítimo
+bike|bicicleta, ciclismo
+walk|peatón, caminar
+road|carretera, vía, camino
+traffic-cone|cono, obras, señalización
+traffic-lights|semáforo, tráfico
+gas-station|gasolinera, combustible
+parking|aparcamiento, parking
+map|mapa, plano
+map-pin|ubicación, punto, lugar
+route|ruta, trazado, recorrido
+building|edificio, oficina, construcción
+building-skyscraper|rascacielos, edificio alto
+building-factory|fábrica, industria, planta
+building-bridge|puente, estructura, viaducto
+building-bridge-2|puente, arco, estructura
+building-hospital|hospital, sanidad
+building-warehouse|almacén, nave
+building-community|comunidad, barrio, urbanismo
+home|casa, inicio, vivienda
+crane|grúa, construcción, obra
+wall|muro, pared, ladrillo
+barrier-block|barrera, corte, desvío
+helmet|casco, seguridad, prevención
+shovel|pala, excavación, obra
+backhoe|retroexcavadora, maquinaria, movimiento de tierras
+bulldozer|buldócer, maquinaria, explanación
+
+# Energía, agua y medio ambiente
+windmill|molino, eólica, viento
+wind|viento, aire
+solar-panel|placa solar, fotovoltaica, energía
+plug|enchufe, electricidad, conexión
+battery|batería, energía, carga
+droplet|gota, agua, líquido
+ripple|ondas, agua, hidráulica
+leaf|hoja, medio ambiente, sostenible
+plant|planta, crecimiento, vegetación
+tree|árbol, naturaleza
+recycle|reciclar, reciclaje, circular
+flask|matraz, laboratorio, ensayo
+microscope|microscopio, investigación, análisis
+atom|átomo, ciencia
+sun|sol, día, solar
+cloud-rain|lluvia, clima, tormenta
+snowflake|nieve, frío, invierno
+temperature|temperatura, termómetro
+umbrella|paraguas, protección, lluvia
+mountain|montaña, terreno, topografía
+
+# Economía y legal
+currency-euro|euro, dinero, coste, presupuesto
+currency-dollar|dólar, dinero, coste
+coin|moneda, dinero
+coins|monedas, dinero, ahorro
+cash|efectivo, billete, pago
+credit-card|tarjeta, pago
+receipt|recibo, ticket, gasto
+shopping-cart|carrito, compra, pedido
+wallet|cartera, monedero, finanzas
+pig-money|hucha, ahorro
+scale|balanza, equilibrio, justicia
+gavel|mazo, legal, juicio, decisión
+shield|escudo, protección, seguridad
+shield-check|seguridad, protegido, verificado
+key|llave, clave, acceso
+fingerprint|huella, identidad, acceso
+
+# Salud y vida diaria
+first-aid-kit|botiquín, primeros auxilios, salud
+heartbeat|latido, salud, monitorización
+stethoscope|estetoscopio, médico, diagnóstico
+coffee|café, descanso, pausa
+gift|regalo, obsequio
+camera|cámara, foto
+photo|foto, imagen
+video|vídeo, grabación
+microphone|micrófono, audio, grabar
+music|música, audio
+player-play|reproducir, iniciar
+player-pause|pausa, detener
+brain|cerebro, mente, pensamiento
+mood-smile|sonrisa, contento, satisfecho
+mood-sad|triste, descontento
+mood-neutral|neutral, indiferente
+language|idioma, traducción
+palette|paleta, color, diseño
+brush|pincel, pintar, diseño
+
+# Formas
+square|cuadrado, forma
+circle|círculo, forma
+triangle|triángulo, forma
+hexagon|hexágono, forma
+point|punto
+dots|puntos, más opciones

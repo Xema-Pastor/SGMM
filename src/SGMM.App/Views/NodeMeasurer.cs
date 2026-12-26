@@ -17,4 +17,12 @@ public sealed class NodeMeasurer : INodeMeasurer
         var style = map.Palette.FindNodeType(nodeTypeId) ?? throw new KeyNotFoundException($"La paleta no tiene el tipo de nodo «{nodeTypeId}».");
         return NodeRenderer.Measure(text, style, NodeSize.Auto);
     }
+
+    /// <inheritdoc />
+    public Size2D SizeOfNewNode(MindMap map, string text, string nodeTypeId, NodeImage? image, IconRef? icon)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        var style = map.Palette.FindNodeType(nodeTypeId) ?? throw new KeyNotFoundException($"La paleta no tiene el tipo de nodo «{nodeTypeId}».");
+        return NodeRenderer.Measure(text, style, NodeSize.Auto, new NodeMedia(image, icon));
+    }
 }

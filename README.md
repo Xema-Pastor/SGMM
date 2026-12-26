@@ -2,7 +2,7 @@
 
 Aplicación de escritorio para crear, editar y organizar mapas mentales y diagramas, para uso interno de TYPSA. Está en la línea de herramientas como XMind, MindManager, Coggle o Visio. No se comercializa.
 
-> Estado: **0.4.0**. El modelo de dominio está implementado en `SGMM.Core` ([ADR 0002](docs/adr/0002-modelo-dominio.md)) y el formato de archivo `.tmm` en `SGMM.Persistence` ([docs/formato](docs/formato/README.md)). La aplicación ya permite crear, abrir, editar y guardar mapas con un estilo fijo; hay ejemplos en [samples/](samples/README.md). Véase [docs/estado.md](docs/estado.md).
+> Estado: **0.13.0**. El modelo de dominio está implementado en `SGMM.Core` ([ADR 0002](docs/adr/0002-modelo-dominio.md)), las disposiciones automáticas en `SGMM.Layout` y el formato de archivo `.tmm` en `SGMM.Persistence` ([docs/formato](docs/formato/README.md)). La aplicación permite crear, abrir, editar y guardar mapas con tipos de nodo, conector y grupo, bibliotecas de estilos, disposiciones automáticas, imágenes e iconos; hay ejemplos en [samples/](samples/README.md). Véase [docs/estado.md](docs/estado.md).
 
 ## Requisitos
 
@@ -53,6 +53,7 @@ SGMM.sln
 │   ├── SGMM.Layout.Tests/
 │   └── SGMM.Persistence.Tests/
 ├── samples/                 Mapas de ejemplo (.tmm)
+├── tools/                   Herramientas de desarrollo (subconjunto de Tabler Icons)
 ├── docs/
 │   ├── adr/                 Registros de decisiones de arquitectura
 │   ├── formato/             Especificación y esquema XSD del formato .tmm
@@ -69,7 +70,7 @@ SGMM.sln
 - [CLAUDE.md](CLAUDE.md): reglas permanentes del proyecto.
 - [docs/adr/](docs/adr/): decisiones de arquitectura.
 - [docs/formato/](docs/formato/README.md): formato de archivo `.tmm` y su esquema XSD.
-- [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md): dependencias de terceros y sus licencias.
+- [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md): dependencias y recursos de terceros (como Tabler Icons) y sus licencias.
 
 ## Licencia
 

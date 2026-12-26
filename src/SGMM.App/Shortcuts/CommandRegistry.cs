@@ -29,6 +29,8 @@ public static class CommandIds
     public const string AddSibling = "AddSibling";
     public const string InsertText = "InsertText";
     public const string InsertLink = "InsertLink";
+    public const string InsertImage = "InsertImage";
+    public const string ShowIcons = "ShowIcons";
 
     public const string ZoomIn = "ZoomIn";
     public const string ZoomOut = "ZoomOut";
@@ -153,6 +155,8 @@ public sealed class CommandRegistry
             new(CommandIds.AddSibling, Insertar, "Nodo hermano", Map, Keys(K(Key.Enter))),
             new(CommandIds.InsertText, Insertar, "Texto", Map, []),
             new(CommandIds.InsertLink, Insertar, "Vínculo", Map, Keys(K(Key.L, Ctrl)), IsAvailable: false),
+            new(CommandIds.InsertImage, Insertar, "Imagen en el nodo", Map, Keys(K(Key.I, CtrlShift))),
+            new(CommandIds.ShowIcons, Insertar, "Iconos", Global, []),
 
             new(CommandIds.ZoomIn, Ver, "Acercar", Global, Keys(K(Key.OemPlus, Ctrl))),
             new(CommandIds.ZoomOut, Ver, "Alejar", Global, Keys(K(Key.OemMinus, Ctrl))),

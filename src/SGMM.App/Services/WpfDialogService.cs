@@ -117,6 +117,16 @@ public sealed class WpfDialogService(Func<Window?> owner) : IDialogService
     public bool ShowLayoutSpacing(LayoutSpacingViewModel viewModel) => ShowDialog(new LayoutSpacingWindow(viewModel));
 
     /// <inheritdoc />
+    public bool ShowOptions(OptionsViewModel viewModel) => ShowDialog(new OptionsWindow(viewModel));
+
+    /// <inheritdoc />
+    public string? AskImagePath()
+    {
+        var dialog = new OpenFileDialog { Filter = ImageFormats.OpenFilter, Title = "Insertar imagen" };
+        return dialog.ShowDialog(_activeWindow ?? owner()) == true ? dialog.FileName : null;
+    }
+
+    /// <inheritdoc />
     public string? AskOpenStyleLibraryPath()
     {
         var dialog = new OpenFileDialog { Filter = StyleFilter, Title = "Importar biblioteca de estilos" };

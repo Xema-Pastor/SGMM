@@ -5,6 +5,8 @@ using SGMM.Core.Styles;
 
 namespace SGMM.App.Tests.Views;
 
+// NodeRenderer guarda cachés estáticas pensadas para el hilo de la interfaz: sus pruebas no se ejecutan en paralelo.
+[Collection(nameof(NodeRenderer))]
 public sealed class NodeRendererTests
 {
     private const string TextoLargo = "Un texto bastante largo que no cabe en una sola línea del nodo y tiene que pasar a la siguiente";

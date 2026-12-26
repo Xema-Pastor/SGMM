@@ -69,6 +69,20 @@ public partial class MainWindow : Window
         }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
+    private void OnIconDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        // Doble clic en un icono del panel: se asocia a los nodos seleccionados o, sin selección, se inserta libre.
+        var panel = _viewModel.IconsPanel;
+        var command = panel.AssociateCommand.CanExecute(null) ? panel.AssociateCommand : panel.InsertFreeCommand;
+        if (command.CanExecute(null))
+        {
+            command.Execute(null);
+            Canvas.Focus();
+        }
+
+        e.Handled = true;
+    }
+
     private void OnPanelTextBoxKeyDown(object sender, KeyEventArgs e)
     {
         // Intro aplica lo escrito (etiqueta o número del panel) y devuelve el teclado al lienzo; Escape lo descarta.

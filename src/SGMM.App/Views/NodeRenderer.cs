@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using SGMM.App.Icons;
 using SGMM.App.Shapes;
 using SGMM.Core.Geometry;
 using SGMM.Core.Model;
@@ -20,6 +21,11 @@ namespace SGMM.App.Views;
 /// grande que su contenido). Con tamaño fijo, el texto se ajusta al ancho del nodo y se recorta.
 /// </para>
 /// <para>
+/// Si el nodo tiene imagen o icono (<see cref="NodeMedia"/>), el contenido es un bloque: la imagen arriba
+/// y, debajo, el texto con el icono a su izquierda, a su derecha, encima o debajo. Un nodo sin texto
+/// muestra solo la imagen o el icono.
+/// </para>
+/// <para>
 /// El modelo no limita los valores de los tipos (un archivo editado a mano puede traer un tamaño de
 /// letra negativo): aquí se acotan a valores que se pueden dibujar.
 /// </para>
@@ -33,7 +39,12 @@ public static class NodeRenderer
     private const double MeasurePixelsPerDip = 1.0;
     private const int MaxCacheEntries = 10_000;
 
-    private static readonly Dictionary<(string Text, NodeType Style, NodeSize Size), Size2D> SizeCache = [];
+    /// <summary>Separación entre la imagen, el icono y el texto.</summary>
+    private const double MediaGap = 4;
+
+    private static readonly Dictionary<(string Text, NodeType Style, NodeSize Size, NodeMedia Media), Size2D> SizeCache = [];
+    private static readonly Brush PlaceholderFill = Frozen(new SolidColorBrush(Color.FromArgb(0x30, 0x80, 0x80, 0x80)));
+    private static readonly Pen PlaceholderPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromArgb(0xA0, 0x80, 0x80, 0x80))), 1) { DashStyle = new DashStyle([3, 2], 0) });
     private static readonly Dictionary<ColorRgba, Brush> SolidBrushes = [];
     private static readonly Dictionary<string, FontFamily> FontFamilies = new(StringComparer.Ordinal);
     private static readonly Brush ShadowBrush = Frozen(new SolidColorBrush(Color.FromArgb(0x50, 0, 0, 0)));
@@ -45,15 +56,16 @@ public static class NodeRenderer
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(node);
-        return Measure(node.Text, map.GetEffectiveStyle(node.Id), node.Size);
+        return Measure(node.Text, map.GetEffectiveStyle(node.Id), node.Size, NodeMedia.Of(node));
     }
 
     /// <summary>Tamaño de un nodo con este texto, estilo y modo de tamaño.</summary>
     /// <param name="text">Texto.</param>
     /// <param name="style">Estilo efectivo.</param>
     /// <param name="size">Tamaño automático o fijo.</param>
+    /// <param name="media">Imagen e icono del nodo.</param>
     /// <param name="registry">Formas; por defecto, <see cref="ShapeRegistry.Default"/>.</param>
-    public static Size2D Measure(string text, NodeType style, NodeSize size, ShapeRegistry? registry = null)
+    public static Size2D Measure(string text, NodeType style, NodeSize size, NodeMedia media = default, ShapeRegistry? registry = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(style);
@@ -64,7 +76,7 @@ public static class NodeRenderer
 
         registry ??= ShapeRegistry.Default;
         var useCache = ReferenceEquals(registry, ShapeRegistry.Default);
-        var key = (text, style, size);
+        var key = (text, style, size, media);
         if (useCache && SizeCache.TryGetValue(key, out var cached))
         {
             return cached;
@@ -72,10 +84,13 @@ public static class NodeRenderer
 
         var metrics = new Metrics(style);
         var shape = registry.Get(style.Shape);
-        var formatted = CreateText(text, metrics, Brushes.Black, MeasurePixelsPerDip, AutoWrapWidth(text, metrics, shape));
+        var formatted = CreateText(text, metrics, Brushes.Black, MeasurePixelsPerDip, Math.Max(10, AutoWrapWidth(text, metrics, shape) - IconExtraWidth(text, media)));
+        var block = media.IsEmpty
+            ? new Size(TextWidth(formatted), formatted.Height)
+            : Arrange(new Size(TextWidth(formatted), formatted.Height), HasText(text), media).Total;
         var content = new Size(
-            Math.Max(metrics.MinWidth, TextWidth(formatted) + (2 * metrics.Padding)),
-            Math.Max(metrics.MinHeight, formatted.Height + (2 * metrics.Padding)));
+            Math.Max(metrics.MinWidth, block.Width + (2 * metrics.Padding)),
+            Math.Max(metrics.MinHeight, block.Height + (2 * metrics.Padding)));
         var outer = shape.GetOuterSize(content);
         var result = new Size2D(Math.Ceiling(Math.Max(1, outer.Width)), Math.Ceiling(Math.Max(1, outer.Height)));
 
@@ -100,7 +115,20 @@ public static class NodeRenderer
     /// <param name="size">Tamaño automático o fijo (decide el ancho al que se ajusta el texto).</param>
     /// <param name="pixelsPerDip">PPP de la pantalla.</param>
     /// <param name="registry">Formas; por defecto, <see cref="ShapeRegistry.Default"/>.</param>
-    public static void Draw(DrawingContext dc, Rect bounds, string text, NodeType style, NodeSize size, double pixelsPerDip, ShapeRegistry? registry = null)
+    public static void Draw(DrawingContext dc, Rect bounds, string text, NodeType style, NodeSize size, double pixelsPerDip, ShapeRegistry? registry = null) =>
+        Draw(dc, bounds, text, style, size, pixelsPerDip, default, null, registry);
+
+    /// <summary>Dibuja un nodo (forma, sombra, texto, imagen e icono) en el rectángulo indicado.</summary>
+    /// <param name="dc">Contexto de dibujo.</param>
+    /// <param name="bounds">Rectángulo del nodo.</param>
+    /// <param name="text">Texto.</param>
+    /// <param name="style">Estilo efectivo.</param>
+    /// <param name="size">Tamaño automático o fijo (decide el ancho al que se ajusta el texto).</param>
+    /// <param name="pixelsPerDip">PPP de la pantalla.</param>
+    /// <param name="media">Imagen e icono del nodo.</param>
+    /// <param name="source">De dónde salen las imágenes y los iconos; si falta alguno se dibuja un hueco.</param>
+    /// <param name="registry">Formas; por defecto, <see cref="ShapeRegistry.Default"/>.</param>
+    public static void Draw(DrawingContext dc, Rect bounds, string text, NodeType style, NodeSize size, double pixelsPerDip, NodeMedia media, INodeMediaSource? source, ShapeRegistry? registry = null)
     {
         ArgumentNullException.ThrowIfNull(dc);
         ArgumentNullException.ThrowIfNull(text);
@@ -109,12 +137,14 @@ public static class NodeRenderer
         var shape = (registry ?? ShapeRegistry.Default).Get(style.Shape);
         shape.Draw(dc, bounds, new ShapePaint(FillBrush(style), BorderPen(style, metrics), style.HasShadow ? ShadowBrush : null, metrics.CornerRadius));
 
-        var wrapWidth = size.IsAuto ? AutoWrapWidth(text, metrics, shape) : WrapWidth(metrics, shape, bounds);
+        var wrapWidth = WrapWidthWithMedia(text, metrics, shape, size, bounds, media);
         var formatted = CreateText(text, metrics, BrushOf(style.TextColor) ?? Brushes.Transparent, pixelsPerDip, wrapWidth);
-        var content = shape.GetContentBounds(bounds);
-        var inner = content.Width > 2 * metrics.Padding && content.Height > 2 * metrics.Padding
-            ? new Rect(content.Left + metrics.Padding, content.Top + metrics.Padding, content.Width - (2 * metrics.Padding), content.Height - (2 * metrics.Padding))
-            : content;
+        var inner = InnerBounds(bounds, metrics, shape);
+        if (!media.IsEmpty)
+        {
+            DrawWithMedia(dc, bounds, inner, formatted, text, style, media, source);
+            return;
+        }
 
         // Si el texto no cabe en la zona del contenido (por ejemplo, en un círculo), se centra en ella.
         var textWidth = TextWidth(formatted);
@@ -133,6 +163,34 @@ public static class NodeRenderer
         dc.PushClip(new RectangleGeometry(bounds));
         dc.DrawText(formatted, origin);
         dc.Pop();
+    }
+
+    /// <summary>
+    /// Rectángulo de la imagen de un nodo, en las coordenadas de <paramref name="bounds"/>; <see langword="null"/>
+    /// si el nodo no tiene imagen.
+    /// </summary>
+    /// <param name="bounds">Rectángulo del nodo.</param>
+    /// <param name="text">Texto.</param>
+    /// <param name="style">Estilo efectivo.</param>
+    /// <param name="size">Tamaño automático o fijo.</param>
+    /// <param name="media">Imagen e icono del nodo.</param>
+    public static Rect? ImageBounds(Rect bounds, string text, NodeType style, NodeSize size, NodeMedia media)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(style);
+        if (media.Image is null)
+        {
+            return null;
+        }
+
+        var metrics = new Metrics(style);
+        var shape = ShapeRegistry.Default.Get(style.Shape);
+        var formatted = CreateText(text, metrics, Brushes.Black, MeasurePixelsPerDip, WrapWidthWithMedia(text, metrics, shape, size, bounds, media));
+        var arrangement = Arrange(new Size(TextWidth(formatted), formatted.Height), HasText(text), media);
+        var origin = BlockOrigin(InnerBounds(bounds, metrics, shape), arrangement.Total);
+        var image = arrangement.Image!.Value;
+        image.Offset(origin.X, origin.Y);
+        return image;
     }
 
     /// <summary>Tipo de letra de un estilo.</summary>
@@ -172,6 +230,141 @@ public static class NodeRenderer
         }
 
         return brush;
+    }
+
+    private static bool HasText(string text) => !string.IsNullOrWhiteSpace(text);
+
+    /// <summary>Ancho que el icono quita al texto cuando va a su izquierda o a su derecha.</summary>
+    private static double IconExtraWidth(string text, NodeMedia media) =>
+        media.Icon is { Placement: IconPlacement.Left or IconPlacement.Right } icon && HasText(text) ? icon.ClampedSize + MediaGap : 0;
+
+    private static double WrapWidthWithMedia(string text, Metrics metrics, IShapeRenderer shape, NodeSize size, Rect bounds, NodeMedia media) =>
+        Math.Max(10, (size.IsAuto ? AutoWrapWidth(text, metrics, shape) : WrapWidth(metrics, shape, bounds)) - IconExtraWidth(text, media));
+
+    private static Rect InnerBounds(Rect bounds, Metrics metrics, IShapeRenderer shape)
+    {
+        var content = shape.GetContentBounds(bounds);
+        return content.Width > 2 * metrics.Padding && content.Height > 2 * metrics.Padding
+            ? new Rect(content.Left + metrics.Padding, content.Top + metrics.Padding, content.Width - (2 * metrics.Padding), content.Height - (2 * metrics.Padding))
+            : content;
+    }
+
+    /// <summary>Esquina del bloque de contenido centrado en la zona interior.</summary>
+    private static Point BlockOrigin(Rect inner, Size block) =>
+        new(inner.Left + ((inner.Width - block.Width) / 2), inner.Top + ((inner.Height - block.Height) / 2));
+
+    /// <summary>
+    /// Coloca el texto, el icono y la imagen en un bloque con la esquina en (0, 0): la imagen arriba,
+    /// centrada, y debajo el texto con el icono. Sin texto, solo se colocan la imagen y el icono.
+    /// </summary>
+    private static Arrangement Arrange(Size text, bool hasText, NodeMedia media)
+    {
+        var showText = hasText || media.IsEmpty;
+        var textRect = showText ? new Rect(new Point(0, 0), text) : Rect.Empty;
+        var row = showText ? text : new Size(0, 0);
+        Rect? icon = null;
+        if (media.Icon is { } reference)
+        {
+            var s = reference.ClampedSize;
+            if (!showText)
+            {
+                icon = new Rect(0, 0, s, s);
+                row = new Size(s, s);
+            }
+            else if (reference.Placement is IconPlacement.Left or IconPlacement.Right)
+            {
+                row = new Size(s + MediaGap + text.Width, Math.Max(s, text.Height));
+                var iconX = reference.Placement == IconPlacement.Left ? 0 : text.Width + MediaGap;
+                var textX = reference.Placement == IconPlacement.Left ? s + MediaGap : 0;
+                icon = new Rect(iconX, (row.Height - s) / 2, s, s);
+                textRect = new Rect(textX, (row.Height - text.Height) / 2, text.Width, text.Height);
+            }
+            else
+            {
+                row = new Size(Math.Max(s, text.Width), s + MediaGap + text.Height);
+                var iconY = reference.Placement == IconPlacement.Top ? 0 : text.Height + MediaGap;
+                var textY = reference.Placement == IconPlacement.Top ? s + MediaGap : 0;
+                icon = new Rect((row.Width - s) / 2, iconY, s, s);
+                textRect = new Rect((row.Width - text.Width) / 2, textY, text.Width, text.Height);
+            }
+        }
+
+        if (media.Image is not { } image)
+        {
+            return new Arrangement(row, textRect, icon, null);
+        }
+
+        var hasRow = row.Width > 0 || row.Height > 0;
+        var total = new Size(Math.Max(image.Size.Width, row.Width), image.Size.Height + (hasRow ? MediaGap + row.Height : 0));
+        var dx = (total.Width - row.Width) / 2;
+        var dy = image.Size.Height + MediaGap;
+        if (!textRect.IsEmpty)
+        {
+            textRect.Offset(dx, dy);
+        }
+
+        if (icon is Rect moved)
+        {
+            moved.Offset(dx, dy);
+            icon = moved;
+        }
+
+        return new Arrangement(total, textRect, icon, new Rect((total.Width - image.Size.Width) / 2, 0, image.Size.Width, image.Size.Height));
+    }
+
+    private static void DrawWithMedia(DrawingContext dc, Rect bounds, Rect inner, FormattedText formatted, string text, NodeType style, NodeMedia media, INodeMediaSource? source)
+    {
+        var arrangement = Arrange(new Size(TextWidth(formatted), formatted.Height), HasText(text), media);
+        var origin = BlockOrigin(inner, arrangement.Total);
+        dc.PushClip(new RectangleGeometry(bounds));
+        if (arrangement.Image is Rect imageRect && media.Image is { } image)
+        {
+            imageRect.Offset(origin.X, origin.Y);
+            if (source?.GetImage(image.AssetName) is { } picture)
+            {
+                dc.DrawImage(picture, imageRect);
+            }
+            else
+            {
+                DrawPlaceholder(dc, imageRect);
+            }
+        }
+
+        if (arrangement.Icon is Rect iconRect && media.Icon is { } icon)
+        {
+            iconRect.Offset(origin.X, origin.Y);
+            if (source?.GetIcon(icon.Key) is { } definition)
+            {
+                IconRenderer.Draw(dc, definition, iconRect, ToColor(icon.Color ?? style.TextColor));
+            }
+            else
+            {
+                DrawPlaceholder(dc, iconRect);
+            }
+        }
+
+        if (!arrangement.Text.IsEmpty)
+        {
+            var rect = arrangement.Text;
+            rect.Offset(origin.X, origin.Y);
+            var originX = style.TextAlignment switch
+            {
+                TextAlign.Left => rect.Left,
+                TextAlign.Right => rect.Right - formatted.MaxTextWidth,
+                _ => ((rect.Left + rect.Right) / 2) - (formatted.MaxTextWidth / 2),
+            };
+            dc.DrawText(formatted, new Point(originX, rect.Top));
+        }
+
+        dc.Pop();
+    }
+
+    /// <summary>Hueco de una imagen o un icono que no se encuentra (por ejemplo, un archivo dañado).</summary>
+    private static void DrawPlaceholder(DrawingContext dc, Rect rect)
+    {
+        dc.DrawRectangle(PlaceholderFill, PlaceholderPen, rect);
+        dc.DrawLine(PlaceholderPen, rect.TopLeft, rect.BottomRight);
+        dc.DrawLine(PlaceholderPen, rect.TopRight, rect.BottomLeft);
     }
 
     private static Brush? FillBrush(NodeType style)
@@ -308,6 +501,9 @@ public static class NodeRenderer
         freezable.Freeze();
         return freezable;
     }
+
+    /// <summary>Posición del texto, el icono y la imagen dentro del bloque de contenido.</summary>
+    private readonly record struct Arrangement(Size Total, Rect Text, Rect? Icon, Rect? Image);
 
     /// <summary>Medidas de un estilo acotadas a valores que se pueden dibujar.</summary>
     private readonly struct Metrics

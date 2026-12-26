@@ -16,6 +16,7 @@
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <views:IconPreviewConverter x:Key="IconPreview" />
         <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
         <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource {x:Static ToolBar.ButtonStyleKey}}">
@@ -126,6 +127,16 @@
                 <MenuItem Header="_Texto" InputGestureText="{Binding Gestures[InsertText]}" Command="{Binding Document.InsertTextCommand}"
                           ToolTip="Texto libre, sin forma ni borde, en el centro de la ventana. También: doble clic en una zona vacía del lienzo." />
                 <Separator />
+                <MenuItem Header="_Imagen en el nodo…" InputGestureText="{Binding Gestures[InsertImage]}" Command="{Binding Document.InsertImageInNodeCommand}"
+                          ToolTip="Pone una imagen (PNG, JPG, BMP, GIF o SVG) en los nodos seleccionados. También: arrastrar el archivo sobre un nodo."
+                          ToolTipService.ShowOnDisabled="True" />
+                <MenuItem Header="Imagen como nodo hij_o…" Command="{Binding Document.InsertImageAsChildCommand}"
+                          ToolTip="Crea un nodo hijo del nodo seleccionado que solo muestra la imagen." ToolTipService.ShowOnDisabled="True" />
+                <MenuItem Header="Imagen _libre…" Command="{Binding Document.InsertFreeImageCommand}"
+                          ToolTip="Imagen suelta en el centro de la ventana. También: arrastrar el archivo a una zona vacía del lienzo." />
+                <MenuItem Header="I_conos…" InputGestureText="{Binding Gestures[ShowIcons]}" Command="{Binding ShowIconsCommand}"
+                          ToolTip="Abre el panel de iconos para asociar un icono a un nodo o insertarlo." />
+                <Separator />
                 <MenuItem Header="_Vínculo…" InputGestureText="{Binding Gestures[InsertLink]}" Command="{Binding NotAvailableCommand}"
                           ToolTip="Disponible en una versión posterior." ToolTipService.ShowOnDisabled="True" />
                 <Separator />
@@ -205,6 +216,10 @@
                           ToolTip="Vuelve a colocar todo el mapa y reparte las ramas del mapa mental entre los dos lados."
                           ToolTipService.ShowOnDisabled="True" />
                 <MenuItem Header="_Separación entre nodos…" InputGestureText="{Binding Gestures[LayoutSpacing]}" Command="{Binding Document.LayoutSpacingCommand}" />
+            </MenuItem>
+            <MenuItem Header="_Herramientas">
+                <MenuItem Header="_Opciones…" Command="{Binding OptionsCommand}"
+                          ToolTip="Tamaño máximo de las imágenes y tamaño con el que se insertan." />
             </MenuItem>
             <MenuItem Header="A_yuda">
                 <MenuItem Header="_Atajos de teclado…" InputGestureText="{Binding Gestures[KeyboardShortcuts]}" Command="{Binding KeyboardShortcutsCommand}" />
@@ -304,12 +319,10 @@
             <Border Grid.Column="2"
                     BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}"
                     BorderThickness="1,0,0,0">
+                <TabControl SelectedIndex="{Binding SelectedPanelIndex}" Focusable="False" Padding="0">
+                <TabItem Header="Propiedades">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <StackPanel Margin="12">
-                    <TextBlock Margin="0,0,0,10"
-                               FontSize="15"
-                               FontWeight="SemiBold"
-                               Text="Propiedades" />
 
                     <!-- Tipo de los nodos seleccionados -->
                     <Label Padding="0" Margin="0,0,0,4" Content="Tipo de _nodo:" Target="{Binding ElementName=NodeTypeBox}" />
@@ -497,8 +510,134 @@
                             Command="{Binding Document.ClearStyleOverridesCommand}"
                             ToolTip="Los elementos seleccionados vuelven a verse como su tipo. Se puede deshacer."
                             ToolTipService.ShowOnDisabled="True" />
+
+                    <!-- Imagen de los nodos seleccionados -->
+                    <StackPanel DataContext="{Binding SelectionMedia}"
+                                Visibility="{Binding HasImage, Converter={StaticResource BoolToVisibility}}">
+                        <Separator Margin="0,14,0,10" />
+                        <TextBlock Margin="0,0,0,6" FontWeight="SemiBold" Text="Imagen" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Label Padding="0" Margin="0,0,8,6" VerticalAlignment="Center" Content="_Ancho:" Target="{Binding ElementName=ImageWidthBox}" />
+                            <TextBox x:Name="ImageWidthBox" Grid.Column="1" Margin="0,0,0,6" VerticalContentAlignment="Center"
+                                     Text="{Binding ImageWidth, UpdateSourceTrigger=LostFocus}" KeyDown="OnPanelTextBoxKeyDown"
+                                     ToolTip="El alto sigue la proporción de la imagen. También: arrastrar el tirador de la esquina de la imagen." />
+                        </Grid>
+                        <TextBlock Margin="0,0,0,6" Opacity="0.7" TextWrapping="Wrap" Text="{Binding ImageSizeText}" />
+                        <WrapPanel>
+                            <Button Margin="0,0,6,6" Padding="8,3" Focusable="False" Content="Tamaño original" Command="{Binding ResetImageSizeCommand}" />
+                            <Button Margin="0,0,6,6" Padding="8,3" Focusable="False" Content="Cambiar…" Command="{Binding ReplaceImageCommand}"
+                                    ToolTip="Cambia el archivo de la imagen y conserva su ancho." />
+                            <Button Margin="0,0,6,6" Padding="8,3" Focusable="False" Content="Quitar" Command="{Binding RemoveImageCommand}" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <!-- Icono de los nodos seleccionados -->
+                    <StackPanel DataContext="{Binding SelectionMedia}"
+                                Visibility="{Binding HasIcon, Converter={StaticResource BoolToVisibility}}">
+                        <Separator Margin="0,14,0,10" />
+                        <TextBlock Margin="0,0,0,6" FontWeight="SemiBold" Text="Icono" />
+                        <TextBlock Margin="0,0,0,6" Opacity="0.7" TextWrapping="Wrap" Text="{Binding IconName}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Label Grid.Row="0" Padding="0" Margin="0,0,8,6" VerticalAlignment="Center" Content="Ta_maño:" Target="{Binding ElementName=IconSizeBox}" />
+                            <TextBox x:Name="IconSizeBox" Grid.Row="0" Grid.Column="1" Margin="0,0,0,6" VerticalContentAlignment="Center"
+                                     Text="{Binding IconSize, UpdateSourceTrigger=LostFocus}" KeyDown="OnPanelTextBoxKeyDown"
+                                     ToolTip="Lado del icono, de 8 a 512. Intro para aplicarlo." />
+                            <Label Grid.Row="1" Padding="0" Margin="0,0,8,6" VerticalAlignment="Center" Content="Posi_ción:" Target="{Binding ElementName=IconPlacementBox}" />
+                            <ComboBox x:Name="IconPlacementBox" Grid.Row="1" Grid.Column="1" Margin="0,0,0,6"
+                                      ItemsSource="{x:Static vm:SelectionMediaViewModel.Placements}" DisplayMemberPath="Name" SelectedValuePath="Value"
+                                      SelectedValue="{Binding IconPlacement}" DropDownClosed="OnNodeTypeDropDownClosed"
+                                      ToolTip="Posición del icono respecto al texto del nodo." />
+                            <CheckBox Grid.Row="2" Grid.ColumnSpan="2" Margin="0,0,0,6" Focusable="False"
+                                      Content="Color del texto del nodo" IsChecked="{Binding IconUsesTextColor}" />
+                            <Label Grid.Row="3" Padding="0" Margin="0,0,8,6" VerticalAlignment="Center" Content="Color:" />
+                            <views:ColorEditor Grid.Row="3" Grid.Column="1" Margin="0,0,0,6" DataContext="{Binding IconColor}" />
+                        </Grid>
+                        <Button Margin="0,0,0,6" Padding="8,3" HorizontalAlignment="Left" Focusable="False" Content="Quitar el icono" Command="{Binding RemoveIconCommand}" />
+                    </StackPanel>
                 </StackPanel>
                 </ScrollViewer>
+                </TabItem>
+
+                <!-- Panel de iconos -->
+                <TabItem Header="Iconos">
+                    <DockPanel Margin="10" DataContext="{Binding IconsPanel}">
+                        <StackPanel DockPanel.Dock="Top">
+                            <Label Padding="0" Margin="0,0,0,4" Content="_Buscar:" Target="{Binding ElementName=IconSearchBox}" />
+                            <TextBox x:Name="IconSearchBox" Margin="0,0,0,6" VerticalContentAlignment="Center"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                                     ToolTip="Nombre o palabra clave, en español o en inglés (por ejemplo: «casa», «alerta», «user»)." />
+                            <ComboBox Margin="0,0,0,6" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                                      DropDownClosed="OnNodeTypeDropDownClosed" />
+                            <TextBlock Margin="0,0,0,6" Opacity="0.7" TextWrapping="Wrap" Text="{Binding ResultSummary}" />
+                        </StackPanel>
+
+                        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <TextBlock Margin="0,0,0,6" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding SelectedIconText}" />
+                            <WrapPanel>
+                                <Button Margin="0,0,6,6" Padding="8,3" Focusable="False" Content="Asociar al nodo" Command="{Binding AssociateCommand}"
+                                        ToolTip="Pone el icono en los nodos seleccionados (si ya tenían uno, se conservan su color, tamaño y posición)."
+                                        ToolTipService.ShowOnDisabled="True" />
+                                <Button Margin="0,0,6,6" Padding="8,3" Focusable="False" Content="Como nodo hijo" Command="{Binding InsertChildCommand}"
+                                        ToolTip="Crea un nodo hijo del nodo seleccionado que solo muestra el icono." ToolTipService.ShowOnDisabled="True" />
+                                <Button Margin="0,0,6,6" Padding="8,3" Focusable="False" Content="Libre" Command="{Binding InsertFreeCommand}"
+                                        ToolTip="Icono suelto en el centro de la ventana." ToolTipService.ShowOnDisabled="True" />
+                            </WrapPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <Label Padding="0" Margin="0,0,8,0" VerticalAlignment="Center" Content="_Tamaño al insertar:" Target="{Binding ElementName=IconInsertSizeBox}" />
+                                <TextBox x:Name="IconInsertSizeBox" Width="56" VerticalContentAlignment="Center"
+                                         Text="{Binding InsertSize, UpdateSourceTrigger=LostFocus}" KeyDown="OnPanelTextBoxKeyDown" />
+                            </StackPanel>
+                            <Separator Margin="0,4,0,6" Visibility="{Binding ShowDownload, Converter={StaticResource BoolToVisibility}}" />
+                            <StackPanel Visibility="{Binding ShowDownload, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Margin="0,0,0,6" Opacity="0.7" TextWrapping="Wrap" Text="{Binding DownloadStatus}" />
+                                <ProgressBar Height="6" Margin="0,0,0,6" Maximum="1" Value="{Binding DownloadProgress, Mode=OneWay}"
+                                             Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Padding="8,3" HorizontalAlignment="Left" Focusable="False" Content="_Descargar biblioteca completa…"
+                                        Command="{Binding DownloadCommand}"
+                                        ToolTip="Descarga el resto de iconos de Tabler Icons (MIT) desde jsDelivr y los guarda en %APPDATA%\TYPSA\SGMM\icons."
+                                        ToolTipService.ShowOnDisabled="True" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <ListBox ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedIcon}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 VirtualizingPanel.IsVirtualizing="False">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                    <Setter Property="Padding" Value="5" />
+                                    <Setter Property="Margin" Value="1" />
+                                    <Setter Property="ToolTip" Value="{Binding DisplayName}" />
+                                    <EventSetter Event="MouseDoubleClick" Handler="OnIconDoubleClick" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Image Width="24" Height="24" Source="{Binding Converter={StaticResource IconPreview}}" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </TabItem>
+                </TabControl>
             </Border>
         </Grid>
     </DockPanel>

@@ -27,7 +27,7 @@ public sealed partial class DocumentViewModel : ObservableObject
     private readonly INodeMeasurer _measurer;
     private readonly IDialogService _dialogs;
     private readonly HashSet<Guid> _selection = [];
-    private readonly IReadOnlyDictionary<string, ReadOnlyMemory<byte>> _assets;
+    private readonly Dictionary<string, ReadOnlyMemory<byte>> _assets;
     private string? _filePath;
     private Guid? _primaryId;
     private Guid? _editingNodeId;
@@ -42,19 +42,22 @@ public sealed partial class DocumentViewModel : ObservableObject
     /// <param name="assets">Adjuntos del archivo, que se conservan al guardar.</param>
     /// <param name="measurer">Medidas de los nodos, para colocar los nuevos.</param>
     /// <param name="dialogs">Diálogos, para pedir confirmación antes de borrar muchos nodos.</param>
+    /// <param name="media">Imágenes e iconos; por defecto, ninguno.</param>
     public DocumentViewModel(
         MindMap map,
         string? filePath,
         IReadOnlyDictionary<string, ReadOnlyMemory<byte>>? assets,
         INodeMeasurer measurer,
-        IDialogService dialogs)
+        IDialogService dialogs,
+        MediaServices? media = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(measurer);
         ArgumentNullException.ThrowIfNull(dialogs);
         Map = map;
         _filePath = filePath;
-        _assets = assets ?? new Dictionary<string, ReadOnlyMemory<byte>>();
+        _assets = new Dictionary<string, ReadOnlyMemory<byte>>(assets ?? new Dictionary<string, ReadOnlyMemory<byte>>(), StringComparer.Ordinal);
+        _media = media ?? MediaServices.None;
         _measurer = measurer;
         _dialogs = dialogs;
         History.Changed += OnHistoryChanged;
@@ -97,6 +100,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         DetachCommand = new RelayCommand(DetachSelection, () => DetachNodesCommand.CanDetach(Map, _selection));
         InsertTextCommand = new RelayCommand(InsertText);
         RemoveGroupTitleCommand = new RelayCommand(() => GroupTitle = string.Empty, () => SelectedGroup is { Title.Length: > 0 });
+        InitializeMedia();
         RefreshNodeTypeChoices();
         RefreshConnectorTypeChoices();
         RefreshGroupTypeChoices();
@@ -757,7 +761,8 @@ public sealed partial class DocumentViewModel : ObservableObject
 
     /// <summary>
     /// Termina la edición y aplica el texto, si ha cambiado. Un texto vacío o solo con espacios no
-    /// se aplica: el nodo conserva el que tenía.
+    /// se aplica (el nodo conserva el que tenía), salvo en un nodo con imagen o icono, que puede
+    /// quedarse sin texto.
     /// </summary>
     /// <param name="text">Texto escrito.</param>
     public void CommitEdit(string text)
@@ -770,7 +775,8 @@ public sealed partial class DocumentViewModel : ObservableObject
 
         EditingNodeId = null;
         var normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal).Trim();
-        if (normalized.Length > 0 && Map.TryGetNode(id, out var node) && node.Text != normalized)
+        if (Map.TryGetNode(id, out var node) && node.Text != normalized
+            && (normalized.Length > 0 || node.Image is not null || node.Icon is not null))
         {
             Execute(new SetNodeTextCommand(Map, id, normalized));
         }
@@ -785,7 +791,7 @@ public sealed partial class DocumentViewModel : ObservableObject
     /// <exception cref="UnauthorizedAccessException">Si no hay permiso.</exception>
     public void SaveTo(string path)
     {
-        TmmFile.Save(new TmmDocument(Map, _assets.Select(a => KeyValuePair.Create(a.Key, a.Value.ToArray()))), path);
+        TmmFile.Save(new TmmDocument(Map, AssetsToSave()), path);
         FilePath = Path.GetFullPath(path);
         History.MarkSaved();
     }

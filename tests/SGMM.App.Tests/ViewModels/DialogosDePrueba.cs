@@ -89,4 +89,14 @@ internal sealed class DialogosDePrueba : IDialogService
     public string? AskSaveStyleLibraryPath(string suggestedFileName) => RutaParaExportar;
 
     public string? AskFolder(string title, string? initialFolder) => CarpetaElegida;
+
+    /// <summary>Ruta que devuelve el diálogo de insertar imagen.</summary>
+    public string? RutaDeImagen { get; set; }
+
+    /// <summary>Qué hace la ventana Opciones (por defecto, cancelar).</summary>
+    public Func<OptionsViewModel, bool>? EnOpciones { get; set; }
+
+    public string? AskImagePath() => RutaDeImagen;
+
+    public bool ShowOptions(OptionsViewModel viewModel) => EnOpciones?.Invoke(viewModel) ?? false;
 }
