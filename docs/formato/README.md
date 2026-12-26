@@ -76,6 +76,8 @@ Reglas comunes de las partes XML:
 </map>
 ```
 
+`<metadata>`: autor, fecha de creación y fecha de la última vez que se guardó (`modified`), en ISO 8601 con zona horaria. `TmmFile.Save` escribe en `modified` la hora del momento de guardar; el mapa en memoria no cambia (véase *Guardado seguro*).
+
 ### Árbol de nodos
 
 El primer `<node>` dentro de `<map>` es el **nodo central**. Los hijos de cada nodo son sus elementos `<node>` anidados, **en orden**. Al estar anidado, el árbol no puede tener ciclos ni nodos sueltos.
@@ -270,6 +272,8 @@ El archivo **no se abre** (`TmmFormatException`) solo en estos casos:
 3. Sustituye el destino por el temporal con un cambio de nombre dentro del mismo volumen, que el sistema de archivos hace de una sola vez.
 
 Si algo falla antes del paso 3 (disco lleno, falta de permisos, error al escribir), el archivo original queda intacto y se borra el temporal.
+
+Al escribir, `TmmFile.Save` pone en `<metadata modified>` la hora actual en UTC (con la sobrecarga que recibe un `TimeProvider`, la de ese reloj). No modifica el mapa en memoria: guardar no es un cambio del documento y no deja ningún paso en el historial de deshacer. `TmmWriter.Write`, en cambio, escribe el mapa tal cual.
 
 ## Validación
 

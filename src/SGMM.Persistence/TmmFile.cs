@@ -18,7 +18,26 @@ public static class TmmFile
     /// </remarks>
     /// <exception cref="IOException">Si no se puede escribir o sustituir el archivo.</exception>
     /// <exception cref="UnauthorizedAccessException">Si no hay permiso para escribir en la carpeta o el archivo es de solo lectura.</exception>
-    public static void Save(TmmDocument document, string path) => Save(document, path, beforeReplace: null);
+    public static void Save(TmmDocument document, string path) => Save(document, path, TimeProvider.System);
+
+    /// <summary>
+    /// Guarda el documento con un guardado seguro y escribe en el archivo, como fecha de modificación,
+    /// la hora actual del reloj indicado.
+    /// </summary>
+    /// <param name="document">Documento.</param>
+    /// <param name="path">Ruta del archivo de destino.</param>
+    /// <param name="timeProvider">Reloj del que se toma la fecha de modificación.</param>
+    /// <remarks>
+    /// El mapa en memoria no cambia: la fecha nueva solo queda en el archivo y se ve al volver a abrirlo.
+    /// Así guardar no es una modificación del documento ni deja un paso en el historial de deshacer.
+    /// </remarks>
+    /// <exception cref="IOException">Si no se puede escribir o sustituir el archivo.</exception>
+    /// <exception cref="UnauthorizedAccessException">Si no hay permiso para escribir en la carpeta o el archivo es de solo lectura.</exception>
+    public static void Save(TmmDocument document, string path, TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        Save(document, path, timeProvider, beforeReplace: null);
+    }
 
     /// <summary>Abre un archivo con el lector predeterminado.</summary>
     /// <param name="path">Ruta del archivo.</param>
@@ -35,8 +54,9 @@ public static class TmmFile
     /// <summary>Guardado seguro con un punto de intervención antes de sustituir el original (para pruebas).</summary>
     /// <param name="document">Documento.</param>
     /// <param name="path">Ruta del archivo de destino.</param>
+    /// <param name="timeProvider">Reloj del que se toma la fecha de modificación.</param>
     /// <param name="beforeReplace">Se llama con la ruta del temporal ya escrito y comprobado, justo antes de sustituir.</param>
-    internal static void Save(TmmDocument document, string path, Action<string>? beforeReplace)
+    internal static void Save(TmmDocument document, string path, TimeProvider timeProvider, Action<string>? beforeReplace)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -49,7 +69,7 @@ public static class TmmFile
         {
             using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
             {
-                TmmWriter.Write(document, stream);
+                TmmWriter.Write(document, stream, timeProvider.GetUtcNow());
                 stream.Flush(flushToDisk: true);
                 stream.Position = 0;
                 Verify(stream);

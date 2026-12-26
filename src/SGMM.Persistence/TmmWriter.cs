@@ -30,15 +30,26 @@ public static class TmmWriter
         CloseOutput = false,
     };
 
-    /// <summary>Escribe el documento.</summary>
+    /// <summary>Escribe el documento tal cual, con la fecha de modificación que tenga el mapa.</summary>
     /// <param name="document">Documento.</param>
     /// <param name="stream">Flujo de destino; queda abierto.</param>
-    public static void Write(TmmDocument document, Stream stream)
+    public static void Write(TmmDocument document, Stream stream) => Write(document, stream, modifiedAt: null);
+
+    /// <summary>Escribe el documento, sustituyendo opcionalmente la fecha de modificación del mapa en el archivo.</summary>
+    /// <param name="document">Documento.</param>
+    /// <param name="stream">Flujo de destino; queda abierto.</param>
+    /// <param name="modifiedAt">Fecha de modificación que se escribe; nula para conservar la del mapa. El mapa no cambia.</param>
+    internal static void Write(TmmDocument document, Stream stream, DateTimeOffset? modifiedAt)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(stream);
 
         var snapshot = document.Map.ToSnapshot();
+        if (modifiedAt is { } fecha)
+        {
+            snapshot = snapshot with { Metadata = snapshot.Metadata with { ModifiedAt = fecha } };
+        }
+
         using var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true, Encoding.UTF8);
         WriteXml(zip, TmmFormat.ManifestEntry, WriteManifest());
         WriteXml(zip, TmmFormat.MapEntry, MapXml.Write(snapshot));

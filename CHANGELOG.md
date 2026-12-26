@@ -7,6 +7,10 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Corregido
+
+- Al guardar un mapa no se actualizaba su fecha de modificación. Ahora el archivo guarda la fecha y hora en que se guardó.
+
 ## [0.9.0] - 2026-12-26
 
 ### Añadido

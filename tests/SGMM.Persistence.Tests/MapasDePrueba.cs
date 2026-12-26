@@ -429,3 +429,9 @@ internal sealed class CarpetaTemporal : IDisposable
         Directory.Delete(Ruta, recursive: true);
     }
 }
+
+/// <summary>Reloj que siempre da la misma hora.</summary>
+internal sealed class RelojFijo(DateTimeOffset ahora) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => ahora;
+}

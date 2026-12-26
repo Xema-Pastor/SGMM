@@ -29,7 +29,7 @@ public class TmmIdaYVueltaTests
         var ruta = carpeta.Archivo($"{nombre}{TmmFormat.FileExtension}");
         var original = Crear(nombre);
 
-        TmmFile.Save(new TmmDocument(original), ruta);
+        TmmFile.Save(new TmmDocument(original), ruta, new RelojFijo(original.Metadata.ModifiedAt));
         var resultado = TmmFile.Load(ruta);
 
         Assert.Empty(resultado.Warnings);

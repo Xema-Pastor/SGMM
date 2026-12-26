@@ -23,7 +23,7 @@ public class TmmGuardadoSeguroTests
         TmmFile.Save(new TmmDocument(Minimo()), ruta);
         var nuevo = Completo();
 
-        TmmFile.Save(new TmmDocument(nuevo), ruta);
+        TmmFile.Save(new TmmDocument(nuevo), ruta, new RelojFijo(nuevo.Metadata.ModifiedAt));
 
         Assert.Equal(Describir(nuevo), Describir(TmmFile.Load(ruta).Document.Map));
         Assert.Single(Directory.GetFiles(carpeta.Ruta));
@@ -38,7 +38,7 @@ public class TmmGuardadoSeguroTests
         var bytesOriginales = File.ReadAllBytes(ruta);
         string? temporal = null;
 
-        var error = Assert.Throws<IOException>(() => TmmFile.Save(new TmmDocument(Completo()), ruta, rutaTemporal =>
+        var error = Assert.Throws<IOException>(() => TmmFile.Save(new TmmDocument(Completo()), ruta, TimeProvider.System, rutaTemporal =>
         {
             temporal = rutaTemporal;
             Assert.True(File.Exists(rutaTemporal));
@@ -58,7 +58,7 @@ public class TmmGuardadoSeguroTests
         using var carpeta = new CarpetaTemporal();
         var ruta = carpeta.Archivo("nuevo.tmm");
 
-        Assert.Throws<IOException>(() => TmmFile.Save(new TmmDocument(Completo()), ruta, _ => throw new IOException("Fallo simulado.")));
+        Assert.Throws<IOException>(() => TmmFile.Save(new TmmDocument(Completo()), ruta, TimeProvider.System, _ => throw new IOException("Fallo simulado.")));
 
         Assert.Empty(Directory.GetFiles(carpeta.Ruta));
     }
