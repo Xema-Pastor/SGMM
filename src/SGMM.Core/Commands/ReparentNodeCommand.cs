@@ -7,8 +7,15 @@ namespace SGMM.Core.Commands;
 /// Su rama pasa a salir del nuevo padre.
 /// </summary>
 /// <remarks>
+/// <para>
 /// No cambia la posición de ningún nodo en el lienzo; para recolocarlo junto al nuevo padre,
 /// combínelo con un <see cref="MoveNodesCommand"/> en una transacción.
+/// </para>
+/// <para>
+/// Si el nodo usa un tipo de nivel («Principal» o «Secundario», véase
+/// <see cref="Styles.BuiltInStyleIds.IsLevelNodeType(string?)"/>), pasa al que corresponde a su nuevo
+/// nivel: «Principal» si cuelga del nodo central y «Secundario» si no. Los demás tipos se conservan.
+/// </para>
 /// </remarks>
 public sealed class ReparentNodeCommand : IUndoableCommand
 {
@@ -16,6 +23,7 @@ public sealed class ReparentNodeCommand : IUndoableCommand
     private readonly int? _requestedIndex;
     private Guid _oldParentId;
     private int _oldIndex;
+    private string? _oldTypeId;
     private bool _applied;
 
     /// <summary>Prepara el comando.</summary>
@@ -68,6 +76,12 @@ public sealed class ReparentNodeCommand : IUndoableCommand
         _map.Reparent(NodeId, NewParentId, _requestedIndex);
         _oldParentId = oldParentId;
         _oldIndex = oldIndex;
+        _oldTypeId = node.NodeTypeId;
+        if (Styles.BuiltInStyleIds.IsLevelNodeType(node.NodeTypeId))
+        {
+            node.NodeTypeId = _map.GetDefaultNodeTypeId(NewParentId, NodeKind.Standard);
+        }
+
         _applied = true;
     }
 
@@ -80,6 +94,7 @@ public sealed class ReparentNodeCommand : IUndoableCommand
         }
 
         _map.Reparent(NodeId, _oldParentId, _oldIndex);
+        _map.GetNode(NodeId).NodeTypeId = _oldTypeId!;
         _applied = false;
     }
 

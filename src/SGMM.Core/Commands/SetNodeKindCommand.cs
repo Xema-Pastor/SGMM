@@ -7,11 +7,13 @@ namespace SGMM.Core.Commands;
 /// Cambia la clase de uno o varios nodos (estándar o texto simple) como un único paso de deshacer.
 /// </summary>
 /// <remarks>
-/// Si un nodo usa el estilo integrado de su clase, pasa a usar el de la clase nueva; si usa otro
-/// estilo de la paleta, lo conserva. El nodo central no cambia de clase y se ignora.
+/// Si un nodo usa un tipo integrado de su clase («Principal» o «Secundario» para los estándar,
+/// «Texto plano» para los de texto simple), pasa al tipo integrado de la clase nueva que corresponde
+/// a su nivel; si usa otro tipo de la paleta, lo conserva. El nodo central no cambia de clase y se ignora.
 /// </remarks>
 public sealed class SetNodeKindCommand : IUndoableCommand
 {
+    private readonly MindMap _map;
     private readonly IReadOnlyList<Node> _nodes;
     private readonly NodeKind _kind;
     private (NodeKind Kind, string TypeId)[]? _old;
@@ -38,6 +40,7 @@ public sealed class SetNodeKindCommand : IUndoableCommand
             throw new ArgumentException("Ningún nodo cambia de clase.", nameof(nodeIds));
         }
 
+        _map = map;
         _kind = kind;
     }
 
@@ -71,9 +74,9 @@ public sealed class SetNodeKindCommand : IUndoableCommand
         {
             var node = _nodes[i];
             old[i] = (node.Kind, node.NodeTypeId);
-            if (node.NodeTypeId == BuiltInTypeOf(node.Kind))
+            if (IsBuiltInTypeOf(node.Kind, node.NodeTypeId))
             {
-                node.NodeTypeId = BuiltInTypeOf(_kind);
+                node.NodeTypeId = _map.GetDefaultNodeTypeId(node.ParentId!.Value, _kind);
             }
 
             node.Kind = _kind;
@@ -95,6 +98,6 @@ public sealed class SetNodeKindCommand : IUndoableCommand
         _old = null;
     }
 
-    private static string BuiltInTypeOf(NodeKind kind) =>
-        kind == NodeKind.PlainText ? BuiltInStyleIds.PlainTextNode : BuiltInStyleIds.StandardNode;
+    private static bool IsBuiltInTypeOf(NodeKind kind, string typeId) =>
+        kind == NodeKind.PlainText ? typeId == BuiltInStyleIds.PlainTextNode : BuiltInStyleIds.IsLevelNodeType(typeId);
 }

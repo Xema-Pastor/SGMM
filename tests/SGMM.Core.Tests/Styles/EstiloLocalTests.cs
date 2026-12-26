@@ -19,15 +19,92 @@ public class EstiloLocalTests
     [Fact]
     public void NodeTypeWith_ConCambiosLocales_SoloSustituyeLoIndicado()
     {
-        var estilo = new NodeType { Id = "n", Name = "N", FontSize = 12, Shape = ShapeKind.Rectangle };
+        var estilo = new NodeType { Id = "n", Name = "N", FontSize = 12, Shape = ShapeIds.Rectangle };
 
-        var efectivo = estilo.With(new NodeStyleOverride { Fill = Rojo, Shape = ShapeKind.Ellipse });
+        var efectivo = estilo.With(new NodeStyleOverride { Fill = Rojo, Shape = ShapeIds.Ellipse });
 
         Assert.Equal(Rojo, efectivo.Fill);
-        Assert.Equal(ShapeKind.Ellipse, efectivo.Shape);
+        Assert.Equal(ShapeIds.Ellipse, efectivo.Shape);
         Assert.Equal(12, efectivo.FontSize);
         Assert.Equal(estilo.BorderColor, efectivo.BorderColor);
         Assert.Equal("n", efectivo.Id);
+    }
+
+    [Fact]
+    public void NodeTypeWith_TodasLasPropiedades_SeSustituyen()
+    {
+        var estilo = new NodeType { Id = "n", Name = "N" };
+        var cambios = new NodeStyleOverride
+        {
+            Shape = ShapeIds.Parallelogram,
+            CornerRadius = 3,
+            Fill = Rojo,
+            FillStyle = FillStyle.HorizontalGradient,
+            FillEnd = ColorRgba.Black,
+            BorderColor = Rojo,
+            BorderThickness = 4,
+            BorderStyle = LineStyle.Dashed,
+            HasShadow = true,
+            Padding = 1,
+            FontFamily = "Consolas",
+            FontSize = 30,
+            IsBold = true,
+            IsItalic = true,
+            TextColor = Rojo,
+            TextAlignment = TextAlign.Right,
+            MinWidth = 11,
+            MinHeight = 12,
+            MaxWidth = 13,
+        };
+
+        var efectivo = estilo.With(cambios);
+
+        Assert.Equal(
+            estilo with
+            {
+                Shape = ShapeIds.Parallelogram,
+                CornerRadius = 3,
+                Fill = Rojo,
+                FillStyle = FillStyle.HorizontalGradient,
+                FillEnd = ColorRgba.Black,
+                BorderColor = Rojo,
+                BorderThickness = 4,
+                BorderStyle = LineStyle.Dashed,
+                HasShadow = true,
+                Padding = 1,
+                FontFamily = "Consolas",
+                FontSize = 30,
+                IsBold = true,
+                IsItalic = true,
+                TextColor = Rojo,
+                TextAlignment = TextAlign.Right,
+                MinWidth = 11,
+                MinHeight = 12,
+                MaxWidth = 13,
+            },
+            efectivo);
+    }
+
+    [Theory]
+    [InlineData("rectangle", true)]
+    [InlineData("flujo.decision", true)]
+    [InlineData("img_logo-2", true)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    [InlineData("con espacio", false)]
+    [InlineData("ñandú", false)]
+    public void ShapeIdsIsValid_SegunLaSintaxis(string? id, bool valido)
+    {
+        Assert.Equal(valido, ShapeIds.IsValid(id));
+    }
+
+    [Fact]
+    public void ShapeIds_Integradas_SonValidasYNoSeRepiten()
+    {
+        Assert.Equal(10, ShapeIds.BuiltIn.Count);
+        Assert.All(ShapeIds.BuiltIn, id => Assert.True(ShapeIds.IsValid(id)));
+        Assert.Equal(ShapeIds.BuiltIn.Count, ShapeIds.BuiltIn.Distinct().Count());
+        Assert.False(ShapeIds.IsValid(new string('a', ShapeIds.MaxLength + 1)));
     }
 
     [Fact]
@@ -62,12 +139,13 @@ public class EstiloLocalTests
     public void GetEffectiveStyle_CambioEnLaPaleta_AfectaATodosLosNodosQueLaUsan()
     {
         var arbol = new ArbolDePrueba();
-        var estandar = arbol.Mapa.Palette.FindNodeType(BuiltInStyleIds.StandardNode)!;
+        var estandar = arbol.Mapa.Palette.FindNodeType(BuiltInStyleIds.SecondaryNode)!;
 
-        arbol.Mapa.Palette.ReplaceNodeType(estandar with { Shape = ShapeKind.Hexagon });
+        arbol.Mapa.Palette.ReplaceNodeType(estandar with { Shape = ShapeIds.Hexagon });
 
-        Assert.Equal(ShapeKind.Hexagon, arbol.Mapa.GetEffectiveStyle(arbol.A.Id).Shape);
-        Assert.Equal(ShapeKind.Hexagon, arbol.Mapa.GetEffectiveStyle(arbol.B.Id).Shape);
+        Assert.Equal(ShapeIds.Hexagon, arbol.Mapa.GetEffectiveStyle(arbol.A1.Id).Shape);
+        Assert.Equal(ShapeIds.Hexagon, arbol.Mapa.GetEffectiveStyle(arbol.A2.Id).Shape);
+        Assert.NotEqual(ShapeIds.Hexagon, arbol.Mapa.GetEffectiveStyle(arbol.A.Id).Shape);
     }
 
     [Fact]

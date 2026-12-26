@@ -12,7 +12,7 @@ namespace SGMM.Persistence;
 /// versión actual. Si falta algún eslabón, el archivo no se puede abrir.
 /// </para>
 /// <para>
-/// Por ahora solo existe la versión 1.0, así que no hay migradores. Cada migrador nuevo se registra en
+/// Existe un migrador, de la 1.0 a la 1.1 (tipos de nodo ampliados). Cada migrador nuevo se registra en
 /// <see cref="TmmReader.DefaultMigrators"/> y lleva pruebas con archivos reales de la versión de origen.
 /// </para>
 /// </remarks>

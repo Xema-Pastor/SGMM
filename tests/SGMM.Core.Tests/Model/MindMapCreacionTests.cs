@@ -72,7 +72,7 @@ public class MindMapCreacionTests
     public void AddChild_ConEstiloDeLaPaleta_LoAsigna()
     {
         var mapa = MindMap.Create("Central", "Ana");
-        mapa.Palette.AddNodeType(new NodeType { Id = "nodo.riesgo", Name = "Riesgo", Shape = ShapeKind.Hexagon });
+        mapa.Palette.AddNodeType(new NodeType { Id = "nodo.riesgo", Name = "Riesgo", Shape = ShapeIds.Hexagon });
 
         var hijo = mapa.AddChild(mapa.Root.Id, "Riesgo", nodeTypeId: "nodo.riesgo");
 
@@ -105,16 +105,43 @@ public class MindMapCreacionTests
     }
 
     [Theory]
-    [InlineData(NodeKind.Standard, BuiltInStyleIds.StandardNode)]
-    [InlineData(NodeKind.PlainText, BuiltInStyleIds.PlainTextNode)]
-    public void AddChild_SegunClase_AsignaElTipoVisualPredeterminado(NodeKind clase, string tipoEsperado)
+    [InlineData(NodeKind.Standard, BuiltInStyleIds.MainNode, BuiltInStyleIds.SecondaryNode)]
+    [InlineData(NodeKind.PlainText, BuiltInStyleIds.PlainTextNode, BuiltInStyleIds.PlainTextNode)]
+    public void AddChild_SegunClaseYNivel_AsignaElTipoPredeterminado(NodeKind clase, string tipoNivel1, string tipoNivel2)
     {
         var mapa = MindMap.Create("Central", "Ana");
 
         var hijo = mapa.AddChild(mapa.Root.Id, "Hijo", clase);
+        var nieto = mapa.AddChild(hijo.Id, "Nieto", clase);
 
         Assert.Equal(clase, hijo.Kind);
-        Assert.Equal(tipoEsperado, hijo.NodeTypeId);
+        Assert.Equal(tipoNivel1, hijo.NodeTypeId);
+        Assert.Equal(tipoNivel2, nieto.NodeTypeId);
+        Assert.Equal(tipoNivel1, mapa.GetDefaultNodeTypeId(mapa.Root.Id, clase));
+        Assert.Equal(tipoNivel2, mapa.GetDefaultNodeTypeId(hijo.Id, clase));
+    }
+
+    [Fact]
+    public void Create_Paleta_TieneLosCuatroTiposPorDefectoEnOrden()
+    {
+        var mapa = MindMap.Create("Central", "Ana");
+
+        Assert.Equal(["Central", "Principal", "Secundario", "Texto plano"], mapa.Palette.NodeTypes.Select(t => t.Name));
+        Assert.Equal(
+            [BuiltInStyleIds.CentralNode, BuiltInStyleIds.MainNode, BuiltInStyleIds.SecondaryNode, BuiltInStyleIds.PlainTextNode],
+            mapa.Palette.NodeTypes.Select(t => t.Id));
+        Assert.All(mapa.Palette.NodeTypes, t => Assert.True(BuiltInStyleIds.IsBuiltInNodeType(t.Id)));
+    }
+
+    [Fact]
+    public void CountNodesOfType_CuentaLosNodosQueUsanElTipo()
+    {
+        var arbol = new ArbolDePrueba();
+
+        Assert.Equal(1, arbol.Mapa.CountNodesOfType(BuiltInStyleIds.CentralNode));
+        Assert.Equal(2, arbol.Mapa.CountNodesOfType(BuiltInStyleIds.MainNode));
+        Assert.Equal(3, arbol.Mapa.CountNodesOfType(BuiltInStyleIds.SecondaryNode));
+        Assert.Equal(0, arbol.Mapa.CountNodesOfType("no.existe"));
     }
 
     [Fact]

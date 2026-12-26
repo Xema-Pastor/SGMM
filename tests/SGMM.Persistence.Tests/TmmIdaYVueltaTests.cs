@@ -53,10 +53,10 @@ public class TmmIdaYVueltaTests
 
         var manifiesto = LeerEntrada(paquete, TmmFormat.ManifestEntry);
         Assert.Contains("xmlns=\"urn:typsa:sgmm:tmm\"", manifiesto, StringComparison.Ordinal);
-        Assert.Contains("<format version=\"1.0\" />", manifiesto, StringComparison.Ordinal);
+        Assert.Contains("<format version=\"1.1\" />", manifiesto, StringComparison.Ordinal);
         Assert.Contains($"<application name=\"SGMM\" version=\"{TmmFormat.ApplicationVersion}\" />", manifiesto, StringComparison.Ordinal);
-        Assert.Contains("schemaVersion=\"1.0\"", LeerEntrada(paquete, TmmFormat.MapEntry), StringComparison.Ordinal);
-        Assert.Contains("schemaVersion=\"1.0\"", LeerEntrada(paquete, TmmFormat.StylesEntry), StringComparison.Ordinal);
+        Assert.Contains("schemaVersion=\"1.1\"", LeerEntrada(paquete, TmmFormat.MapEntry), StringComparison.Ordinal);
+        Assert.Contains("schemaVersion=\"1.1\"", LeerEntrada(paquete, TmmFormat.StylesEntry), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -93,7 +93,8 @@ public class TmmIdaYVueltaTests
     public void EnumMap_TodosLosValoresDeLasEnumeraciones_TienenNombreEnElFormato()
     {
         AssertCompleto(XmlValues.NodeKinds);
-        AssertCompleto(XmlValues.Shapes);
+        AssertCompleto(XmlValues.FillStyles);
+        AssertCompleto(XmlValues.TextAligns);
         AssertCompleto(XmlValues.LineStyles);
         AssertCompleto(XmlValues.Routings);
         AssertCompleto(XmlValues.LineCaps);

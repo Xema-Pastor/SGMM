@@ -1,4 +1,5 @@
 using SGMM.Core.Commands;
+using SGMM.Core.Styles;
 using SGMM.Core.Tests.Model;
 
 namespace SGMM.Core.Tests.Commands;
@@ -7,6 +8,35 @@ public class ReparentNodeCommandTests
 {
     private readonly ArbolDePrueba _arbol = new();
     private readonly UndoRedoStack _historial = new();
+
+    [Fact]
+    public void Execute_CambioDeNivel_LosTiposDeNivelPasanAlDelNuevoNivel()
+    {
+        _historial.Execute(new ReparentNodeCommand(_arbol.Mapa, _arbol.A1.Id, _arbol.Central.Id));
+        _historial.Execute(new ReparentNodeCommand(_arbol.Mapa, _arbol.B.Id, _arbol.A2.Id));
+
+        Assert.Equal(BuiltInStyleIds.MainNode, _arbol.A1.NodeTypeId);
+        Assert.Equal(BuiltInStyleIds.SecondaryNode, _arbol.A1a.NodeTypeId);
+        Assert.Equal(BuiltInStyleIds.SecondaryNode, _arbol.B.NodeTypeId);
+
+        _historial.Undo();
+        _historial.Undo();
+        Assert.Equal(BuiltInStyleIds.SecondaryNode, _arbol.A1.NodeTypeId);
+        Assert.Equal(BuiltInStyleIds.MainNode, _arbol.B.NodeTypeId);
+    }
+
+    [Fact]
+    public void Execute_TipoQueNoEsDeNivel_LoConserva()
+    {
+        _arbol.A1.NodeTypeId = BuiltInStyleIds.CentralNode;
+        _arbol.A2.NodeTypeId = BuiltInStyleIds.PlainTextNode;
+
+        _historial.Execute(new ReparentNodeCommand(_arbol.Mapa, _arbol.A1.Id, _arbol.Central.Id));
+        _historial.Execute(new ReparentNodeCommand(_arbol.Mapa, _arbol.A2.Id, _arbol.Central.Id));
+
+        Assert.Equal(BuiltInStyleIds.CentralNode, _arbol.A1.NodeTypeId);
+        Assert.Equal(BuiltInStyleIds.PlainTextNode, _arbol.A2.NodeTypeId);
+    }
 
     [Fact]
     public void Execute_OtroPadre_ColgaElNodoConSuSubarbolYMueveSuRama()

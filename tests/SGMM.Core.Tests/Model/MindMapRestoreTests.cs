@@ -12,7 +12,7 @@ public class MindMapRestoreTests
         var arbol = new ArbolDePrueba();
         var mapa = arbol.Mapa;
         mapa.Settings = new GeneralSettings { Background = new ColorRgba(1, 2, 3, 4), Grid = new GridSettings { IsVisible = true, Spacing = 12.5 }, MenuTheme = MenuTheme.Dark };
-        mapa.Palette.AddNodeType(new NodeType { Id = "nodo.aviso", Name = "Aviso", Shape = ShapeKind.Hexagon, Fill = new ColorRgba(255, 200, 0) });
+        mapa.Palette.AddNodeType(new NodeType { Id = "nodo.aviso", Name = "Aviso", Shape = ShapeIds.Hexagon, Fill = new ColorRgba(255, 200, 0) });
         arbol.A.NodeTypeId = "nodo.aviso";
         arbol.A.Position = new Point2D(-10.25, 300);
         arbol.A.Size = NodeSize.Fixed(new Size2D(120, 40));
@@ -107,7 +107,7 @@ public class MindMapRestoreTests
 
         var mapa = MindMap.Restore(descripcion, avisos);
 
-        Assert.Equal(BuiltInStyleIds.StandardNode, mapa.Nodes.Single(n => n.Text == "A").NodeTypeId);
+        Assert.Equal(BuiltInStyleIds.MainNode, mapa.Nodes.Single(n => n.Text == "A").NodeTypeId);
         Assert.Equal(BuiltInStyleIds.PlainTextNode, mapa.Nodes.Single(n => n.Text == "T").NodeTypeId);
         Assert.Equal(2, avisos.Count);
         Assert.Contains("no.existe", avisos[0], StringComparison.Ordinal);
@@ -124,7 +124,8 @@ public class MindMapRestoreTests
         Assert.NotNull(mapa.Palette.FindNodeType(BuiltInStyleIds.CentralNode));
         Assert.NotNull(mapa.Palette.FindConnectorType(BuiltInStyleIds.FreeConnector));
         Assert.NotNull(mapa.Palette.FindGroupType(BuiltInStyleIds.DefaultGroup));
-        Assert.Equal(6, avisos.Count);
+        Assert.NotNull(mapa.Palette.FindNodeType(BuiltInStyleIds.MainNode));
+        Assert.Equal(7, avisos.Count);
     }
 
     [Fact]
@@ -133,13 +134,13 @@ public class MindMapRestoreTests
         var basica = Mapa();
         var descripcion = basica with
         {
-            NodeTypes = [.. basica.NodeTypes, new NodeType { Id = BuiltInStyleIds.StandardNode, Name = "Duplicado" }],
+            NodeTypes = [.. basica.NodeTypes, new NodeType { Id = BuiltInStyleIds.SecondaryNode, Name = "Duplicado" }],
         };
         var avisos = new List<string>();
 
         var mapa = MindMap.Restore(descripcion, avisos);
 
-        Assert.Equal("Estándar", mapa.Palette.FindNodeType(BuiltInStyleIds.StandardNode)!.Name);
+        Assert.Equal("Secundario", mapa.Palette.FindNodeType(BuiltInStyleIds.SecondaryNode)!.Name);
         Assert.Single(avisos);
     }
 

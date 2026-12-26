@@ -17,7 +17,7 @@ internal static class DescripcionDeMapa
     {
         Id = Guid.NewGuid(),
         Text = texto,
-        NodeTypeId = BuiltInStyleIds.StandardNode,
+        NodeTypeId = BuiltInStyleIds.SecondaryNode,
         Branch = Rama(),
         Children = hijos,
     };

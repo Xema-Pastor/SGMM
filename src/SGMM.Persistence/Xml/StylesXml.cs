@@ -17,11 +17,14 @@ internal static class StylesXml
 {
     private static readonly string[] RootAttributes = ["schemaVersion"];
     private static readonly string[] RootChildren = ["settings", "nodeTypes", "connectorTypes", "groupTypes"];
-    private static readonly string[] SettingsAttributes = ["background", "menuTheme"];
+    private static readonly string[] SettingsAttributes = ["background", "menuTheme", "selectionColor"];
     private static readonly string[] SettingsChildren = ["grid"];
     private static readonly string[] GridAttributes = ["visible", "spacing", "color", "snapToGrid"];
     private static readonly string[] NodeStyleAttributes =
-        ["shape", "fill", "borderColor", "borderThickness", "fontFamily", "fontSize", "bold", "italic", "textColor", "padding"];
+    [
+        "shape", "cornerRadius", "fill", "fillStyle", "fillEnd", "borderColor", "borderThickness", "borderStyle", "shadow",
+        "padding", "fontFamily", "fontSize", "bold", "italic", "textColor", "textAlign", "minWidth", "minHeight", "maxWidth",
+    ];
 
     private static readonly string[] ConnectorStyleAttributes = ["color", "thickness", "lineStyle", "routing", "startCap", "endCap"];
     private static readonly string[] NodeTypeAttributes = ["id", "name", .. NodeStyleAttributes];
@@ -46,6 +49,7 @@ internal static class StylesXml
                     N("settings"),
                     new XAttribute("background", Format(settings.Background)),
                     new XAttribute("menuTheme", MenuThemes.ToXml(settings.MenuTheme)),
+                    new XAttribute("selectionColor", Format(settings.SelectionColor)),
                     new XElement(
                         N("grid"),
                         new XAttribute("visible", Format(settings.Grid.IsVisible)),
@@ -80,55 +84,29 @@ internal static class StylesXml
     /// <summary>Atributos de un cambio local de estilo de nodo; solo los que tienen valor.</summary>
     public static IEnumerable<XAttribute> WriteNodeOverride(NodeStyleOverride o)
     {
-        if (o.Shape is { } shape)
+        XAttribute? A(string name, string? value) => value is null ? null : new XAttribute(name, value);
+        return new[]
         {
-            yield return new XAttribute("shape", Shapes.ToXml(shape));
-        }
-
-        if (o.Fill is { } fill)
-        {
-            yield return new XAttribute("fill", Format(fill));
-        }
-
-        if (o.BorderColor is { } borderColor)
-        {
-            yield return new XAttribute("borderColor", Format(borderColor));
-        }
-
-        if (o.BorderThickness is { } borderThickness)
-        {
-            yield return new XAttribute("borderThickness", Format(borderThickness));
-        }
-
-        if (o.FontFamily is { } fontFamily)
-        {
-            yield return new XAttribute("fontFamily", Clean(fontFamily));
-        }
-
-        if (o.FontSize is { } fontSize)
-        {
-            yield return new XAttribute("fontSize", Format(fontSize));
-        }
-
-        if (o.IsBold is { } bold)
-        {
-            yield return new XAttribute("bold", Format(bold));
-        }
-
-        if (o.IsItalic is { } italic)
-        {
-            yield return new XAttribute("italic", Format(italic));
-        }
-
-        if (o.TextColor is { } textColor)
-        {
-            yield return new XAttribute("textColor", Format(textColor));
-        }
-
-        if (o.Padding is { } padding)
-        {
-            yield return new XAttribute("padding", Format(padding));
-        }
+            A("shape", o.Shape is { } shape ? Clean(shape) : null),
+            A("cornerRadius", o.CornerRadius is { } cornerRadius ? Format(cornerRadius) : null),
+            A("fill", o.Fill is { } fill ? Format(fill) : null),
+            A("fillStyle", o.FillStyle is { } fillStyle ? FillStyles.ToXml(fillStyle) : null),
+            A("fillEnd", o.FillEnd is { } fillEnd ? Format(fillEnd) : null),
+            A("borderColor", o.BorderColor is { } borderColor ? Format(borderColor) : null),
+            A("borderThickness", o.BorderThickness is { } borderThickness ? Format(borderThickness) : null),
+            A("borderStyle", o.BorderStyle is { } borderStyle ? LineStyles.ToXml(borderStyle) : null),
+            A("shadow", o.HasShadow is { } shadow ? Format(shadow) : null),
+            A("padding", o.Padding is { } padding ? Format(padding) : null),
+            A("fontFamily", o.FontFamily is { } fontFamily ? Clean(fontFamily) : null),
+            A("fontSize", o.FontSize is { } fontSize ? Format(fontSize) : null),
+            A("bold", o.IsBold is { } bold ? Format(bold) : null),
+            A("italic", o.IsItalic is { } italic ? Format(italic) : null),
+            A("textColor", o.TextColor is { } textColor ? Format(textColor) : null),
+            A("textAlign", o.TextAlignment is { } textAlign ? TextAligns.ToXml(textAlign) : null),
+            A("minWidth", o.MinWidth is { } minWidth ? Format(minWidth) : null),
+            A("minHeight", o.MinHeight is { } minHeight ? Format(minHeight) : null),
+            A("maxWidth", o.MaxWidth is { } maxWidth ? Format(maxWidth) : null),
+        }.OfType<XAttribute>();
     }
 
     public static NodeStyleOverride ReadNodeOverride(XElement e, string where, PartReader r)
@@ -136,16 +114,25 @@ internal static class StylesXml
         r.CheckKnown(e, where, NodeStyleAttributes, []);
         return new NodeStyleOverride
         {
-            Shape = r.OptionalEnum(e, "shape", Shapes, where),
+            Shape = r.OptionalShape(e, where),
+            CornerRadius = r.OptionalDouble(e, "cornerRadius", where),
             Fill = r.OptionalColor(e, "fill", where),
+            FillStyle = r.OptionalEnum(e, "fillStyle", FillStyles, where),
+            FillEnd = r.OptionalColor(e, "fillEnd", where),
             BorderColor = r.OptionalColor(e, "borderColor", where),
             BorderThickness = r.OptionalDouble(e, "borderThickness", where),
+            BorderStyle = r.OptionalEnum(e, "borderStyle", LineStyles, where),
+            HasShadow = r.OptionalBool(e, "shadow", where),
+            Padding = r.OptionalDouble(e, "padding", where),
             FontFamily = PartReader.Optional(e, "fontFamily"),
             FontSize = r.OptionalDouble(e, "fontSize", where),
             IsBold = r.OptionalBool(e, "bold", where),
             IsItalic = r.OptionalBool(e, "italic", where),
             TextColor = r.OptionalColor(e, "textColor", where),
-            Padding = r.OptionalDouble(e, "padding", where),
+            TextAlignment = r.OptionalEnum(e, "textAlign", TextAligns, where),
+            MinWidth = r.OptionalDouble(e, "minWidth", where),
+            MinHeight = r.OptionalDouble(e, "minHeight", where),
+            MaxWidth = r.OptionalDouble(e, "maxWidth", where),
         };
     }
 
@@ -231,24 +218,34 @@ internal static class StylesXml
         {
             Background = r.Color(e, "background", where, defaults.Background),
             MenuTheme = r.Enum(e, "menuTheme", MenuThemes, where, defaults.MenuTheme),
+            SelectionColor = r.Color(e, "selectionColor", where, defaults.SelectionColor),
             Grid = grid,
         };
     }
 
-    private static XElement WriteNodeType(NodeType t) => new(
+    public static XElement WriteNodeType(NodeType t) => new(
         N("nodeType"),
         new XAttribute("id", Clean(t.Id)),
         new XAttribute("name", Clean(t.Name)),
-        new XAttribute("shape", Shapes.ToXml(t.Shape)),
+        new XAttribute("shape", Clean(t.Shape)),
+        new XAttribute("cornerRadius", Format(t.CornerRadius)),
         new XAttribute("fill", Format(t.Fill)),
+        new XAttribute("fillStyle", FillStyles.ToXml(t.FillStyle)),
+        new XAttribute("fillEnd", Format(t.FillEnd)),
         new XAttribute("borderColor", Format(t.BorderColor)),
         new XAttribute("borderThickness", Format(t.BorderThickness)),
+        new XAttribute("borderStyle", LineStyles.ToXml(t.BorderStyle)),
+        new XAttribute("shadow", Format(t.HasShadow)),
+        new XAttribute("padding", Format(t.Padding)),
         new XAttribute("fontFamily", Clean(t.FontFamily)),
         new XAttribute("fontSize", Format(t.FontSize)),
         new XAttribute("bold", Format(t.IsBold)),
         new XAttribute("italic", Format(t.IsItalic)),
         new XAttribute("textColor", Format(t.TextColor)),
-        new XAttribute("padding", Format(t.Padding)));
+        new XAttribute("textAlign", TextAligns.ToXml(t.TextAlignment)),
+        new XAttribute("minWidth", Format(t.MinWidth)),
+        new XAttribute("minHeight", Format(t.MinHeight)),
+        new XAttribute("maxWidth", Format(t.MaxWidth)));
 
     private static NodeType ReadNodeType(XElement e, PartReader r)
     {
@@ -258,16 +255,25 @@ internal static class StylesXml
         var d = new NodeType { Id = id, Name = r.Required(e, "name", where, id) };
         return d with
         {
-            Shape = r.Enum(e, "shape", Shapes, where, d.Shape),
+            Shape = r.Shape(e, where, d.Shape),
+            CornerRadius = r.Double(e, "cornerRadius", where, d.CornerRadius),
             Fill = r.Color(e, "fill", where, d.Fill),
+            FillStyle = r.Enum(e, "fillStyle", FillStyles, where, d.FillStyle),
+            FillEnd = r.Color(e, "fillEnd", where, d.FillEnd),
             BorderColor = r.Color(e, "borderColor", where, d.BorderColor),
             BorderThickness = r.Double(e, "borderThickness", where, d.BorderThickness),
+            BorderStyle = r.Enum(e, "borderStyle", LineStyles, where, d.BorderStyle),
+            HasShadow = r.Bool(e, "shadow", where, d.HasShadow),
+            Padding = r.Double(e, "padding", where, d.Padding),
             FontFamily = PartReader.Optional(e, "fontFamily") ?? d.FontFamily,
             FontSize = r.Double(e, "fontSize", where, d.FontSize),
             IsBold = r.Bool(e, "bold", where, d.IsBold),
             IsItalic = r.Bool(e, "italic", where, d.IsItalic),
             TextColor = r.Color(e, "textColor", where, d.TextColor),
-            Padding = r.Double(e, "padding", where, d.Padding),
+            TextAlignment = r.Enum(e, "textAlign", TextAligns, where, d.TextAlignment),
+            MinWidth = r.Double(e, "minWidth", where, d.MinWidth),
+            MinHeight = r.Double(e, "minHeight", where, d.MinHeight),
+            MaxWidth = r.Double(e, "maxWidth", where, d.MaxWidth),
         };
     }
 
@@ -303,7 +309,7 @@ internal static class StylesXml
         N("groupType"),
         new XAttribute("id", Clean(t.Id)),
         new XAttribute("name", Clean(t.Name)),
-        new XAttribute("shape", Shapes.ToXml(t.Shape)),
+        new XAttribute("shape", Clean(t.Shape)),
         new XAttribute("fill", Format(t.Fill)),
         new XAttribute("borderColor", Format(t.BorderColor)),
         new XAttribute("borderThickness", Format(t.BorderThickness)),
@@ -318,7 +324,7 @@ internal static class StylesXml
         var d = new GroupType { Id = id, Name = r.Required(e, "name", where, id) };
         return d with
         {
-            Shape = r.Enum(e, "shape", Shapes, where, d.Shape),
+            Shape = r.Shape(e, where, d.Shape),
             Fill = r.Color(e, "fill", where, d.Fill),
             BorderColor = r.Color(e, "borderColor", where, d.BorderColor),
             BorderThickness = r.Double(e, "borderThickness", where, d.BorderThickness),

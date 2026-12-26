@@ -98,6 +98,21 @@ internal sealed class PartReader(string part, ICollection<TmmWarning> warnings)
         where T : struct, System.Enum =>
         Parse<T>(element, attribute, where, map.TryParse);
 
+    /// <summary>Identificador de forma (<see cref="ShapeIds.IsValid(string?)"/>); no comprueba que la forma exista.</summary>
+    public string Shape(XElement element, string where, string fallback) => OptionalShape(element, where) ?? fallback;
+
+    public string? OptionalShape(XElement element, string where)
+    {
+        var text = Optional(element, "shape");
+        if (text is null || ShapeIds.IsValid(text))
+        {
+            return text;
+        }
+
+        Warn($"Se ignora el valor «{text}» del atributo «shape» {De(where)}: no es válido.");
+        return null;
+    }
+
     private delegate bool TryParser<T>(string text, out T value);
 
     private T? Parse<T>(XElement element, string attribute, string where, TryParser<T> tryParse)

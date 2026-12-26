@@ -1,0 +1,425 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Esquema de la versión 1.1 del formato .tmm (TYPSA Mind Map) de SGMM.
+  Un único esquema describe las tres partes XML del paquete: manifest.xml, map.xml y styles.xml.
+  Véase docs/formato/README.md.
+
+  El esquema describe lo que escribe SGMM. El lector es más tolerante: ignora con un aviso lo que
+  no reconoce, de modo que una versión menor posterior (1.1, 1.2…) puede añadir datos opcionales.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tmm="urn:typsa:sgmm:tmm"
+           targetNamespace="urn:typsa:sgmm:tmm"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+  <!-- ═══════════════════════════ Tipos simples ═══════════════════════════ -->
+
+  <xs:simpleType name="schemaVersion">
+    <xs:annotation><xs:documentation>Versión del esquema de cada parte. En este esquema, siempre 1.1.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="1.1" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="version">
+    <xs:annotation><xs:documentation>Versión del formato: MAYOR.MENOR.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9]+\.[0-9]+" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="guid">
+    <xs:annotation><xs:documentation>Identificador único (GUID) con guiones, por ejemplo 0f8fad5b-d9cb-469f-a165-70867728950e.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="color">
+    <xs:annotation><xs:documentation>Color #RRGGBBAA en hexadecimal (AA = opacidad; FF = opaco).</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="#[0-9A-Fa-f]{8}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="styleId">
+    <xs:annotation><xs:documentation>Identificador de un estilo de la paleta del mapa.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="positiveDouble">
+    <xs:restriction base="xs:double">
+      <xs:minExclusive value="0" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="nodeKind">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="standard" />
+      <xs:enumeration value="plainText" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="shape">
+    <xs:annotation>
+      <xs:documentation>
+        Identificador de forma. Las integradas son rectangle, roundedRectangle, ellipse, circle, hexagon,
+        diamond, parallelogram, capsule, underline y none. La lista es abierta: una biblioteca de formas
+        puede añadir otras, así que el esquema solo comprueba la sintaxis del identificador.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Za-z0-9._\-]{1,64}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="fillStyle">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="solid" />
+      <xs:enumeration value="verticalGradient" />
+      <xs:enumeration value="horizontalGradient" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="textAlign">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="left" />
+      <xs:enumeration value="center" />
+      <xs:enumeration value="right" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="lineStyle">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="solid" />
+      <xs:enumeration value="dashed" />
+      <xs:enumeration value="dotted" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="routing">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="straight" />
+      <xs:enumeration value="curved" />
+      <xs:enumeration value="orthogonal" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="lineCap">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="none" />
+      <xs:enumeration value="arrow" />
+      <xs:enumeration value="circle" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="menuTheme">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="system" />
+      <xs:enumeration value="light" />
+      <xs:enumeration value="dark" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="linkKind">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="url" />
+      <xs:enumeration value="file" />
+      <xs:enumeration value="node" />
+      <xs:enumeration value="map" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- ═══════════════════════════ manifest.xml ═══════════════════════════ -->
+
+  <xs:element name="manifest">
+    <xs:annotation><xs:documentation>Raíz de manifest.xml: versión del formato y aplicación que guardó el archivo.</xs:documentation></xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="format">
+          <xs:complexType>
+            <xs:attribute name="version" type="tmm:version" use="required" />
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="application">
+          <xs:complexType>
+            <xs:attribute name="name" type="xs:string" use="required" />
+            <xs:attribute name="version" type="xs:string" use="required" />
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="schemaVersion" type="tmm:schemaVersion" use="required" />
+    </xs:complexType>
+  </xs:element>
+
+  <!-- ═══════════════════════════ styles.xml ═══════════════════════════ -->
+
+  <xs:attributeGroup name="nodeStyleAttributes">
+    <xs:attribute name="shape" type="tmm:shape" />
+    <xs:attribute name="cornerRadius" type="xs:double" />
+    <xs:attribute name="fill" type="tmm:color" />
+    <xs:attribute name="fillStyle" type="tmm:fillStyle" />
+    <xs:attribute name="fillEnd" type="tmm:color" />
+    <xs:attribute name="borderColor" type="tmm:color" />
+    <xs:attribute name="borderThickness" type="xs:double" />
+    <xs:attribute name="borderStyle" type="tmm:lineStyle" />
+    <xs:attribute name="shadow" type="xs:boolean" />
+    <xs:attribute name="padding" type="xs:double" />
+    <xs:attribute name="fontFamily" type="xs:string" />
+    <xs:attribute name="fontSize" type="xs:double" />
+    <xs:attribute name="bold" type="xs:boolean" />
+    <xs:attribute name="italic" type="xs:boolean" />
+    <xs:attribute name="textColor" type="tmm:color" />
+    <xs:attribute name="textAlign" type="tmm:textAlign" />
+    <xs:attribute name="minWidth" type="xs:double" />
+    <xs:attribute name="minHeight" type="xs:double" />
+    <xs:attribute name="maxWidth" type="xs:double" />
+  </xs:attributeGroup>
+
+  <xs:attributeGroup name="connectorStyleAttributes">
+    <xs:attribute name="color" type="tmm:color" />
+    <xs:attribute name="thickness" type="xs:double" />
+    <xs:attribute name="lineStyle" type="tmm:lineStyle" />
+    <xs:attribute name="routing" type="tmm:routing" />
+    <xs:attribute name="startCap" type="tmm:lineCap" />
+    <xs:attribute name="endCap" type="tmm:lineCap" />
+  </xs:attributeGroup>
+
+  <xs:element name="styles">
+    <xs:annotation><xs:documentation>Raíz de styles.xml: ajustes generales y paleta de estilos del mapa.</xs:documentation></xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="settings">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="grid">
+                <xs:complexType>
+                  <xs:attribute name="visible" type="xs:boolean" />
+                  <xs:attribute name="spacing" type="xs:double" />
+                  <xs:attribute name="color" type="tmm:color" />
+                  <xs:attribute name="snapToGrid" type="xs:boolean" />
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="background" type="tmm:color" />
+            <xs:attribute name="menuTheme" type="tmm:menuTheme" />
+            <xs:attribute name="selectionColor" type="tmm:color" />
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="nodeTypes">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="nodeType" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:attribute name="id" type="tmm:styleId" use="required" />
+                  <xs:attribute name="name" type="xs:string" use="required" />
+                  <xs:attributeGroup ref="tmm:nodeStyleAttributes" />
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+          <xs:unique name="nodeTypeId">
+            <xs:selector xpath="tmm:nodeType" />
+            <xs:field xpath="@id" />
+          </xs:unique>
+        </xs:element>
+        <xs:element name="connectorTypes">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="connectorType" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:attribute name="id" type="tmm:styleId" use="required" />
+                  <xs:attribute name="name" type="xs:string" use="required" />
+                  <xs:attributeGroup ref="tmm:connectorStyleAttributes" />
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+          <xs:unique name="connectorTypeId">
+            <xs:selector xpath="tmm:connectorType" />
+            <xs:field xpath="@id" />
+          </xs:unique>
+        </xs:element>
+        <xs:element name="groupTypes">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="groupType" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:attribute name="id" type="tmm:styleId" use="required" />
+                  <xs:attribute name="name" type="xs:string" use="required" />
+                  <xs:attribute name="shape" type="tmm:shape" />
+                  <xs:attribute name="fill" type="tmm:color" />
+                  <xs:attribute name="borderColor" type="tmm:color" />
+                  <xs:attribute name="borderThickness" type="xs:double" />
+                  <xs:attribute name="borderStyle" type="tmm:lineStyle" />
+                  <xs:attribute name="padding" type="xs:double" />
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+          <xs:unique name="groupTypeId">
+            <xs:selector xpath="tmm:groupType" />
+            <xs:field xpath="@id" />
+          </xs:unique>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="schemaVersion" type="tmm:schemaVersion" use="required" />
+    </xs:complexType>
+  </xs:element>
+
+  <!-- ═══════════════════════════ map.xml ═══════════════════════════ -->
+
+  <xs:complexType name="controlPoints">
+    <xs:sequence>
+      <xs:element name="point" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="x" type="xs:double" use="required" />
+          <xs:attribute name="y" type="xs:double" use="required" />
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="connectorStyleOverride">
+    <xs:attributeGroup ref="tmm:connectorStyleAttributes" />
+  </xs:complexType>
+
+  <xs:complexType name="branch">
+    <xs:annotation><xs:documentation>Rama: conector jerárquico entre el nodo que la contiene y su padre.</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="style" type="tmm:connectorStyleOverride" minOccurs="0" />
+      <xs:element name="controlPoints" type="tmm:controlPoints" minOccurs="0" />
+    </xs:sequence>
+    <xs:attribute name="id" type="tmm:guid" use="required" />
+    <xs:attribute name="type" type="tmm:styleId" use="required" />
+    <xs:attribute name="label" type="xs:string" />
+  </xs:complexType>
+
+  <xs:complexType name="node">
+    <xs:annotation><xs:documentation>Nodo. Sus hijos son los elementos node anidados, en orden.</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="text" type="xs:string" />
+      <xs:element name="notes" type="xs:string" minOccurs="0" />
+      <xs:element name="icon" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="key" type="xs:string" use="required" />
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="style" minOccurs="0">
+        <xs:complexType>
+          <xs:attributeGroup ref="tmm:nodeStyleAttributes" />
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="links" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="link" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:attribute name="kind" type="tmm:linkKind" use="required" />
+                <xs:attribute name="target" type="xs:string" use="required" />
+                <xs:attribute name="label" type="xs:string" />
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="branch" type="tmm:branch" minOccurs="0" />
+      <xs:element name="node" type="tmm:node" minOccurs="0" maxOccurs="unbounded" />
+    </xs:sequence>
+    <xs:attribute name="id" type="tmm:guid" use="required" />
+    <xs:attribute name="kind" type="tmm:nodeKind" use="required" />
+    <xs:attribute name="type" type="tmm:styleId" use="required" />
+    <xs:attribute name="x" type="xs:double" use="required" />
+    <xs:attribute name="y" type="xs:double" use="required" />
+    <xs:attribute name="width" type="tmm:positiveDouble" />
+    <xs:attribute name="height" type="tmm:positiveDouble" />
+    <xs:attribute name="collapsed" type="xs:boolean" default="false" />
+  </xs:complexType>
+
+  <xs:element name="map">
+    <xs:annotation><xs:documentation>Raíz de map.xml: el mapa, con el árbol de nodos anidado a partir del nodo central.</xs:documentation></xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="title" type="xs:string" />
+        <xs:element name="metadata">
+          <xs:complexType>
+            <xs:attribute name="author" type="xs:string" use="required" />
+            <xs:attribute name="created" type="xs:dateTime" use="required" />
+            <xs:attribute name="modified" type="xs:dateTime" use="required" />
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="node" type="tmm:node" />
+        <xs:element name="connectors" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="connector" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="style" type="tmm:connectorStyleOverride" minOccurs="0" />
+                    <xs:element name="controlPoints" type="tmm:controlPoints" minOccurs="0" />
+                  </xs:sequence>
+                  <xs:attribute name="id" type="tmm:guid" use="required" />
+                  <xs:attribute name="source" type="tmm:guid" use="required" />
+                  <xs:attribute name="target" type="tmm:guid" use="required" />
+                  <xs:attribute name="type" type="tmm:styleId" use="required" />
+                  <xs:attribute name="label" type="xs:string" />
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="groups" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="group" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="member" maxOccurs="unbounded">
+                      <xs:complexType>
+                        <xs:attribute name="node" type="tmm:guid" use="required" />
+                      </xs:complexType>
+                    </xs:element>
+                  </xs:sequence>
+                  <xs:attribute name="id" type="tmm:guid" use="required" />
+                  <xs:attribute name="type" type="tmm:styleId" use="required" />
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="schemaVersion" type="tmm:schemaVersion" use="required" />
+      <xs:attribute name="id" type="tmm:guid" use="required" />
+    </xs:complexType>
+
+    <!-- Integridad referencial dentro de map.xml. -->
+    <xs:key name="nodeId">
+      <xs:selector xpath=".//tmm:node" />
+      <xs:field xpath="@id" />
+    </xs:key>
+    <xs:keyref name="connectorSource" refer="tmm:nodeId">
+      <xs:selector xpath="tmm:connectors/tmm:connector" />
+      <xs:field xpath="@source" />
+    </xs:keyref>
+    <xs:keyref name="connectorTarget" refer="tmm:nodeId">
+      <xs:selector xpath="tmm:connectors/tmm:connector" />
+      <xs:field xpath="@target" />
+    </xs:keyref>
+    <xs:keyref name="groupMember" refer="tmm:nodeId">
+      <xs:selector xpath="tmm:groups/tmm:group/tmm:member" />
+      <xs:field xpath="@node" />
+    </xs:keyref>
+    <xs:unique name="connectorId">
+      <xs:selector xpath=".//tmm:branch|tmm:connectors/tmm:connector" />
+      <xs:field xpath="@id" />
+    </xs:unique>
+    <xs:unique name="groupId">
+      <xs:selector xpath="tmm:groups/tmm:group" />
+      <xs:field xpath="@id" />
+    </xs:unique>
+  </xs:element>
+
+</xs:schema>

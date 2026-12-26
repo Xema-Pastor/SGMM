@@ -225,6 +225,20 @@ public sealed partial class MindMap
     }
 
     /// <summary>
+    /// Tipo de nodo que recibe un hijo nuevo de <paramref name="parentId"/>: «Texto plano» si es de
+    /// texto simple; si no, «Principal» para los hijos del nodo central y «Secundario» para los demás.
+    /// </summary>
+    /// <param name="parentId">Padre del nodo.</param>
+    /// <param name="kind">Clase del nodo.</param>
+    /// <exception cref="KeyNotFoundException">Si el padre no existe.</exception>
+    public string GetDefaultNodeTypeId(Guid parentId, NodeKind kind) =>
+        DefaultNodeTypeId(GetNode(parentId).IsRoot, kind);
+
+    /// <summary>Número de nodos que usan el tipo indicado.</summary>
+    /// <param name="nodeTypeId">Id del tipo.</param>
+    public int CountNodesOfType(string nodeTypeId) => _nodes.Values.Count(n => n.NodeTypeId == nodeTypeId);
+
+    /// <summary>
     /// Estilo con el que se dibuja el conector: el de la paleta con sus cambios locales aplicados.
     /// </summary>
     /// <param name="connector">Conector del mapa.</param>
@@ -246,7 +260,7 @@ public sealed partial class MindMap
     {
         var siblings = ChildIdsOf(parentId);
         var insertAt = ResolveInsertIndex(index, siblings.Count);
-        var typeId = nodeTypeId ?? (kind == NodeKind.PlainText ? BuiltInStyleIds.PlainTextNode : BuiltInStyleIds.StandardNode);
+        var typeId = nodeTypeId ?? GetDefaultNodeTypeId(parentId, kind);
         RequireNodeType(typeId);
         var node = new Node(Guid.NewGuid(), kind, text, typeId) { ParentId = parentId };
         var connector = new Connector(Guid.NewGuid(), parentId, node.Id, BuiltInStyleIds.HierarchicalConnector, isHierarchical: true);
@@ -652,6 +666,11 @@ public sealed partial class MindMap
             throw NodeNotFound(nodeId);
         }
     }
+
+    private static string DefaultNodeTypeId(bool parentIsRoot, NodeKind kind) =>
+        kind == NodeKind.PlainText ? BuiltInStyleIds.PlainTextNode
+        : parentIsRoot ? BuiltInStyleIds.MainNode
+        : BuiltInStyleIds.SecondaryNode;
 
     private static int ResolveInsertIndex(int? index, int count)
     {

@@ -163,4 +163,26 @@ public class TmmLecturaToleranteTests
         Assert.Single(resultado.Warnings);
         Assert.All(resultado.Document.Map.Nodes, n => Assert.True(n.Size.IsAuto));
     }
+
+    [Fact]
+    public void Read_FormaConIdentificadorNoValido_AvisaYUsaLaPredeterminada()
+    {
+        var paquete = Transformar(Guardar(Completo()), TmmFormat.StylesEntry, xml => xml
+            .Replace("shape=\"flujo.decision\"", "shape=\"forma con espacios\"", StringComparison.Ordinal));
+
+        var resultado = Abrir(paquete);
+
+        var aviso = Assert.Single(resultado.Warnings);
+        Assert.Contains("«shape»", aviso.Message, StringComparison.Ordinal);
+        Assert.Equal(ShapeIds.RoundedRectangle, resultado.Document.Map.Palette.FindNodeType("nodo.biblioteca")!.Shape);
+    }
+
+    [Fact]
+    public void Read_FormaDesconocidaConIdentificadorValido_SeConservaSinAvisos()
+    {
+        var resultado = Abrir(Guardar(Completo()));
+
+        Assert.Empty(resultado.Warnings);
+        Assert.Equal("flujo.decision", resultado.Document.Map.Palette.FindNodeType("nodo.biblioteca")!.Shape);
+    }
 }

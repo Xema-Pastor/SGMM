@@ -48,13 +48,14 @@ public class SetNodeKindCommandTests
     }
 
     [Fact]
-    public void Execute_DeVueltaAEstandar_RecuperaElEstiloEstandar()
+    public void Execute_DeVueltaAEstandar_RecuperaElTipoDeSuNivel()
     {
-        _historial.Execute(new SetNodeKindCommand(_arbol.Mapa, [_arbol.B.Id], NodeKind.PlainText));
-        _historial.Execute(new SetNodeKindCommand(_arbol.Mapa, [_arbol.B.Id], NodeKind.Standard));
+        _historial.Execute(new SetNodeKindCommand(_arbol.Mapa, [_arbol.B.Id, _arbol.A1.Id], NodeKind.PlainText));
+        _historial.Execute(new SetNodeKindCommand(_arbol.Mapa, [_arbol.B.Id, _arbol.A1.Id], NodeKind.Standard));
 
         Assert.Equal(NodeKind.Standard, _arbol.B.Kind);
-        Assert.Equal(BuiltInStyleIds.StandardNode, _arbol.B.NodeTypeId);
+        Assert.Equal(BuiltInStyleIds.MainNode, _arbol.B.NodeTypeId);
+        Assert.Equal(BuiltInStyleIds.SecondaryNode, _arbol.A1.NodeTypeId);
     }
 
     [Fact]

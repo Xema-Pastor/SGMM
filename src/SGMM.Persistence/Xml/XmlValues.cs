@@ -16,12 +16,15 @@ internal static class XmlValues
         (NodeKind.Standard, "standard"),
         (NodeKind.PlainText, "plainText"));
 
-    public static readonly EnumMap<ShapeKind> Shapes = new(
-        (ShapeKind.Rectangle, "rectangle"),
-        (ShapeKind.RoundedRectangle, "roundedRectangle"),
-        (ShapeKind.Ellipse, "ellipse"),
-        (ShapeKind.Hexagon, "hexagon"),
-        (ShapeKind.None, "none"));
+    public static readonly EnumMap<FillStyle> FillStyles = new(
+        (FillStyle.Solid, "solid"),
+        (FillStyle.VerticalGradient, "verticalGradient"),
+        (FillStyle.HorizontalGradient, "horizontalGradient"));
+
+    public static readonly EnumMap<TextAlign> TextAligns = new(
+        (TextAlign.Left, "left"),
+        (TextAlign.Center, "center"),
+        (TextAlign.Right, "right"));
 
     public static readonly EnumMap<LineStyle> LineStyles = new(
         (LineStyle.Solid, "solid"),

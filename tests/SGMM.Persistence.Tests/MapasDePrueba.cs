@@ -43,7 +43,23 @@ internal static class MapasDePrueba
             Position = new Point2D(-0.0, 1e-300),
             Size = NodeSize.Fixed(new Size2D(120.5, 40)),
             NodeTypeId = "nodo.aviso",
-            StyleOverride = new NodeStyleOverride { Shape = ShapeKind.Ellipse, Fill = new ColorRgba(1, 2, 3, 4), IsBold = true, FontFamily = "Consolas", Padding = 3.25 },
+            StyleOverride = new NodeStyleOverride
+            {
+                Shape = ShapeIds.Ellipse,
+                CornerRadius = 2.5,
+                Fill = new ColorRgba(1, 2, 3, 4),
+                FillStyle = FillStyle.HorizontalGradient,
+                FillEnd = new ColorRgba(5, 6, 7, 8),
+                BorderStyle = LineStyle.Dashed,
+                HasShadow = false,
+                IsBold = true,
+                FontFamily = "Consolas",
+                Padding = 3.25,
+                TextAlignment = TextAlign.Left,
+                MinWidth = 10,
+                MinHeight = 0,
+                MaxWidth = 500.5,
+            },
             Icon = new IconRef("prioridad.alta"),
             IsCollapsed = true,
             Notes = "  notas con espacios al principio y al final  ",
@@ -83,12 +99,35 @@ internal static class MapasDePrueba
             {
                 Background = new ColorRgba(250, 250, 240, 255),
                 MenuTheme = MenuTheme.Dark,
+                SelectionColor = new ColorRgba(0, 128, 255, 200),
                 Grid = new GridSettings { IsVisible = true, Spacing = 12.5, Color = new ColorRgba(9, 8, 7, 6), SnapToGrid = true },
             },
             NodeTypes =
             [
                 .. Base.NodeTypes,
-                new NodeType { Id = "nodo.aviso", Name = "Aviso ⚠", Shape = ShapeKind.Hexagon, Fill = new ColorRgba(255, 200, 0), BorderThickness = 0.75, FontFamily = "Segoe UI Semibold", FontSize = 13.5, IsItalic = true, TextColor = new ColorRgba(10, 20, 30, 40), Padding = 6 },
+                new NodeType
+                {
+                    Id = "nodo.aviso",
+                    Name = "Aviso ⚠",
+                    Shape = ShapeIds.Hexagon,
+                    CornerRadius = 0,
+                    Fill = new ColorRgba(255, 200, 0),
+                    FillStyle = FillStyle.VerticalGradient,
+                    FillEnd = new ColorRgba(255, 120, 0, 128),
+                    BorderThickness = 0.75,
+                    BorderStyle = LineStyle.Dotted,
+                    HasShadow = true,
+                    FontFamily = "Segoe UI Semibold",
+                    FontSize = 13.5,
+                    IsItalic = true,
+                    TextColor = new ColorRgba(10, 20, 30, 40),
+                    TextAlignment = TextAlign.Right,
+                    Padding = 6,
+                    MinWidth = 90.25,
+                    MinHeight = 33,
+                    MaxWidth = 180,
+                },
+                new NodeType { Id = "nodo.biblioteca", Name = "Forma de una biblioteca", Shape = "flujo.decision" },
             ],
             ConnectorTypes =
             [
@@ -98,7 +137,7 @@ internal static class MapasDePrueba
             GroupTypes =
             [
                 .. Base.GroupTypes,
-                new GroupType { Id = "grupo.fase", Name = "Fase", Shape = ShapeKind.Rectangle, Fill = new ColorRgba(0, 255, 0, 32), BorderColor = ColorRgba.Black, BorderThickness = 2, BorderStyle = LineStyle.Solid, Padding = 20 },
+                new GroupType { Id = "grupo.fase", Name = "Fase", Shape = ShapeIds.Rectangle, Fill = new ColorRgba(0, 255, 0, 32), BorderColor = ColorRgba.Black, BorderThickness = 2, BorderStyle = LineStyle.Solid, Padding = 20 },
             ],
             Root = Base.Root with { Id = Guid.NewGuid(), Text = "Central", Position = new Point2D(400, 300), Children = [hijo, padre, texto, especial] },
             FreeConnectors =
@@ -138,7 +177,7 @@ internal static class MapasDePrueba
             {
                 Id = id,
                 Text = textoNodo,
-                NodeTypeId = i == 0 ? BuiltInStyleIds.CentralNode : BuiltInStyleIds.StandardNode,
+                NodeTypeId = i == 0 ? BuiltInStyleIds.CentralNode : BuiltInStyleIds.SecondaryNode,
                 Position = new Point2D(aleatorio.NextDouble() * 10_000, aleatorio.NextDouble() * 10_000),
                 Branch = i == 0 ? null : Rama(),
                 Links = i % 97 == 0 && i > 0 ? [LinkRef.ToNode(raizId)] : [],
@@ -204,7 +243,7 @@ internal static class MapasDePrueba
     {
         Id = Guid.NewGuid(),
         Text = texto,
-        NodeTypeId = BuiltInStyleIds.StandardNode,
+        NodeTypeId = BuiltInStyleIds.SecondaryNode,
         Branch = Rama(),
         Children = hijos,
     };

@@ -76,7 +76,7 @@ public sealed partial class MindMap
                 id = Guid.NewGuid();
             }
 
-            var fallbackType = nodeSnapshot.Kind == NodeKind.PlainText ? BuiltInStyleIds.PlainTextNode : BuiltInStyleIds.StandardNode;
+            var fallbackType = DefaultNodeTypeId(entry.ParentId == root.Id, nodeSnapshot.Kind);
             var node = RestoreNode(nodeSnapshot, id, fallbackType, palette, Problem);
             node.ParentId = entry.ParentId;
             var branch = RestoreBranch(nodeSnapshot.Branch, entry.ParentId, id, palette, connectorIds, Problem);

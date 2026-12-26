@@ -47,36 +47,85 @@ public sealed class StylePalette
     /// <returns>El estilo, o <see langword="null"/> si no existe.</returns>
     public GroupType? FindGroupType(string id) => _groupTypes.Find(t => t.Id == id);
 
+    /// <summary>
+    /// Tipos de nodo integrados con sus valores predeterminados, en orden: Central, Principal,
+    /// Secundario y Texto plano.
+    /// </summary>
+    public static IReadOnlyList<NodeType> DefaultNodeTypes { get; } =
+    [
+        new NodeType
+        {
+            Id = BuiltInStyleIds.CentralNode,
+            Name = "Central",
+            Shape = ShapeIds.RoundedRectangle,
+            CornerRadius = 10,
+            Fill = new ColorRgba(0, 84, 147),
+            BorderColor = new ColorRgba(0, 60, 110),
+            BorderThickness = 2,
+            HasShadow = true,
+            Padding = 14,
+            FontSize = 15,
+            IsBold = true,
+            TextColor = ColorRgba.White,
+            MinWidth = 120,
+            MinHeight = 48,
+            MaxWidth = 320,
+        },
+        new NodeType
+        {
+            Id = BuiltInStyleIds.MainNode,
+            Name = "Principal",
+            Shape = ShapeIds.RoundedRectangle,
+            CornerRadius = 8,
+            Fill = new ColorRgba(222, 235, 247),
+            FillStyle = FillStyle.VerticalGradient,
+            FillEnd = new ColorRgba(196, 218, 240),
+            BorderColor = new ColorRgba(0, 84, 147),
+            BorderThickness = 1.5,
+            Padding = 10,
+            FontSize = 12,
+            IsBold = true,
+            TextColor = new ColorRgba(0, 51, 92),
+            MinWidth = 80,
+            MaxWidth = 280,
+        },
+        new NodeType
+        {
+            Id = BuiltInStyleIds.SecondaryNode,
+            Name = "Secundario",
+            Shape = ShapeIds.RoundedRectangle,
+            CornerRadius = 6,
+            Fill = ColorRgba.White,
+            BorderColor = new ColorRgba(127, 149, 184),
+            BorderThickness = 1,
+            Padding = 7,
+            FontSize = 10.5,
+            TextColor = new ColorRgba(31, 41, 51),
+            MinWidth = 48,
+            MaxWidth = 260,
+        },
+        new NodeType
+        {
+            Id = BuiltInStyleIds.PlainTextNode,
+            Name = "Texto plano",
+            Shape = ShapeIds.None,
+            Fill = ColorRgba.Transparent,
+            FillEnd = ColorRgba.Transparent,
+            BorderThickness = 0,
+            Padding = 3,
+            FontSize = 10.5,
+            TextColor = new ColorRgba(31, 41, 51),
+            TextAlignment = TextAlign.Left,
+            MinWidth = 24,
+            MaxWidth = 300,
+        },
+    ];
+
     /// <summary>Crea la paleta inicial de un mapa nuevo, con los estilos de <see cref="BuiltInStyleIds"/>.</summary>
     internal static StylePalette CreateDefault()
     {
         var palette = new StylePalette();
-        palette._nodeTypes.AddRange(
-        [
-            new NodeType
-            {
-                Id = BuiltInStyleIds.CentralNode,
-                Name = "Central",
-                Shape = ShapeKind.RoundedRectangle,
-                Fill = new ColorRgba(0, 84, 147),
-                BorderColor = new ColorRgba(0, 60, 110),
-                BorderThickness = 2,
-                FontSize = 16,
-                IsBold = true,
-                TextColor = ColorRgba.White,
-                Padding = 14,
-            },
-            new NodeType { Id = BuiltInStyleIds.StandardNode, Name = "Estándar" },
-            new NodeType
-            {
-                Id = BuiltInStyleIds.PlainTextNode,
-                Name = "Texto",
-                Shape = ShapeKind.None,
-                Fill = ColorRgba.Transparent,
-                BorderThickness = 0,
-                Padding = 2,
-            },
-        ]);
+        palette._nodeTypes.AddRange(DefaultNodeTypes);
         palette._connectorTypes.AddRange(
         [
             new ConnectorType { Id = BuiltInStyleIds.HierarchicalConnector, Name = "Rama" },
@@ -122,6 +171,39 @@ public sealed class StylePalette
     /// <param name="nodeType">Nueva versión del estilo.</param>
     /// <returns>La versión anterior, para poder deshacer.</returns>
     internal NodeType ReplaceNodeType(NodeType nodeType) => Replace(_nodeTypes, nodeType, t => t.Id);
+
+    /// <summary>Quita un estilo de nodo que no sea integrado.</summary>
+    /// <param name="id">Id del estilo.</param>
+    /// <returns>El estilo quitado y la posición que ocupaba, para poder deshacer.</returns>
+    /// <exception cref="InvalidOperationException">Si es un estilo integrado.</exception>
+    /// <exception cref="KeyNotFoundException">Si no existe.</exception>
+    internal (NodeType NodeType, int Index) RemoveNodeType(string id)
+    {
+        if (BuiltInStyleIds.IsBuiltInNodeType(id))
+        {
+            throw new InvalidOperationException($"El tipo de nodo integrado «{id}» no se puede borrar.");
+        }
+
+        var index = _nodeTypes.FindIndex(t => t.Id == id);
+        if (index < 0)
+        {
+            throw new KeyNotFoundException($"La paleta no tiene ningún estilo con el Id «{id}».");
+        }
+
+        var removed = _nodeTypes[index];
+        _nodeTypes.RemoveAt(index);
+        return (removed, index);
+    }
+
+    /// <summary>Vuelve a poner un estilo de nodo en la posición indicada (deshacer un borrado).</summary>
+    /// <param name="index">Posición; se acota a la longitud de la lista.</param>
+    /// <param name="nodeType">Estilo; su Id no puede existir ya.</param>
+    internal void InsertNodeType(int index, NodeType nodeType)
+    {
+        Add(_nodeTypes, nodeType, t => t.Id);
+        _nodeTypes.RemoveAt(_nodeTypes.Count - 1);
+        _nodeTypes.Insert(Math.Clamp(index, 0, _nodeTypes.Count), nodeType);
+    }
 
     /// <summary>Añade un estilo de conector nuevo.</summary>
     /// <param name="connectorType">Estilo; su Id no puede existir ya.</param>
@@ -216,13 +298,19 @@ public sealed class StylePalette
 /// </summary>
 public static class BuiltInStyleIds
 {
-    /// <summary>Estilo del nodo central.</summary>
+    /// <summary>Tipo del nodo central.</summary>
     public const string CentralNode = "nodo.central";
 
-    /// <summary>Estilo de nodo estándar.</summary>
-    public const string StandardNode = "nodo.estandar";
+    /// <summary>Tipo «Principal»: el de los hijos directos del nodo central.</summary>
+    public const string MainNode = "nodo.principal";
 
-    /// <summary>Estilo de nodo de texto plano.</summary>
+    /// <summary>
+    /// Tipo «Secundario»: el de los nodos de segundo nivel en adelante. Conserva el Id del antiguo
+    /// estilo «Estándar» para que los archivos anteriores sigan siendo válidos.
+    /// </summary>
+    public const string SecondaryNode = "nodo.estandar";
+
+    /// <summary>Tipo «Texto plano».</summary>
     public const string PlainTextNode = "nodo.texto";
 
     /// <summary>Estilo de rama (conector padre-hijo).</summary>
@@ -233,4 +321,15 @@ public static class BuiltInStyleIds
 
     /// <summary>Estilo de grupo predeterminado.</summary>
     public const string DefaultGroup = "grupo.predeterminado";
+
+    /// <summary>Indica si el Id es el de un tipo de nodo integrado (que no se puede borrar).</summary>
+    /// <param name="id">Id del tipo.</param>
+    public static bool IsBuiltInNodeType(string? id) => id is CentralNode or MainNode or SecondaryNode or PlainTextNode;
+
+    /// <summary>
+    /// Indica si el Id es el de un tipo «de nivel» (Principal o Secundario): los que se asignan según la
+    /// profundidad del nodo y cambian al reconectarlo a otro nivel.
+    /// </summary>
+    /// <param name="id">Id del tipo.</param>
+    public static bool IsLevelNodeType(string? id) => id is MainNode or SecondaryNode;
 }

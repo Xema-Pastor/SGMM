@@ -11,8 +11,8 @@ public sealed record GroupType
     /// <summary>Nombre visible.</summary>
     public required string Name { get; init; }
 
-    /// <summary>Forma del contorno.</summary>
-    public ShapeKind Shape { get; init; } = ShapeKind.RoundedRectangle;
+    /// <summary>Forma del contorno: un identificador de <see cref="ShapeIds"/>.</summary>
+    public string Shape { get; init; } = ShapeIds.RoundedRectangle;
 
     /// <summary>Color de relleno.</summary>
     public ColorRgba Fill { get; init; } = new(230, 240, 255, 128);
