@@ -150,4 +150,7 @@ public sealed record GroupSnapshot
 
     /// <summary>Id de su estilo en la paleta.</summary>
     public required string GroupTypeId { get; init; }
+
+    /// <summary>Título visible del grupo; vacío si no tiene.</summary>
+    public string Title { get; init; } = string.Empty;
 }

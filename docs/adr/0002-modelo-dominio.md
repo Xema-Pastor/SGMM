@@ -11,7 +11,7 @@
 | 2026-12-22 | Versión inicial, publicada en 0.1.0. |
 | 2026-12-22 | Revisión tras las decisiones del responsable del proyecto: aplicación sencilla. Se eliminan los elementos sueltos (iconos e imágenes en el lienzo), las imágenes en nodos, las bibliotecas de formas y la biblioteca de estilos compartida. Se añaden una paleta de estilos propia de cada mapa y los cambios locales de estilo en nodos y conectores. Los enlaces a un nodo borrado se borran. Los grupos solo contienen nodos. |
 | 2026-12-26 | Fase 7 (tipos de nodo): la forma de un tipo deja de ser una lista cerrada (`ShapeKind`) y pasa a ser un identificador abierto (`ShapeIds`), para poder añadir más adelante bibliotecas de formas sin tocar el modelo ni el formato. Los tipos de nodo amplían sus propiedades y aparece el tipo integrado «Principal». |
-| 2026-12-26 | Fase 10 (grupos y texto plano): se revisa la decisión 1. El mapa admite **nodos libres**, sin padre ni rama, además del central. |
+| 2026-12-26 | Fase 10 (grupos y texto plano): se revisa la decisión 1. El mapa admite **nodos libres**, sin padre ni rama, además del central. Un nodo solo pertenece a un grupo, y los grupos tienen título. |
 
 ## Contexto
 
@@ -54,7 +54,7 @@ Toda la estructura se consulta y se modifica a través de `MindMap`, que mantien
 - **Árbol sin ciclos.** `Reparent` rechaza como nuevo padre el propio nodo y sus descendientes. `CanReparent` permite consultarlo antes, por ejemplo para pintar el arrastre.
 - **Orden de los hijos.** Es significativo, porque lo usará la disposición automática. `MindMap` guarda internamente la lista ordenada de hijos de cada nodo. `Node.ParentId` es la vista desde el hijo.
 - **Una rama por nodo con padre.** Cada nodo que tiene padre tiene exactamente un conector jerárquico (`IsHierarchical = true`), que va de su padre a él. Lo crea `AddChild` y lo actualiza `Reparent`. Existe como objeto para guardar el estilo, los cambios locales, la etiqueta y los puntos de control de esa rama.
-- **Conectores y grupos solo de nodos.** Los conectores solo unen nodos que existen. Los grupos solo contienen nodos y **nunca están vacíos**.
+- **Conectores y grupos solo de nodos.** Los conectores solo unen nodos que existen. Los grupos solo contienen nodos y **nunca están vacíos**. Un nodo pertenece como mucho a un grupo: al agrupar nodos que ya están en un grupo, ese grupo se funde en el nuevo (`GroupNodesCommand`).
 - **Enlaces a nodos siempre válidos.** Un `LinkRef` de clase `Node` siempre apunta a un nodo que existe. Al borrar un nodo, se borran los enlaces de otros nodos que apuntaban a él. Los enlaces externos (URL, archivo u otro mapa) no se comprueban.
 - **Estilos en la paleta.** Todo estilo al que se refiere un nodo, conector o grupo existe en la paleta del mapa. `AddChild`, `AddConnector` y `AddGroup` lo comprueban.
 

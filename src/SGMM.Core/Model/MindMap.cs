@@ -217,6 +217,10 @@ public sealed partial class MindMap
     /// <param name="nodeId">Id del nodo.</param>
     public IReadOnlyList<Group> GetGroupsOf(Guid nodeId) => [.. _groups.Where(g => g.MemberIds.Contains(nodeId))];
 
+    /// <summary>Grupo al que pertenece el nodo; <see langword="null"/> si no está en ninguno.</summary>
+    /// <param name="nodeId">Id del nodo.</param>
+    public Group? GetGroupOf(Guid nodeId) => _groups.Find(g => g.MemberIds.Contains(nodeId));
+
     /// <summary>Busca un conector por su Id.</summary>
     /// <param name="connectorId">Id del conector.</param>
     /// <returns>El conector, o <see langword="null"/> si no existe.</returns>
@@ -514,9 +518,22 @@ public sealed partial class MindMap
     }
 
     /// <summary>Crea un grupo con los nodos indicados.</summary>
-    /// <param name="memberIds">Nodos miembros; al menos uno y sin repetir.</param>
+    /// <param name="memberIds">Nodos miembros; al menos uno, sin repetir y que no estén ya en otro grupo.</param>
     /// <param name="groupTypeId">Tipo visual; por defecto, el grupo predeterminado.</param>
+    /// <exception cref="InvalidOperationException">Si no hay miembros o alguno ya está en un grupo.</exception>
     internal Group AddGroup(IEnumerable<Guid> memberIds, string? groupTypeId = null)
+    {
+        var group = CreateGroup(memberIds, groupTypeId);
+        _groups.Add(group);
+        return group;
+    }
+
+    /// <summary>
+    /// Prepara un grupo nuevo, comprobado, sin añadirlo al mapa (véase <see cref="InsertGroup"/>).
+    /// </summary>
+    /// <param name="memberIds">Nodos miembros; al menos uno, sin repetir y que no estén ya en otro grupo.</param>
+    /// <param name="groupTypeId">Tipo visual; por defecto, el grupo predeterminado.</param>
+    internal Group CreateGroup(IEnumerable<Guid> memberIds, string? groupTypeId = null)
     {
         ArgumentNullException.ThrowIfNull(memberIds);
         var members = memberIds.ToList();
@@ -533,14 +550,115 @@ public sealed partial class MindMap
         foreach (var memberId in members)
         {
             EnsureNodeExists(memberId);
+            if (GetGroupOf(memberId) is not null)
+            {
+                throw new InvalidOperationException($"El nodo {memberId} ya está en un grupo: un nodo solo puede estar en uno.");
+            }
         }
 
         var typeId = groupTypeId ?? BuiltInStyleIds.DefaultGroup;
         RequireGroupType(typeId);
-        var group = new Group(Guid.NewGuid(), members, typeId);
-        _groups.Add(group);
-        return group;
+        return new Group(Guid.NewGuid(), members, typeId);
     }
+
+    /// <summary>
+    /// Pone en el mapa un grupo que no está en él (creado con <see cref="CreateGroup"/> o quitado con
+    /// <see cref="RemoveGroup"/>), con los miembros que tiene.
+    /// </summary>
+    /// <param name="index">Posición en la lista de grupos; se acota a su longitud.</param>
+    /// <param name="group">Grupo.</param>
+    /// <exception cref="InvalidOperationException">
+    /// Si el grupo ya está en el mapa, está vacío, alguno de sus miembros no existe o ya está en otro grupo.
+    /// </exception>
+    internal void InsertGroup(int index, Group group)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        if (_groups.Contains(group) || _groups.Exists(g => g.Id == group.Id))
+        {
+            throw new InvalidOperationException($"El grupo {group.Id} ya está en el mapa.");
+        }
+
+        if (group.MemberIds.Count == 0)
+        {
+            throw new InvalidOperationException("Un grupo debe tener al menos un miembro.");
+        }
+
+        foreach (var memberId in group.MemberIds)
+        {
+            EnsureNodeExists(memberId);
+            if (GetGroupOf(memberId) is not null)
+            {
+                throw new InvalidOperationException($"El nodo {memberId} ya está en un grupo: un nodo solo puede estar en uno.");
+            }
+        }
+
+        RequireGroupType(group.GroupTypeId);
+        _groups.Insert(Math.Clamp(index, 0, _groups.Count), group);
+    }
+
+    /// <summary>Quita un grupo del mapa, sin tocar sus nodos. El grupo conserva sus miembros.</summary>
+    /// <param name="group">Grupo del mapa.</param>
+    /// <returns>Posición que ocupaba en la lista de grupos.</returns>
+    /// <exception cref="InvalidOperationException">Si el grupo no está en el mapa.</exception>
+    internal int RemoveGroup(Group group)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        var index = _groups.IndexOf(group);
+        if (index < 0)
+        {
+            throw new InvalidOperationException($"El grupo {group.Id} no está en el mapa.");
+        }
+
+        _groups.RemoveAt(index);
+        return index;
+    }
+
+    /// <summary>
+    /// Cambia los miembros de un grupo del mapa. Los nuevos no pueden estar en otro grupo.
+    /// </summary>
+    /// <param name="group">Grupo del mapa.</param>
+    /// <param name="memberIds">Miembros nuevos; al menos uno y sin repetir.</param>
+    internal void SetGroupMembers(Group group, IEnumerable<Guid> memberIds)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        ArgumentNullException.ThrowIfNull(memberIds);
+        if (!_groups.Contains(group))
+        {
+            throw new InvalidOperationException($"El grupo {group.Id} no está en el mapa.");
+        }
+
+        var members = memberIds.ToList();
+        if (members.Count == 0 || members.Distinct().Count() != members.Count)
+        {
+            throw new InvalidOperationException("Un grupo necesita al menos un miembro, sin repetir.");
+        }
+
+        foreach (var memberId in members)
+        {
+            EnsureNodeExists(memberId);
+            if (GetGroupOf(memberId) is { } other && other != group)
+            {
+                throw new InvalidOperationException($"El nodo {memberId} ya está en otro grupo.");
+            }
+        }
+
+        group.MemberList.Clear();
+        group.MemberList.AddRange(members);
+    }
+
+    /// <summary>Busca un grupo por su Id.</summary>
+    /// <param name="groupId">Id del grupo.</param>
+    /// <exception cref="KeyNotFoundException">Si no existe.</exception>
+    public Group GetGroup(Guid groupId) =>
+        _groups.Find(g => g.Id == groupId) ?? throw new KeyNotFoundException($"El mapa no contiene el grupo {groupId}.");
+
+    /// <summary>Posición del grupo en <see cref="Groups"/>; -1 si no está en el mapa.</summary>
+    /// <param name="group">Grupo.</param>
+    public int IndexOfGroup(Group group) => _groups.IndexOf(group);
+
+    /// <summary>Indica si el mapa contiene el grupo.</summary>
+    /// <param name="groupId">Id del grupo.</param>
+    public bool ContainsGroup(Guid groupId) => _groups.Exists(g => g.Id == groupId);
 
     /// <summary>
     /// Borra un nodo con todos sus descendientes, los conectores que los tocan, los enlaces de otros

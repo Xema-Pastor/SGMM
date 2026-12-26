@@ -27,8 +27,7 @@ public class DeleteNodesCommandTests
         mapa.AddLink(_arbol.A1.Id, LinkRef.ToNode(_arbol.B.Id));
         mapa.AddGroup([_arbol.B.Id]);
         mapa.AddGroup([_arbol.A1.Id, _arbol.A1a.Id]);
-        mapa.AddGroup([_arbol.A2.Id, _arbol.B.Id, _arbol.A1.Id]);
-        mapa.AddGroup([_arbol.Central.Id]);
+        mapa.AddGroup([_arbol.A2.Id, _arbol.Central.Id]);
     }
 
     [Fact]

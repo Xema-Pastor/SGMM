@@ -44,9 +44,18 @@ public static class ShapeIds
     /// <summary>Sin borde: solo el fondo (si no es transparente) y el texto.</summary>
     public const string None = "none";
 
-    /// <summary>Formas integradas, en el orden en que se ofrecen.</summary>
+    /// <summary>
+    /// Envolvente ajustada: solo para grupos. El contorno rodea de cerca a los miembros (su envolvente
+    /// convexa, separada por el margen) en lugar de ser un rectángulo o una elipse.
+    /// </summary>
+    public const string Hull = "hull";
+
+    /// <summary>Formas integradas de los nodos, en el orden en que se ofrecen.</summary>
     public static IReadOnlyList<string> BuiltIn { get; } =
         [Rectangle, RoundedRectangle, Ellipse, Circle, Hexagon, Diamond, Parallelogram, Capsule, Underline, None];
+
+    /// <summary>Formas del contorno de los grupos, en el orden en que se ofrecen.</summary>
+    public static IReadOnlyList<string> GroupShapes { get; } = [Rectangle, RoundedRectangle, Ellipse, Hull];
 
     /// <summary>
     /// Indica si el texto sirve como identificador de forma: de 1 a <see cref="MaxLength"/> caracteres

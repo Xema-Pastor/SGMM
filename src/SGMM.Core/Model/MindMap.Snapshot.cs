@@ -142,7 +142,7 @@ public sealed partial class MindMap
             Root = built[Root.Id],
             FloatingNodes = [.. _floatingIds.Select(id => built[id])],
             FreeConnectors = [.. _connectors.Where(c => !c.IsHierarchical).Select(ToConnectorSnapshot)],
-            Groups = [.. _groups.Select(g => new GroupSnapshot { Id = g.Id, MemberIds = [.. g.MemberIds], GroupTypeId = g.GroupTypeId })],
+            Groups = [.. _groups.Select(g => new GroupSnapshot { Id = g.Id, MemberIds = [.. g.MemberIds], GroupTypeId = g.GroupTypeId, Title = g.Title })],
         };
     }
 
@@ -299,6 +299,7 @@ public sealed partial class MindMap
     private void RestoreGroups(IEnumerable<GroupSnapshot>? snapshots, Action<string> problem)
     {
         var groupIds = new HashSet<Guid>();
+        var grouped = new HashSet<Guid>();
         foreach (var snapshot in snapshots ?? [])
         {
             var members = new List<Guid>();
@@ -311,6 +312,10 @@ public sealed partial class MindMap
                 else if (members.Contains(memberId))
                 {
                     problem($"El grupo {snapshot.Id} repite el nodo {memberId}; se conserva una vez.");
+                }
+                else if (grouped.Contains(memberId))
+                {
+                    problem($"El nodo {memberId} está en varios grupos; se conserva solo en el primero y se quita del grupo {snapshot.Id}.");
                 }
                 else
                 {
@@ -332,7 +337,8 @@ public sealed partial class MindMap
                 typeId = BuiltInStyleIds.DefaultGroup;
             }
 
-            _groups.Add(new Group(id, members, typeId));
+            grouped.UnionWith(members);
+            _groups.Add(new Group(id, members, typeId) { Title = snapshot.Title ?? string.Empty });
         }
     }
 

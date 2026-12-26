@@ -101,7 +101,7 @@ internal static class DescripcionDeMapa
 
         foreach (var g in s.Groups)
         {
-            Linea(sb, 0, $"grupo {g.Id} {g.GroupTypeId} [{string.Join(", ", g.MemberIds)}]");
+            Linea(sb, 0, $"grupo {g.Id} {g.GroupTypeId} «{g.Title}» [{string.Join(", ", g.MemberIds)}]");
         }
 
         return sb.ToString();

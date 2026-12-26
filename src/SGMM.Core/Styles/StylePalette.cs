@@ -249,19 +249,25 @@ public sealed class StylePalette
     /// <returns>La versión anterior, para poder deshacer.</returns>
     internal GroupType ReplaceGroupType(GroupType groupType) => Replace(_groupTypes, groupType, t => t.Id);
 
-    /// <summary>Quita un estilo de grupo que no sea el predeterminado (deshacer su creación).</summary>
+    /// <summary>Quita un estilo de grupo que no sea el predeterminado.</summary>
     /// <param name="id">Id del estilo.</param>
+    /// <returns>El estilo quitado y la posición que ocupaba, para poder deshacer.</returns>
     /// <exception cref="InvalidOperationException">Si es el estilo de grupo predeterminado.</exception>
     /// <exception cref="KeyNotFoundException">Si no existe.</exception>
-    internal void RemoveGroupType(string id)
+    internal (GroupType Removed, int Index) RemoveGroupType(string id)
     {
         if (id == BuiltInStyleIds.DefaultGroup)
         {
             throw new InvalidOperationException($"El tipo de grupo integrado «{id}» no se puede borrar.");
         }
 
-        Remove(_groupTypes, id, t => t.Id);
+        return Remove(_groupTypes, id, t => t.Id);
     }
+
+    /// <summary>Vuelve a poner un estilo de grupo en la posición indicada (deshacer un borrado).</summary>
+    /// <param name="index">Posición; se acota a la longitud de la lista.</param>
+    /// <param name="groupType">Estilo; su Id no puede existir ya.</param>
+    internal void InsertGroupType(int index, GroupType groupType) => Insert(_groupTypes, index, groupType, t => t.Id);
 
     private static void Add<T>(List<T> list, T item, Func<T, string> idOf)
         where T : class
