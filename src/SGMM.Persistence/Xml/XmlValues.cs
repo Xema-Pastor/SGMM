@@ -34,12 +34,16 @@ internal static class XmlValues
     public static readonly EnumMap<ConnectorRouting> Routings = new(
         (ConnectorRouting.Straight, "straight"),
         (ConnectorRouting.Curved, "curved"),
-        (ConnectorRouting.Orthogonal, "orthogonal"));
+        (ConnectorRouting.Orthogonal, "orthogonal"),
+        (ConnectorRouting.OrgChart, "orgChart"));
 
     public static readonly EnumMap<LineCap> LineCaps = new(
         (LineCap.None, "none"),
-        (LineCap.Arrow, "arrow"),
-        (LineCap.Circle, "circle"));
+        (LineCap.OpenArrow, "openArrow"),
+        (LineCap.ClosedArrow, "closedArrow"),
+        (LineCap.Circle, "circle"),
+        (LineCap.Diamond, "diamond"),
+        (LineCap.Square, "square"));
 
     public static readonly EnumMap<MenuTheme> MenuThemes = new(
         (MenuTheme.System, "system"),

@@ -238,6 +238,10 @@ public sealed partial class MindMap
     /// <param name="nodeTypeId">Id del tipo.</param>
     public int CountNodesOfType(string nodeTypeId) => _nodes.Values.Count(n => n.NodeTypeId == nodeTypeId);
 
+    /// <summary>Número de conectores (ramas y conexiones libres) que usan el tipo indicado.</summary>
+    /// <param name="connectorTypeId">Id del tipo.</param>
+    public int CountConnectorsOfType(string connectorTypeId) => _connectors.Count(c => c.ConnectorTypeId == connectorTypeId);
+
     /// <summary>
     /// Estilo con el que se dibuja el conector: el de la paleta con sus cambios locales aplicados.
     /// </summary>

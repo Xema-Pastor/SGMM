@@ -26,7 +26,11 @@ internal static class StylesXml
         "padding", "fontFamily", "fontSize", "bold", "italic", "textColor", "textAlign", "minWidth", "minHeight", "maxWidth",
     ];
 
-    private static readonly string[] ConnectorStyleAttributes = ["color", "thickness", "lineStyle", "routing", "startCap", "endCap"];
+    private static readonly string[] ConnectorStyleAttributes =
+    [
+        "color", "thickness", "lineStyle", "routing", "cornerRadius", "startCap", "startCapSize", "endCap", "endCapSize",
+        "labelFontFamily", "labelFontSize", "labelBold", "labelItalic", "labelColor", "labelBackground",
+    ];
     private static readonly string[] NodeTypeAttributes = ["id", "name", .. NodeStyleAttributes];
     private static readonly string[] ConnectorTypeAttributes = ["id", "name", .. ConnectorStyleAttributes];
     private static readonly string[] GroupTypeAttributes = ["id", "name", "shape", "fill", "borderColor", "borderThickness", "borderStyle", "padding"];
@@ -139,35 +143,25 @@ internal static class StylesXml
     /// <summary>Atributos de un cambio local de estilo de conector; solo los que tienen valor.</summary>
     public static IEnumerable<XAttribute> WriteConnectorOverride(ConnectorStyleOverride o)
     {
-        if (o.Color is { } color)
+        XAttribute? A(string name, string? value) => value is null ? null : new XAttribute(name, value);
+        return new[]
         {
-            yield return new XAttribute("color", Format(color));
-        }
-
-        if (o.Thickness is { } thickness)
-        {
-            yield return new XAttribute("thickness", Format(thickness));
-        }
-
-        if (o.LineStyle is { } lineStyle)
-        {
-            yield return new XAttribute("lineStyle", LineStyles.ToXml(lineStyle));
-        }
-
-        if (o.Routing is { } routing)
-        {
-            yield return new XAttribute("routing", Routings.ToXml(routing));
-        }
-
-        if (o.StartCap is { } startCap)
-        {
-            yield return new XAttribute("startCap", LineCaps.ToXml(startCap));
-        }
-
-        if (o.EndCap is { } endCap)
-        {
-            yield return new XAttribute("endCap", LineCaps.ToXml(endCap));
-        }
+            A("color", o.Color is { } color ? Format(color) : null),
+            A("thickness", o.Thickness is { } thickness ? Format(thickness) : null),
+            A("lineStyle", o.LineStyle is { } lineStyle ? LineStyles.ToXml(lineStyle) : null),
+            A("routing", o.Routing is { } routing ? Routings.ToXml(routing) : null),
+            A("cornerRadius", o.CornerRadius is { } cornerRadius ? Format(cornerRadius) : null),
+            A("startCap", o.StartCap is { } startCap ? LineCaps.ToXml(startCap) : null),
+            A("startCapSize", o.StartCapSize is { } startCapSize ? Format(startCapSize) : null),
+            A("endCap", o.EndCap is { } endCap ? LineCaps.ToXml(endCap) : null),
+            A("endCapSize", o.EndCapSize is { } endCapSize ? Format(endCapSize) : null),
+            A("labelFontFamily", o.LabelFontFamily is { } labelFontFamily ? Clean(labelFontFamily) : null),
+            A("labelFontSize", o.LabelFontSize is { } labelFontSize ? Format(labelFontSize) : null),
+            A("labelBold", o.LabelIsBold is { } labelBold ? Format(labelBold) : null),
+            A("labelItalic", o.LabelIsItalic is { } labelItalic ? Format(labelItalic) : null),
+            A("labelColor", o.LabelColor is { } labelColor ? Format(labelColor) : null),
+            A("labelBackground", o.LabelBackground is { } labelBackground ? Format(labelBackground) : null),
+        }.OfType<XAttribute>();
     }
 
     public static ConnectorStyleOverride ReadConnectorOverride(XElement e, string where, PartReader r)
@@ -179,8 +173,17 @@ internal static class StylesXml
             Thickness = r.OptionalDouble(e, "thickness", where),
             LineStyle = r.OptionalEnum(e, "lineStyle", LineStyles, where),
             Routing = r.OptionalEnum(e, "routing", Routings, where),
+            CornerRadius = r.OptionalDouble(e, "cornerRadius", where),
             StartCap = r.OptionalEnum(e, "startCap", LineCaps, where),
+            StartCapSize = r.OptionalDouble(e, "startCapSize", where),
             EndCap = r.OptionalEnum(e, "endCap", LineCaps, where),
+            EndCapSize = r.OptionalDouble(e, "endCapSize", where),
+            LabelFontFamily = PartReader.Optional(e, "labelFontFamily"),
+            LabelFontSize = r.OptionalDouble(e, "labelFontSize", where),
+            LabelIsBold = r.OptionalBool(e, "labelBold", where),
+            LabelIsItalic = r.OptionalBool(e, "labelItalic", where),
+            LabelColor = r.OptionalColor(e, "labelColor", where),
+            LabelBackground = r.OptionalColor(e, "labelBackground", where),
         };
     }
 
@@ -277,7 +280,7 @@ internal static class StylesXml
         };
     }
 
-    private static XElement WriteConnectorType(ConnectorType t) => new(
+    public static XElement WriteConnectorType(ConnectorType t) => new(
         N("connectorType"),
         new XAttribute("id", Clean(t.Id)),
         new XAttribute("name", Clean(t.Name)),
@@ -285,8 +288,17 @@ internal static class StylesXml
         new XAttribute("thickness", Format(t.Thickness)),
         new XAttribute("lineStyle", LineStyles.ToXml(t.LineStyle)),
         new XAttribute("routing", Routings.ToXml(t.Routing)),
+        new XAttribute("cornerRadius", Format(t.CornerRadius)),
         new XAttribute("startCap", LineCaps.ToXml(t.StartCap)),
-        new XAttribute("endCap", LineCaps.ToXml(t.EndCap)));
+        new XAttribute("startCapSize", Format(t.StartCapSize)),
+        new XAttribute("endCap", LineCaps.ToXml(t.EndCap)),
+        new XAttribute("endCapSize", Format(t.EndCapSize)),
+        new XAttribute("labelFontFamily", Clean(t.LabelFontFamily)),
+        new XAttribute("labelFontSize", Format(t.LabelFontSize)),
+        new XAttribute("labelBold", Format(t.LabelIsBold)),
+        new XAttribute("labelItalic", Format(t.LabelIsItalic)),
+        new XAttribute("labelColor", Format(t.LabelColor)),
+        new XAttribute("labelBackground", Format(t.LabelBackground)));
 
     private static ConnectorType ReadConnectorType(XElement e, PartReader r)
     {
@@ -300,8 +312,17 @@ internal static class StylesXml
             Thickness = r.Double(e, "thickness", where, d.Thickness),
             LineStyle = r.Enum(e, "lineStyle", LineStyles, where, d.LineStyle),
             Routing = r.Enum(e, "routing", Routings, where, d.Routing),
+            CornerRadius = r.Double(e, "cornerRadius", where, d.CornerRadius),
             StartCap = r.Enum(e, "startCap", LineCaps, where, d.StartCap),
+            StartCapSize = r.Double(e, "startCapSize", where, d.StartCapSize),
             EndCap = r.Enum(e, "endCap", LineCaps, where, d.EndCap),
+            EndCapSize = r.Double(e, "endCapSize", where, d.EndCapSize),
+            LabelFontFamily = PartReader.Optional(e, "labelFontFamily") ?? d.LabelFontFamily,
+            LabelFontSize = r.Double(e, "labelFontSize", where, d.LabelFontSize),
+            LabelIsBold = r.Bool(e, "labelBold", where, d.LabelIsBold),
+            LabelIsItalic = r.Bool(e, "labelItalic", where, d.LabelIsItalic),
+            LabelColor = r.Color(e, "labelColor", where, d.LabelColor),
+            LabelBackground = r.Color(e, "labelBackground", where, d.LabelBackground),
         };
     }
 

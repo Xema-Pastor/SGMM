@@ -1,3 +1,4 @@
+using SGMM.Core.Geometry;
 using SGMM.Core.Model;
 using SGMM.Core.Styles;
 using static SGMM.Persistence.Tests.MapasDePrueba;
@@ -11,6 +12,12 @@ namespace SGMM.Persistence.Tests;
 public class TmmCompatibilidadTests
 {
     private const string Ejemplo10 = "ejemplo-formato-1.0.tmm";
+    private const string Ejemplo11 = "ejemplo-formato-1.1.tmm";
+
+    private static readonly Guid HojaA1 = Guid.Parse("11111111-1111-1111-1111-000000000030");
+    private static readonly Guid RamaA = Guid.Parse("11111111-1111-1111-1111-000000000020");
+    private static readonly Guid Relacion = Guid.Parse("11111111-1111-1111-1111-000000000050");
+    private static readonly Guid ConexionPropia = Guid.Parse("11111111-1111-1111-1111-000000000060");
 
     private static byte[] Leer(string nombre) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Compatibilidad", nombre));
 
@@ -79,7 +86,7 @@ public class TmmCompatibilidadTests
     }
 
     [Fact]
-    public void ReadWrite_Archivo10_SeGuardaComo11YSeVuelveAAbrirIgual()
+    public void ReadWrite_Archivo10_SeGuardaEnLaVersionActualYSeVuelveAAbrirIgual()
     {
         var mapa = Abrir(Leer(Ejemplo10)).Document.Map;
 
@@ -88,7 +95,109 @@ public class TmmCompatibilidadTests
 
         Assert.Empty(resultado.Warnings);
         Assert.Equal(TmmFormat.CurrentVersion, resultado.FileVersion);
-        Assert.Contains("<format version=\"1.1\" />", LeerEntrada(paquete, TmmFormat.ManifestEntry), StringComparison.Ordinal);
+        Assert.Contains($"<format version=\"{TmmFormat.CurrentVersion}\" />", LeerEntrada(paquete, TmmFormat.ManifestEntry), StringComparison.Ordinal);
+        Assert.Equal(Describir(mapa), Describir(resultado.Document.Map));
+    }
+
+    [Fact]
+    public void Read_Archivo10_TiposDeConectorIntegrados_PasanALosPredeterminadosDe12()
+    {
+        var mapa = Abrir(Leer(Ejemplo10)).Document.Map;
+
+        Assert.Equal(StylePalette.DefaultConnectorTypes, mapa.Palette.ConnectorTypes);
+    }
+
+    // ───────────────────────────── Formato 1.1 ─────────────────────────────
+
+    [Fact]
+    public void Read_Archivo11_SeAbreSinAvisosConTodosSusElementos()
+    {
+        var resultado = Abrir(Leer(Ejemplo11));
+
+        Assert.Empty(resultado.Warnings);
+        Assert.Equal(new FormatVersion(1, 1), resultado.FileVersion);
+        var mapa = resultado.Document.Map;
+        Assert.Equal(4, mapa.Nodes.Count);
+        Assert.Equal(2, mapa.Connectors.Count(c => !c.IsHierarchical));
+        Assert.Equal(StylePalette.DefaultNodeTypes, mapa.Palette.NodeTypes);
+    }
+
+    [Fact]
+    public void Read_Archivo11_TiposDeConectorIntegradosSinCambios_PasanALosPredeterminadosDe12()
+    {
+        var tipos = Abrir(Leer(Ejemplo11)).Document.Map.Palette.ConnectorTypes;
+
+        Assert.Equal(StylePalette.DefaultConnectorTypes, tipos.Take(2));
+        Assert.Equal("Jerárquico", tipos[0].Name);
+    }
+
+    [Fact]
+    public void Read_Archivo11_TipoPropio_SeConservaConLaFlechaCerradaYValoresNuevosPorDefecto()
+    {
+        var propio = Abrir(Leer(Ejemplo11)).Document.Map.Palette.FindConnectorType("conector.propio")!;
+
+        var porDefecto = new ConnectorType { Id = "conector.propio", Name = "Propio" };
+        Assert.Equal(
+            porDefecto with
+            {
+                Color = new ColorRgba(200, 30, 30),
+                Thickness = 3,
+                LineStyle = LineStyle.Dotted,
+                Routing = ConnectorRouting.Orthogonal,
+                StartCap = LineCap.Circle,
+                EndCap = LineCap.ClosedArrow,
+            },
+            propio);
+    }
+
+    [Fact]
+    public void Read_Archivo11_FlechaEnEstilosLocales_PasaAFlechaCerrada()
+    {
+        var mapa = Abrir(Leer(Ejemplo11)).Document.Map;
+
+        var rama = mapa.FindHierarchicalConnector(HojaA1)!;
+        Assert.Equal(new ConnectorStyleOverride { EndCap = LineCap.ClosedArrow, Color = new ColorRgba(0, 128, 0) }, rama.StyleOverride);
+        Assert.Equal(new ConnectorStyleOverride { StartCap = LineCap.None, Thickness = 2 }, mapa.FindConnector(ConexionPropia)!.StyleOverride);
+    }
+
+    [Fact]
+    public void Read_Archivo11_ConservaEtiquetasYPuntosDeControl()
+    {
+        var mapa = Abrir(Leer(Ejemplo11)).Document.Map;
+
+        var relacion = mapa.FindConnector(Relacion)!;
+        Assert.Equal("relación", relacion.Label);
+        Assert.Equal([new Point2D(500, 0), new Point2D(400, 120)], relacion.ControlPoints);
+        Assert.Equal("etiqueta de rama", mapa.FindHierarchicalConnector(RamaA)!.Label);
+    }
+
+    [Fact]
+    public void Read_Archivo11_TipoIntegradoCambiadoAMano_SeConserva()
+    {
+        var paquete = Transformar(Leer(Ejemplo11), TmmFormat.StylesEntry, xml => xml
+            .Replace("name=\"Relación\" color=\"#000000FF\"", "name=\"Depende de\" color=\"#112233FF\"", StringComparison.Ordinal));
+
+        var resultado = Abrir(paquete);
+
+        Assert.Empty(resultado.Warnings);
+        var libre = resultado.Document.Map.Palette.FindConnectorType(BuiltInStyleIds.FreeConnector)!;
+        Assert.Equal("Depende de", libre.Name);
+        Assert.Equal(new ColorRgba(0x11, 0x22, 0x33), libre.Color);
+        Assert.Equal(LineCap.ClosedArrow, libre.EndCap);
+        Assert.Equal(LineStyle.Dashed, libre.LineStyle);
+        Assert.Equal(StylePalette.DefaultConnectorTypes[0], resultado.Document.Map.Palette.ConnectorTypes[0]);
+    }
+
+    [Fact]
+    public void ReadWrite_Archivo11_SeGuardaEnLaVersionActualYSeVuelveAAbrirIgual()
+    {
+        var mapa = Abrir(Leer(Ejemplo11)).Document.Map;
+
+        var paquete = Guardar(mapa);
+        var resultado = Abrir(paquete);
+
+        Assert.Empty(resultado.Warnings);
+        Assert.Equal(TmmFormat.CurrentVersion, resultado.FileVersion);
         Assert.Equal(Describir(mapa), Describir(resultado.Document.Map));
     }
 }

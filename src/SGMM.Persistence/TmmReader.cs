@@ -59,8 +59,8 @@ public sealed class TmmReader
         }
     }
 
-    /// <summary>Migradores que usa el lector predeterminado: de la versión 1.0 a la 1.1.</summary>
-    public static IReadOnlyList<IFormatMigrator> DefaultMigrators { get; } = [new Migrations.Migrator10To11()];
+    /// <summary>Migradores que usa el lector predeterminado: de la versión 1.0 a la 1.1 y de la 1.1 a la 1.2.</summary>
+    public static IReadOnlyList<IFormatMigrator> DefaultMigrators { get; } = [new Migrations.Migrator10To11(), new Migrations.Migrator11To12()];
 
     /// <summary>Lee un paquete.</summary>
     /// <param name="stream">Flujo con el paquete; queda abierto.</param>

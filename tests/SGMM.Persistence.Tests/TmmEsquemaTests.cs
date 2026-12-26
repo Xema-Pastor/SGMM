@@ -6,12 +6,12 @@ using static SGMM.Persistence.Tests.MapasDePrueba;
 
 namespace SGMM.Persistence.Tests;
 
-/// <summary>Valida las partes que escribe SGMM contra el esquema publicado en docs/formato/tmm-1.1.xsd.</summary>
+/// <summary>Valida las partes que escribe SGMM contra el esquema publicado en docs/formato/tmm-1.2.xsd.</summary>
 public class TmmEsquemaTests
 {
     private static readonly Lazy<XmlSchemaSet> Esquema = new(() =>
     {
-        var ruta = Path.Combine(AppContext.BaseDirectory, "Esquema", "tmm-1.1.xsd");
+        var ruta = Path.Combine(AppContext.BaseDirectory, "Esquema", "tmm-1.2.xsd");
         var esquemas = new XmlSchemaSet();
         using (var lector = XmlReader.Create(ruta))
         {
@@ -70,7 +70,7 @@ public class TmmEsquemaTests
     [Fact]
     public void Esquema_VersionDeEsquemaDistinta_NoLoCumple()
     {
-        var xml = LeerEntrada(Guardar(Minimo()), TmmFormat.MapEntry).Replace("schemaVersion=\"1.1\"", "schemaVersion=\"1.2\"", StringComparison.Ordinal);
+        var xml = LeerEntrada(Guardar(Minimo()), TmmFormat.MapEntry).Replace("schemaVersion=\"1.2\"", "schemaVersion=\"1.3\"", StringComparison.Ordinal);
 
         Assert.NotEmpty(Validar(xml));
     }

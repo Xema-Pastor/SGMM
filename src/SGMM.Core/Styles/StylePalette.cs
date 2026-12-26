@@ -121,22 +121,40 @@ public sealed class StylePalette
         },
     ];
 
+    /// <summary>
+    /// Tipos de conector integrados con sus valores predeterminados, en orden: Jerárquico (ramas
+    /// padre-hijo) y Relación (conexiones libres).
+    /// </summary>
+    public static IReadOnlyList<ConnectorType> DefaultConnectorTypes { get; } =
+    [
+        new ConnectorType
+        {
+            Id = BuiltInStyleIds.HierarchicalConnector,
+            Name = "Jerárquico",
+            Color = new ColorRgba(127, 149, 184),
+            Thickness = 1.6,
+            Routing = ConnectorRouting.Curved,
+        },
+        new ConnectorType
+        {
+            Id = BuiltInStyleIds.FreeConnector,
+            Name = "Relación",
+            Color = new ColorRgba(128, 128, 128),
+            Thickness = 1.4,
+            LineStyle = LineStyle.Dashed,
+            Routing = ConnectorRouting.Curved,
+            EndCap = LineCap.ClosedArrow,
+            EndCapSize = 9,
+            LabelIsItalic = true,
+        },
+    ];
+
     /// <summary>Crea la paleta inicial de un mapa nuevo, con los estilos de <see cref="BuiltInStyleIds"/>.</summary>
     internal static StylePalette CreateDefault()
     {
         var palette = new StylePalette();
         palette._nodeTypes.AddRange(DefaultNodeTypes);
-        palette._connectorTypes.AddRange(
-        [
-            new ConnectorType { Id = BuiltInStyleIds.HierarchicalConnector, Name = "Rama" },
-            new ConnectorType
-            {
-                Id = BuiltInStyleIds.FreeConnector,
-                Name = "Relación",
-                LineStyle = LineStyle.Dashed,
-                EndCap = LineCap.Arrow,
-            },
-        ]);
+        palette._connectorTypes.AddRange(DefaultConnectorTypes);
         palette._groupTypes.Add(new GroupType { Id = BuiltInStyleIds.DefaultGroup, Name = "Grupo" });
         return palette;
     }
@@ -184,26 +202,33 @@ public sealed class StylePalette
             throw new InvalidOperationException($"El tipo de nodo integrado «{id}» no se puede borrar.");
         }
 
-        var index = _nodeTypes.FindIndex(t => t.Id == id);
-        if (index < 0)
-        {
-            throw new KeyNotFoundException($"La paleta no tiene ningún estilo con el Id «{id}».");
-        }
-
-        var removed = _nodeTypes[index];
-        _nodeTypes.RemoveAt(index);
-        return (removed, index);
+        return Remove(_nodeTypes, id, t => t.Id);
     }
 
     /// <summary>Vuelve a poner un estilo de nodo en la posición indicada (deshacer un borrado).</summary>
     /// <param name="index">Posición; se acota a la longitud de la lista.</param>
     /// <param name="nodeType">Estilo; su Id no puede existir ya.</param>
-    internal void InsertNodeType(int index, NodeType nodeType)
+    internal void InsertNodeType(int index, NodeType nodeType) => Insert(_nodeTypes, index, nodeType, t => t.Id);
+
+    /// <summary>Quita un estilo de conector que no sea integrado.</summary>
+    /// <param name="id">Id del estilo.</param>
+    /// <returns>El estilo quitado y la posición que ocupaba, para poder deshacer.</returns>
+    /// <exception cref="InvalidOperationException">Si es un estilo integrado.</exception>
+    /// <exception cref="KeyNotFoundException">Si no existe.</exception>
+    internal (ConnectorType ConnectorType, int Index) RemoveConnectorType(string id)
     {
-        Add(_nodeTypes, nodeType, t => t.Id);
-        _nodeTypes.RemoveAt(_nodeTypes.Count - 1);
-        _nodeTypes.Insert(Math.Clamp(index, 0, _nodeTypes.Count), nodeType);
+        if (BuiltInStyleIds.IsBuiltInConnectorType(id))
+        {
+            throw new InvalidOperationException($"El tipo de conector integrado «{id}» no se puede borrar.");
+        }
+
+        return Remove(_connectorTypes, id, t => t.Id);
     }
+
+    /// <summary>Vuelve a poner un estilo de conector en la posición indicada (deshacer un borrado).</summary>
+    /// <param name="index">Posición; se acota a la longitud de la lista.</param>
+    /// <param name="connectorType">Estilo; su Id no puede existir ya.</param>
+    internal void InsertConnectorType(int index, ConnectorType connectorType) => Insert(_connectorTypes, index, connectorType, t => t.Id);
 
     /// <summary>Añade un estilo de conector nuevo.</summary>
     /// <param name="connectorType">Estilo; su Id no puede existir ya.</param>
@@ -235,6 +260,28 @@ public sealed class StylePalette
         }
 
         list.Add(item);
+    }
+
+    private static (T Item, int Index) Remove<T>(List<T> list, string id, Func<T, string> idOf)
+        where T : class
+    {
+        var index = list.FindIndex(t => idOf(t) == id);
+        if (index < 0)
+        {
+            throw new KeyNotFoundException($"La paleta no tiene ningún estilo con el Id «{id}».");
+        }
+
+        var removed = list[index];
+        list.RemoveAt(index);
+        return (removed, index);
+    }
+
+    private static void Insert<T>(List<T> list, int index, T item, Func<T, string> idOf)
+        where T : class
+    {
+        Add(list, item, idOf);
+        list.RemoveAt(list.Count - 1);
+        list.Insert(Math.Clamp(index, 0, list.Count), item);
     }
 
     private static void RestoreList<T>(
@@ -313,7 +360,10 @@ public static class BuiltInStyleIds
     /// <summary>Tipo «Texto plano».</summary>
     public const string PlainTextNode = "nodo.texto";
 
-    /// <summary>Estilo de rama (conector padre-hijo).</summary>
+    /// <summary>
+    /// Tipo «Jerárquico»: el de las ramas (conectores padre-hijo). Conserva el Id del antiguo estilo
+    /// «Rama» para que los archivos anteriores sigan siendo válidos.
+    /// </summary>
     public const string HierarchicalConnector = "conector.rama";
 
     /// <summary>Estilo de conexión libre entre dos nodos cualesquiera.</summary>
@@ -325,6 +375,10 @@ public static class BuiltInStyleIds
     /// <summary>Indica si el Id es el de un tipo de nodo integrado (que no se puede borrar).</summary>
     /// <param name="id">Id del tipo.</param>
     public static bool IsBuiltInNodeType(string? id) => id is CentralNode or MainNode or SecondaryNode or PlainTextNode;
+
+    /// <summary>Indica si el Id es el de un tipo de conector integrado (que no se puede borrar).</summary>
+    /// <param name="id">Id del tipo.</param>
+    public static bool IsBuiltInConnectorType(string? id) => id is HierarchicalConnector or FreeConnector;
 
     /// <summary>
     /// Indica si el Id es el de un tipo «de nivel» (Principal o Secundario): los que se asignan según la

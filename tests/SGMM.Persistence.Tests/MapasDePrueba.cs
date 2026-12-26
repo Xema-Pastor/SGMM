@@ -72,7 +72,7 @@ internal static class MapasDePrueba
             Branch = Rama() with
             {
                 Label = "rama\ncon salto",
-                StyleOverride = new ConnectorStyleOverride { Color = ColorRgba.Transparent, Routing = ConnectorRouting.Orthogonal, StartCap = LineCap.Circle },
+                StyleOverride = new ConnectorStyleOverride { Color = ColorRgba.Transparent, Routing = ConnectorRouting.Orthogonal, StartCap = LineCap.Circle, CornerRadius = 3.5, LabelFontFamily = "Consolas", LabelIsBold = false },
                 ControlPoints = [new Point2D(1.5, -2.25), new Point2D(0, 0)],
             },
         };
@@ -132,7 +132,27 @@ internal static class MapasDePrueba
             ConnectorTypes =
             [
                 .. Base.ConnectorTypes,
-                new ConnectorType { Id = "conector.critico", Name = "Crítico", Color = new ColorRgba(200, 0, 0), Thickness = 3, LineStyle = LineStyle.Dotted, Routing = ConnectorRouting.Straight, StartCap = LineCap.Circle, EndCap = LineCap.Arrow },
+                new ConnectorType { Id = "conector.critico", Name = "Crítico", Color = new ColorRgba(200, 0, 0), Thickness = 3, LineStyle = LineStyle.Dotted, Routing = ConnectorRouting.Straight, StartCap = LineCap.Circle, EndCap = LineCap.ClosedArrow },
+                new ConnectorType
+                {
+                    Id = "conector.organigrama",
+                    Name = "Organigrama «jefe»",
+                    Color = new ColorRgba(0, 84, 147, 200),
+                    Thickness = 2.25,
+                    Routing = ConnectorRouting.OrgChart,
+                    CornerRadius = 0,
+                    StartCap = LineCap.Diamond,
+                    StartCapSize = 13.5,
+                    EndCap = LineCap.OpenArrow,
+                    EndCapSize = 6,
+                    LabelFontFamily = "Arial Narrow",
+                    LabelFontSize = 7.5,
+                    LabelIsBold = true,
+                    LabelIsItalic = true,
+                    LabelColor = new ColorRgba(1, 2, 3, 4),
+                    LabelBackground = ColorRgba.Transparent,
+                },
+                new ConnectorType { Id = "conector.cuadrado", Name = "Cuadrado", StartCap = LineCap.Square, EndCap = LineCap.Square },
             ],
             GroupTypes =
             [
@@ -144,6 +164,25 @@ internal static class MapasDePrueba
             [
                 new ConnectorSnapshot { Id = Guid.NewGuid(), SourceId = nieto.Id, TargetId = especial.Id, ConnectorTypeId = "conector.critico", Label = "depende de", ControlPoints = [new Point2D(10, 20)] },
                 new ConnectorSnapshot { Id = Guid.NewGuid(), SourceId = especial.Id, TargetId = hijo.Id, ConnectorTypeId = BuiltInStyleIds.FreeConnector, StyleOverride = new ConnectorStyleOverride { Thickness = 0.5, LineStyle = LineStyle.Solid, EndCap = LineCap.None } },
+                new ConnectorSnapshot
+                {
+                    Id = Guid.NewGuid(),
+                    SourceId = nieto.Id,
+                    TargetId = hijo.Id,
+                    ConnectorTypeId = "conector.organigrama",
+                    StyleOverride = new ConnectorStyleOverride
+                    {
+                        Routing = ConnectorRouting.Curved,
+                        StartCap = LineCap.OpenArrow,
+                        StartCapSize = 20,
+                        EndCap = LineCap.Diamond,
+                        EndCapSize = 0.5,
+                        LabelFontSize = 15,
+                        LabelIsItalic = false,
+                        LabelColor = ColorRgba.White,
+                        LabelBackground = new ColorRgba(0, 0, 0, 128),
+                    },
+                },
             ],
             Groups =
             [
