@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<styleLibrary formatVersion="1.0" name="Clásico" description="Mapa mental tradicional: idea central en elipse, ramas curvas gruesas y nodos secundarios subrayados." xmlns="urn:typsa:sgmm:tmm">
+<styleLibrary formatVersion="1.1" name="Clásico" description="Mapa mental tradicional: idea central en elipse, ramas curvas gruesas y nodos secundarios subrayados." xmlns="urn:typsa:sgmm:tmm">
   <settings background="#FFFDF7FF" menuTheme="system" selectionColor="#F28C28FF">
     <grid visible="false" spacing="20" color="#E8E2D0FF" snapToGrid="false" />
   </settings>
@@ -14,6 +14,6 @@
     <connectorType id="conector.libre" name="Relación" color="#8C6D1FFF" thickness="1.4" lineStyle="dotted" routing="curved" cornerRadius="6" startCap="none" startCapSize="10" endCap="openArrow" endCapSize="10" labelFontFamily="Georgia" labelFontSize="9.5" labelBold="false" labelItalic="true" labelColor="#8C6D1FFF" labelBackground="#FFFDF7FF" />
   </connectorTypes>
   <groupTypes>
-    <groupType id="grupo.predeterminado" name="Grupo" shape="roundedRectangle" fill="#F3EBD3B3" borderColor="#8C6D1FFF" borderThickness="1" borderStyle="dashed" padding="14" />
+    <groupType id="grupo.predeterminado" name="Grupo" shape="roundedRectangle" cornerRadius="10" fill="#F3EBD3B3" borderColor="#8C6D1FFF" borderThickness="1" borderStyle="dashed" padding="14" titleFontFamily="Georgia" titleFontSize="12" titleBold="true" titleColor="#8C6D1FFF" />
   </groupTypes>
 </styleLibrary>

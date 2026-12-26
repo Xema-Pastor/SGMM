@@ -13,6 +13,7 @@ public class TmmCompatibilidadTests
 {
     private const string Ejemplo10 = "ejemplo-formato-1.0.tmm";
     private const string Ejemplo11 = "ejemplo-formato-1.1.tmm";
+    private const string Ejemplo12 = "ejemplo-formato-1.2.tmm";
 
     private static readonly Guid HojaA1 = Guid.Parse("11111111-1111-1111-1111-000000000030");
     private static readonly Guid RamaA = Guid.Parse("11111111-1111-1111-1111-000000000020");
@@ -192,6 +193,48 @@ public class TmmCompatibilidadTests
     public void ReadWrite_Archivo11_SeGuardaEnLaVersionActualYSeVuelveAAbrirIgual()
     {
         var mapa = Abrir(Leer(Ejemplo11)).Document.Map;
+
+        var paquete = Guardar(mapa);
+        var resultado = Abrir(paquete);
+
+        Assert.Empty(resultado.Warnings);
+        Assert.Equal(TmmFormat.CurrentVersion, resultado.FileVersion);
+        Assert.Equal(Describir(mapa), Describir(resultado.Document.Map));
+    }
+
+    [Fact]
+    public void Read_Archivo12_NodoEnDosGrupos_SeQuedaEnElPrimeroConUnAviso()
+    {
+        var resultado = Abrir(Leer(Ejemplo12));
+        var mapa = resultado.Document.Map;
+        var entregables = mapa.Nodes.Single(n => n.Text == "Entregables");
+
+        Assert.Equal(new FormatVersion(1, 2), resultado.FileVersion);
+        Assert.Contains("varios grupos", Assert.Single(resultado.Warnings).Message, StringComparison.Ordinal);
+        Assert.Equal(5, mapa.Nodes.Count);
+        Assert.Equal(2, mapa.Groups.Count);
+        Assert.Equal(["Alcance", "Entregables"], mapa.Groups[0].MemberIds.Select(id => mapa.GetNode(id).Text));
+        Assert.Equal(["Plazos", "Hitos"], mapa.Groups[1].MemberIds.Select(id => mapa.GetNode(id).Text));
+        Assert.Same(mapa.Groups[0], mapa.GetGroupOf(entregables.Id));
+    }
+
+    [Fact]
+    public void Read_Archivo12_TipoDeGrupoPropio_SeConservaConLosValoresNuevosPorDefecto()
+    {
+        var mapa = Abrir(Leer(Ejemplo12)).Document.Map;
+
+        var zona = mapa.Palette.FindGroupType("zona");
+
+        Assert.NotNull(zona);
+        Assert.Equal(new GroupType { Id = "zona", Name = "Zona", Shape = ShapeIds.Ellipse, Fill = new ColorRgba(255, 240, 200, 100), BorderStyle = LineStyle.Solid, Padding = 20 }, zona);
+        Assert.All(mapa.Groups, g => Assert.Equal(string.Empty, g.Title));
+        Assert.Empty(mapa.FloatingNodes);
+    }
+
+    [Fact]
+    public void ReadWrite_Archivo12_SeGuardaEnLaVersionActualYSeVuelveAAbrirIgual()
+    {
+        var mapa = Abrir(Leer(Ejemplo12)).Document.Map;
 
         var paquete = Guardar(mapa);
         var resultado = Abrir(paquete);

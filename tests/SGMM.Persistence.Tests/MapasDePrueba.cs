@@ -79,6 +79,9 @@ internal static class MapasDePrueba
         var vacio = Nodo(string.Empty) with { Notes = string.Empty };
         var nieto = Nodo("Nieto");
         var padre = Nodo("Padre", nieto, vacio);
+        var hijoDeLibre = Nodo("Hijo de un nodo libre");
+        var notaLibre = Nodo("Nota libre") with { Kind = NodeKind.PlainText, NodeTypeId = BuiltInStyleIds.PlainTextNode, Branch = null, Position = new Point2D(-250, 40.5), Children = [hijoDeLibre] };
+        var ideaLibre = Nodo("Idea libre") with { NodeTypeId = BuiltInStyleIds.MainNode, Branch = null, Position = new Point2D(600, -120) };
         hijo = hijo with
         {
             Links =
@@ -158,8 +161,10 @@ internal static class MapasDePrueba
             [
                 .. Base.GroupTypes,
                 new GroupType { Id = "grupo.fase", Name = "Fase", Shape = ShapeIds.Rectangle, Fill = new ColorRgba(0, 255, 0, 32), BorderColor = ColorRgba.Black, BorderThickness = 2, BorderStyle = LineStyle.Solid, Padding = 20 },
+                new GroupType { Id = "grupo.zona", Name = "Zona", Shape = ShapeIds.Hull, CornerRadius = 4.5, TitleFontFamily = "Georgia", TitleFontSize = 16.5, TitleIsBold = false, TitleColor = new ColorRgba(200, 10, 20, 250) },
             ],
             Root = Base.Root with { Id = Guid.NewGuid(), Text = "Central", Position = new Point2D(400, 300), Children = [hijo, padre, texto, especial] },
+            FloatingNodes = [notaLibre, ideaLibre],
             FreeConnectors =
             [
                 new ConnectorSnapshot { Id = Guid.NewGuid(), SourceId = nieto.Id, TargetId = especial.Id, ConnectorTypeId = "conector.critico", Label = "depende de", ControlPoints = [new Point2D(10, 20)] },
@@ -186,8 +191,9 @@ internal static class MapasDePrueba
             ],
             Groups =
             [
-                new GroupSnapshot { Id = Guid.NewGuid(), MemberIds = [nieto.Id, hijo.Id], GroupTypeId = "grupo.fase" },
+                new GroupSnapshot { Id = Guid.NewGuid(), MemberIds = [nieto.Id, hijo.Id], GroupTypeId = "grupo.fase", Title = "Fase 1 & <revisión>" },
                 new GroupSnapshot { Id = Guid.NewGuid(), MemberIds = [especial.Id], GroupTypeId = BuiltInStyleIds.DefaultGroup },
+                new GroupSnapshot { Id = Guid.NewGuid(), MemberIds = [notaLibre.Id, hijoDeLibre.Id], GroupTypeId = "grupo.zona", Title = "Libres" },
             ],
         };
 
@@ -314,11 +320,17 @@ internal static class MapasDePrueba
         }
 
         var pendientes = new Stack<(NodeSnapshot Nodo, int Nivel)>();
+        for (var i = s.FloatingNodes.Count - 1; i >= 0; i--)
+        {
+            pendientes.Push((s.FloatingNodes[i], 0));
+        }
+
         pendientes.Push((s.Root, 0));
         while (pendientes.TryPop(out var actual))
         {
             var n = actual.Nodo;
-            Linea(sb, actual.Nivel, $"nodo {n.Id} {n.Kind} «{n.Text}» {D(n.Position.X)},{D(n.Position.Y)} {n.Size} {n.NodeTypeId} {n.StyleOverride} {n.Icon} plegado={n.IsCollapsed} notas={(n.Notes is null ? "null" : $"«{n.Notes}»")}");
+            var prefijo = actual.Nivel == 0 && n != s.Root ? "libre " : string.Empty;
+            Linea(sb, actual.Nivel, $"{prefijo}nodo {n.Id} {n.Kind} «{n.Text}» {D(n.Position.X)},{D(n.Position.Y)} {n.Size} {n.NodeTypeId} {n.StyleOverride} {n.Icon} plegado={n.IsCollapsed} notas={(n.Notes is null ? "null" : $"«{n.Notes}»")}");
             foreach (var enlace in n.Links)
             {
                 Linea(sb, actual.Nivel + 1, $"enlace {enlace.Kind} «{enlace.Target}» {enlace.TargetNodeId} {(enlace.Label is null ? "null" : $"«{enlace.Label}»")}");
@@ -342,7 +354,7 @@ internal static class MapasDePrueba
 
         foreach (var g in s.Groups)
         {
-            Linea(sb, 0, $"grupo {g.Id} {g.GroupTypeId} [{string.Join(", ", g.MemberIds)}]");
+            Linea(sb, 0, $"grupo {g.Id} {g.GroupTypeId} «{g.Title}» [{string.Join(", ", g.MemberIds)}]");
         }
 
         return sb.ToString();

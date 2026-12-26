@@ -17,5 +17,5 @@ public static class TmmStyleFormat
     public const string RootElement = "styleLibrary";
 
     /// <summary>Versión del formato de bibliotecas que escribe esta versión de la aplicación.</summary>
-    public static FormatVersion CurrentVersion { get; } = new(1, 0);
+    public static FormatVersion CurrentVersion { get; } = new(1, 1);
 }

@@ -6,13 +6,15 @@ using static SGMM.Persistence.Xml.XmlValues;
 namespace SGMM.Persistence.Xml;
 
 /// <summary>
-/// Escritura y lectura de <c>map.xml</c>: título, metadatos, árbol de nodos (anidado), conexiones libres y grupos.
+/// Escritura y lectura de <c>map.xml</c>: título, metadatos, árbol de nodos (anidado), nodos libres (cada uno
+/// con su subárbol, desde la versión 1.3), conexiones libres y grupos.
 /// </summary>
 /// <remarks>Los recorridos del árbol son iterativos para admitir mapas muy profundos.</remarks>
 internal static class MapXml
 {
     private static readonly string[] RootAttributes = ["schemaVersion", "id"];
-    private static readonly string[] RootChildren = ["title", "metadata", "node", "connectors", "groups"];
+    private static readonly string[] RootChildren = ["title", "metadata", "node", "floatingNodes", "connectors", "groups"];
+    private static readonly string[] FloatingNodesChildren = ["node"];
     private static readonly string[] MetadataAttributes = ["author", "created", "modified"];
     private static readonly string[] NodeAttributes = ["id", "kind", "type", "x", "y", "width", "height", "collapsed"];
     private static readonly string[] NodeChildren = ["text", "notes", "icon", "style", "links", "branch", "node"];
@@ -26,7 +28,7 @@ internal static class MapXml
     private static readonly string[] PointAttributes = ["x", "y"];
     private static readonly string[] ConnectorsChildren = ["connector"];
     private static readonly string[] GroupsChildren = ["group"];
-    private static readonly string[] GroupAttributes = ["id", "type"];
+    private static readonly string[] GroupAttributes = ["id", "type", "title"];
     private static readonly string[] GroupChildren = ["member"];
     private static readonly string[] MemberAttributes = ["node"];
 
@@ -34,18 +36,8 @@ internal static class MapXml
 
     public static XDocument Write(MapSnapshot map)
     {
-        var rootElement = WriteNode(map.Root);
-        var pending = new Stack<(NodeSnapshot Node, XElement Element)>();
-        pending.Push((map.Root, rootElement));
-        while (pending.TryPop(out var entry))
-        {
-            foreach (var child in entry.Node.Children)
-            {
-                var childElement = WriteNode(child);
-                entry.Element.Add(childElement);
-                pending.Push((child, childElement));
-            }
-        }
+        var rootElement = WriteTree(map.Root);
+        var floatingNodes = map.FloatingNodes ?? [];
 
         return new XDocument(
             new XDeclaration("1.0", "utf-8", null),
@@ -60,8 +52,28 @@ internal static class MapXml
                     new XAttribute("created", Format(map.Metadata.CreatedAt)),
                     new XAttribute("modified", Format(map.Metadata.ModifiedAt))),
                 rootElement,
+                floatingNodes.Count == 0 ? null : new XElement(N("floatingNodes"), floatingNodes.Select(WriteTree)),
                 map.FreeConnectors.Count == 0 ? null : new XElement(N("connectors"), map.FreeConnectors.Select(WriteConnector)),
                 map.Groups.Count == 0 ? null : new XElement(N("groups"), map.Groups.Select(WriteGroup))));
+    }
+
+    /// <summary>Elemento de un nodo con todo su subárbol anidado.</summary>
+    private static XElement WriteTree(NodeSnapshot top)
+    {
+        var topElement = WriteNode(top);
+        var pending = new Stack<(NodeSnapshot Node, XElement Element)>();
+        pending.Push((top, topElement));
+        while (pending.TryPop(out var entry))
+        {
+            foreach (var child in entry.Node.Children)
+            {
+                var childElement = WriteNode(child);
+                entry.Element.Add(childElement);
+                pending.Push((child, childElement));
+            }
+        }
+
+        return topElement;
     }
 
     private static XElement WriteNode(NodeSnapshot n) => new(
@@ -116,6 +128,7 @@ internal static class MapXml
         N("group"),
         new XAttribute("id", Format(g.Id)),
         new XAttribute("type", Clean(g.GroupTypeId)),
+        string.IsNullOrEmpty(g.Title) ? null : new XAttribute("title", Clean(g.Title)),
         g.MemberIds.Select(id => new XElement(N("member"), new XAttribute("node", Format(id)))));
 
     // ───────────────────────────── Lectura ─────────────────────────────
@@ -138,7 +151,10 @@ internal static class MapXml
             Id = id,
             Title = titleElement?.Value ?? string.Empty,
             Metadata = ReadMetadata(root.Element(N("metadata")), r),
-            Root = ReadTree(root, r),
+            Root = ReadRootTree(root, r),
+            FloatingNodes = [.. root.Elements(N("floatingNodes"))
+                .SelectMany(e => ListItems(e, "node", "la lista de nodos libres", FloatingNodesChildren, r))
+                .Select(e => ReadTree(e, [], r))],
             FreeConnectors = [.. root.Elements(N("connectors")).SelectMany(e => ListItems(e, "connector", "la lista de conexiones", ConnectorsChildren, r)).Select(e => ReadConnector(e, r)).OfType<ConnectorSnapshot>()],
             Groups = [.. root.Elements(N("groups")).SelectMany(e => ListItems(e, "group", "la lista de grupos", GroupsChildren, r)).Select(e => ReadGroup(e, r))],
         };
@@ -178,7 +194,7 @@ internal static class MapXml
         return default;
     }
 
-    private static NodeSnapshot ReadTree(XElement mapElement, PartReader r)
+    private static NodeSnapshot ReadRootTree(XElement mapElement, PartReader r)
     {
         var topLevel = mapElement.Elements(N("node")).ToList();
         if (topLevel.Count == 0)
@@ -192,10 +208,16 @@ internal static class MapXml
             r.Warn($"Hay {extras.Count} nodos fuera del nodo central; se cuelgan de él.");
         }
 
-        // Preorden: cada elemento con el índice de su padre en la lista (-1 para el central).
+        return ReadTree(topLevel[0], extras, r);
+    }
+
+    /// <summary>Lee un nodo con su subárbol; <paramref name="extras"/> se añaden como últimos hijos suyos.</summary>
+    private static NodeSnapshot ReadTree(XElement top, List<XElement> extras, PartReader r)
+    {
+        // Preorden: cada elemento con el índice de su padre en la lista (-1 para el de arriba).
         var items = new List<(XElement Element, int Parent)>();
         var pending = new Stack<(XElement Element, int Parent)>();
-        pending.Push((topLevel[0], -1));
+        pending.Push((top, -1));
         while (pending.TryPop(out var entry))
         {
             var index = items.Count;
@@ -429,6 +451,7 @@ internal static class MapXml
             Id = id,
             MemberIds = members,
             GroupTypeId = PartReader.Optional(e, "type") ?? string.Empty,
+            Title = PartReader.Optional(e, "title") ?? string.Empty,
         };
     }
 

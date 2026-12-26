@@ -9,7 +9,7 @@ namespace SGMM.Persistence.Tests;
 
 /// <summary>
 /// Pruebas del formato de bibliotecas de estilos <c>.tmmstyle</c>: ida y vuelta, esquema
-/// (docs/formato/tmmstyle-1.0.xsd), lectura tolerante, errores y estilos de ejemplo.
+/// (docs/formato/tmmstyle-1.1.xsd), lectura tolerante, errores y estilos de ejemplo.
 /// </summary>
 public class TmmStyleTests
 {
@@ -17,7 +17,7 @@ public class TmmStyleTests
 
     private static readonly Lazy<XmlSchemaSet> Esquema = new(() =>
     {
-        var ruta = Path.Combine(AppContext.BaseDirectory, "Esquema", "tmmstyle-1.0.xsd");
+        var ruta = Path.Combine(AppContext.BaseDirectory, "Esquema", "tmmstyle-1.1.xsd");
         var esquemas = new XmlSchemaSet { XmlResolver = new XmlUrlResolver() };
         using (var lector = XmlReader.Create(ruta, new XmlReaderSettings { XmlResolver = new XmlUrlResolver() }))
         {
@@ -210,7 +210,7 @@ public class TmmStyleTests
 
         Assert.NotEqual(0xEF, bytes[0]);
         Assert.Equal(Ns + "styleLibrary", raiz.Name);
-        Assert.Equal("1.0", (string?)raiz.Attribute("formatVersion"));
+        Assert.Equal("1.1", (string?)raiz.Attribute("formatVersion"));
     }
 
     // ───────────────────────────── Esquema ─────────────────────────────
@@ -380,7 +380,7 @@ public class TmmStyleTests
     [Fact]
     public void Read_VersionMenorPosterior_SeLeeConAviso()
     {
-        var xml = Xml(new StyleLibrary { Name = "X" }).Replace("formatVersion=\"1.0\"", "formatVersion=\"1.4\"", StringComparison.Ordinal);
+        var xml = Xml(new StyleLibrary { Name = "X" }).Replace("formatVersion=\"1.1\"", "formatVersion=\"1.4\"", StringComparison.Ordinal);
 
         var leida = Leer(xml);
 

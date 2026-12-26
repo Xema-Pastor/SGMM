@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<styleLibrary formatVersion="1.0" name="Alto contraste" description="Fondo negro, texto blanco y amarillo, bordes y líneas gruesos. Para proyectar o para personas con baja visión." xmlns="urn:typsa:sgmm:tmm">
+<styleLibrary formatVersion="1.1" name="Alto contraste" description="Fondo negro, texto blanco y amarillo, bordes y líneas gruesos. Para proyectar o para personas con baja visión." xmlns="urn:typsa:sgmm:tmm">
   <settings background="#000000FF" menuTheme="dark" selectionColor="#00FFFFFF">
     <grid visible="false" spacing="20" color="#333333FF" snapToGrid="false" />
   </settings>
@@ -14,6 +14,6 @@
     <connectorType id="conector.libre" name="Relación" color="#00FFFFFF" thickness="2" lineStyle="dashed" routing="straight" cornerRadius="0" startCap="none" startCapSize="10" endCap="closedArrow" endCapSize="12" labelFontFamily="Segoe UI" labelFontSize="11" labelBold="true" labelItalic="false" labelColor="#00FFFFFF" labelBackground="#000000FF" />
   </connectorTypes>
   <groupTypes>
-    <groupType id="grupo.predeterminado" name="Grupo" shape="rectangle" fill="#00000000" borderColor="#FFFFFFFF" borderThickness="2" borderStyle="dashed" padding="12" />
+    <groupType id="grupo.predeterminado" name="Grupo" shape="rectangle" cornerRadius="10" fill="#00000000" borderColor="#FFFFFFFF" borderThickness="2" borderStyle="dashed" padding="12" titleFontFamily="Segoe UI" titleFontSize="13" titleBold="true" titleColor="#FFFFFFFF" />
   </groupTypes>
 </styleLibrary>

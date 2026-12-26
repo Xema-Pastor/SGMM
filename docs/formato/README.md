@@ -1,6 +1,6 @@
 # Formato de archivo `.tmm` (TYPSA Mind Map)
 
-Versión del formato: **1.2** · Esquema: [tmm-1.2.xsd](tmm-1.2.xsd) (los de la 1.0 y la 1.1, [tmm-1.0.xsd](tmm-1.0.xsd) y [tmm-1.1.xsd](tmm-1.1.xsd), se conservan como referencia) · Implementación: `src/SGMM.Persistence`
+Versión del formato: **1.3** · Esquema: [tmm-1.3.xsd](tmm-1.3.xsd) (los de la 1.0, la 1.1 y la 1.2, [tmm-1.0.xsd](tmm-1.0.xsd), [tmm-1.1.xsd](tmm-1.1.xsd) y [tmm-1.2.xsd](tmm-1.2.xsd), se conservan como referencia) · Implementación: `src/SGMM.Persistence`
 
 Las bibliotecas de estilos (`.tmmstyle`) se describen al final, en [Bibliotecas de estilos](#bibliotecas-de-estilos-tmmstyle).
 
@@ -11,7 +11,7 @@ Un archivo `.tmm` es un **paquete ZIP** con partes XML legibles y, si las hay, i
 | Entrada | Obligatoria | Contenido |
 |---|---|---|
 | `manifest.xml` | Sí | Versión del formato y aplicación que guardó el archivo. |
-| `map.xml` | Sí | Título, metadatos, árbol de nodos, conexiones libres y grupos. |
+| `map.xml` | Sí | Título, metadatos, árbol de nodos, nodos libres, conexiones libres y grupos. |
 | `styles.xml` | No (*) | Paleta de estilos del mapa (tipos de nodo, conector y grupo) y ajustes generales. |
 | `assets/…` | No | Adjuntos binarios (imágenes incrustadas), uno por entrada. |
 
@@ -21,7 +21,7 @@ Reglas comunes de las partes XML:
 
 - Codificación UTF-8 sin BOM, con sangría de dos espacios y saltos de línea `\n`.
 - Espacio de nombres propio: **`urn:typsa:sgmm:tmm`** (elementos cualificados; atributos sin espacio de nombres).
-- El elemento raíz lleva el atributo **`schemaVersion="1.2"`**.
+- El elemento raíz lleva el atributo **`schemaVersion="1.3"`**.
 - Números con punto decimal (`xs:double`: `12.5`, `-0`, `1E-300`, `NaN`, `INF`), booleanos `true`/`false`, fechas ISO 8601 con zona (`xs:dateTime`) e identificadores GUID con guiones en minúsculas.
 - Colores **`#RRGGBBAA`** en hexadecimal (AA es la opacidad; `FF` = opaco). Al leer también se admite `#RRGGBB`.
 - Los nombres de las enumeraciones son fijos en el formato (`roundedRectangle`, `dashed`…) y no dependen del nombre de los valores en C#.
@@ -32,8 +32,8 @@ Reglas comunes de las partes XML:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<manifest schemaVersion="1.2" xmlns="urn:typsa:sgmm:tmm">
-  <format version="1.2" />
+<manifest schemaVersion="1.3" xmlns="urn:typsa:sgmm:tmm">
+  <format version="1.3" />
   <application name="SGMM" version="0.7.0" />
 </manifest>
 ```
@@ -45,7 +45,7 @@ Reglas comunes de las partes XML:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<map schemaVersion="1.2" id="408a6a2c-b261-4661-aff1-fade34b189c6" xmlns="urn:typsa:sgmm:tmm">
+<map schemaVersion="1.3" id="408a6a2c-b261-4661-aff1-fade34b189c6" xmlns="urn:typsa:sgmm:tmm">
   <title>Proyecto</title>
   <metadata author="J. Pérez" created="2026-12-23T09:00:00+01:00" modified="2026-12-23T11:45:00+01:00" />
   <node id="12061150-…" kind="standard" type="nodo.central" x="300" y="300">
@@ -64,11 +64,16 @@ Reglas comunes de las partes XML:
       <branch id="4a68d07a-…" type="conector.rama" />
     </node>
   </node>
+  <floatingNodes>
+    <node id="5e0c2d4f-…" kind="plainText" type="nodo.texto" x="80" y="520">
+      <text>Pendiente de confirmar con el cliente</text>
+    </node>
+  </floatingNodes>
   <connectors>
     <connector id="7bd876e7-…" source="b1f07c5b-…" target="1b80b7c1-…" type="conector.libre" label="afecta a" />
   </connectors>
   <groups>
-    <group id="ace57a0a-…" type="grupo.predeterminado">
+    <group id="ace57a0a-…" type="grupo.predeterminado" title="Fase 1">
       <member node="1b80b7c1-…" />
       <member node="b1f07c5b-…" />
     </group>
@@ -80,7 +85,9 @@ Reglas comunes de las partes XML:
 
 ### Árbol de nodos
 
-El primer `<node>` dentro de `<map>` es el **nodo central**. Los hijos de cada nodo son sus elementos `<node>` anidados, **en orden**. Al estar anidado, el árbol no puede tener ciclos ni nodos sueltos.
+El primer `<node>` dentro de `<map>` es el **nodo central**. Los hijos de cada nodo son sus elementos `<node>` anidados, **en orden**. Al estar anidado, el árbol no puede tener ciclos.
+
+Desde la 1.3, `<floatingNodes>` (opcional, después del nodo central) contiene los **nodos libres**: nodos que no cuelgan de ningún otro, colocados donde se quiera en el lienzo (por ejemplo, un texto plano). Cada uno es un `<node>` con los mismos atributos y elementos que los demás, **sin `<branch>`**, y puede tener hijos anidados (que sí llevan rama). Un nodo libre con `<branch>` se lee sin ella y con un aviso.
 
 Atributos de `<node>`:
 
@@ -102,7 +109,7 @@ Elementos de `<node>`, en este orden:
 | `<icon key="…"/>` | 0–1 | Icono asociado (clave del catálogo de iconos). |
 | `<style …/>` | 0–1 | Cambios locales sobre su estilo: solo los atributos que cambian (los mismos que `nodeType`, salvo `id` y `name`). Un `<style/>` vacío es un cambio local sin propiedades. |
 | `<links>` | 0–1 | Enlaces: `<link kind="url\|file\|node\|map" target="…" label="…"/>`. Con `kind="node"`, `target` es el GUID de otro nodo del mapa. |
-| `<branch>` | 0–1 | Rama que une el nodo con su padre (obligatoria en todos salvo en el central). |
+| `<branch>` | 0–1 | Rama que une el nodo con su padre (obligatoria en todos salvo en el central y en los nodos libres). |
 | `<node>` | 0–n | Hijos. |
 
 ### Ramas y conexiones libres
@@ -114,13 +121,15 @@ Elementos de `<node>`, en este orden:
 
 ### Grupos
 
-`<groups>/<group id="…" type="…">` con uno o más `<member node="GUID"/>`, en orden.
+`<groups>/<group id="…" type="…" title="…">` con uno o más `<member node="GUID"/>`, en orden. `title` (desde la 1.3) es el título visible del grupo y se omite si no tiene; su aspecto lo decide el estilo de grupo.
+
+**Un nodo pertenece como mucho a un grupo** (lo comprueba el esquema 1.3). Al leer un archivo con un nodo en varios grupos, se conserva en el primero, se quita de los demás (que se descartan si se quedan vacíos) y se avisa.
 
 ## `styles.xml`
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<styles schemaVersion="1.2" xmlns="urn:typsa:sgmm:tmm">
+<styles schemaVersion="1.3" xmlns="urn:typsa:sgmm:tmm">
   <settings background="#FFFFFFFF" menuTheme="system" selectionColor="#F28C28FF">
     <grid visible="false" spacing="20" color="#DCDCDCFF" snapToGrid="false" />
   </settings>
@@ -140,8 +149,9 @@ Elementos de `<node>`, en este orden:
     …
   </connectorTypes>
   <groupTypes>
-    <groupType id="grupo.predeterminado" name="Grupo" shape="roundedRectangle" fill="#E6F0FF80" borderColor="#648CC8FF"
-               borderThickness="1" borderStyle="dashed" padding="12" />
+    <groupType id="grupo.predeterminado" name="Grupo" shape="roundedRectangle" cornerRadius="10" fill="#E6F0FF80"
+               borderColor="#648CC8FF" borderThickness="1" borderStyle="dashed" padding="12"
+               titleFontFamily="Segoe UI" titleFontSize="12" titleBold="true" titleColor="#3C5A8CFF" />
   </groupTypes>
 </styles>
 ```
@@ -176,6 +186,18 @@ Atributos de `<connectorType>` (y de `<style>` en ramas y conexiones libres, don
 | `startCapSize`, `endCapSize` | 1.2 | Tamaño de cada terminación. |
 | `labelFontFamily`, `labelFontSize`, `labelBold`, `labelItalic`, `labelColor` | 1.2 | Letra de la etiqueta (tamaño en puntos). |
 | `labelBackground` | 1.2 | Fondo de la etiqueta (transparente = sin fondo). |
+
+Atributos de `<groupType>` (los grupos no admiten cambios locales):
+
+| Atributo | Desde | Significado |
+|---|---|---|
+| `id`, `name` | 1.0 | Identificador y nombre visible. |
+| `shape` | 1.0 | Contorno: `rectangle`, `roundedRectangle`, `ellipse` o `hull` (envolvente ajustada a los miembros, desde la 1.3). Otro valor se dibuja como un rectángulo. |
+| `cornerRadius` | 1.3 | Radio de las esquinas de `roundedRectangle`. |
+| `fill` | 1.0 | Fondo (con transparencia). |
+| `borderColor`, `borderThickness`, `borderStyle` | 1.0 | Borde. |
+| `padding` | 1.0 | Margen entre los miembros y el contorno. |
+| `titleFontFamily`, `titleFontSize`, `titleBold`, `titleColor` | 1.3 | Letra del título del grupo (tamaño en puntos). |
 
 Valores de las enumeraciones:
 
@@ -212,10 +234,10 @@ La versión del formato es `MAYOR.MENOR`:
 
 | Versión del archivo | Qué hace SGMM |
 |---|---|
-| Igual a la actual (1.2) | Lo abre. |
-| Menor posterior (1.3, 1.7…) | Lo abre con un aviso e ignora los datos que no reconoce. |
+| Igual a la actual (1.3) | Lo abre. |
+| Menor posterior (1.4, 1.7…) | Lo abre con un aviso e ignora los datos que no reconoce. |
 | Mayor posterior (2.0…) | No lo abre (`UnsupportedVersion`): hay que actualizar SGMM. |
-| Anterior (1.1, 1.0, 0.9…) | Lo convierte con la cadena de migradores (`IFormatMigrator`) hasta la versión actual. Si falta un eslabón, no lo abre. |
+| Anterior (1.2, 1.1, 1.0, 0.9…) | Lo convierte con la cadena de migradores (`IFormatMigrator`) hasta la versión actual. Si falta un eslabón, no lo abre. |
 | Ausente o mal escrita | No lo abre (`UnsupportedVersion`). |
 
 Reglas para cambiar el formato:
@@ -231,6 +253,7 @@ Reglas para cambiar el formato:
 | 1.0 | 0.3.0 | Primera versión. |
 | 1.1 | 0.7.0 | Tipos de nodo completos (atributos marcados «1.1» en la tabla de `<nodeType>`), formas con identificador abierto, color de selección y tipo integrado `nodo.principal`. |
 | 1.2 | 0.8.0 | Tipos de conector completos (atributos marcados «1.2» en la tabla de `<connectorType>`), trazado `orgChart` y terminaciones `openArrow`, `closedArrow`, `diamond` y `square`. |
+| 1.3 | 0.11.0 | Nodos libres (`<floatingNodes>`), título de los grupos (`title`), un solo grupo por nodo, contorno `hull` y estilos de grupo con radio de esquina y letra del título. |
 
 **Migración de la 1.0 a la 1.1** (`Migrator10To11`, sin avisos):
 
@@ -242,6 +265,8 @@ Reglas para cambiar el formato:
 
 - Los tipos integrados `conector.rama` y `conector.libre` que conservan exactamente los valores predeterminados de la 1.1 pasan a los de la 1.2 (`conector.rama` se llama ahora «Jerárquico»; los dos toman el aspecto con el que ya se dibujaban en el lienzo). Si el usuario los había cambiado, se respetan.
 - El valor `arrow` de `startCap` y `endCap` pasa a `closedArrow`, en los tipos de conector y en los `<style>` de ramas y conexiones libres.
+
+**Migración de la 1.2 a la 1.3** (`Migrator12To13`, sin avisos): solo cambia los números de versión, porque la 1.3 únicamente añade datos opcionales. Si un nodo estaba en varios grupos (la 1.2 lo permitía), al abrir el archivo se conserva en el primero y se avisa (véase *Grupos*).
 
 ## Lectura tolerante
 
@@ -277,21 +302,21 @@ Al escribir, `TmmFile.Save` pone en `<metadata modified>` la hora actual en UTC 
 
 ## Validación
 
-Las pruebas de `tests/SGMM.Persistence.Tests` validan contra [tmm-1.2.xsd](tmm-1.2.xsd) las tres partes que escribe SGMM, con mapas de varios tamaños. El esquema comprueba además la integridad referencial dentro de `map.xml`: Ids de nodo únicos, conexiones y miembros de grupo que apuntan a nodos existentes, e Ids de conector y de grupo únicos.
+Las pruebas de `tests/SGMM.Persistence.Tests` validan contra [tmm-1.3.xsd](tmm-1.3.xsd) las tres partes que escribe SGMM, con mapas de varios tamaños. El esquema comprueba además la integridad referencial dentro de `map.xml`: Ids de nodo únicos, conexiones y miembros de grupo que apuntan a nodos existentes, Ids de conector y de grupo únicos y que ningún nodo esté en dos grupos.
 
-Las bibliotecas `.tmmstyle` que escribe SGMM y los tres estilos de ejemplo se validan contra [tmmstyle-1.0.xsd](tmmstyle-1.0.xsd). El contenido de `<styles>` es ahora el tipo con nombre `stylesContent`, que comparten los dos esquemas; los documentos que cumplían `tmm-1.2.xsd` lo siguen cumpliendo igual.
+Las bibliotecas `.tmmstyle` que escribe SGMM y los tres estilos de ejemplo se validan contra [tmmstyle-1.1.xsd](tmmstyle-1.1.xsd). El contenido de `<styles>` es ahora el tipo con nombre `stylesContent`, que comparten los dos esquemas; los documentos que cumplían `tmm-1.2.xsd` cumplen `tmm-1.3.xsd` salvo por el número de versión.
 
 El XSD describe lo que **escribe** SGMM. El lector no valida contra él: es deliberadamente más tolerante (véase *Lectura tolerante*).
 
 ## Bibliotecas de estilos (`.tmmstyle`)
 
-Versión del formato: **1.0** · Esquema: [tmmstyle-1.0.xsd](tmmstyle-1.0.xsd) · Implementación: `TmmStyleFile` en `src/SGMM.Persistence`
+Versión del formato: **1.1** · Esquema: [tmmstyle-1.1.xsd](tmmstyle-1.1.xsd) (el de la 1.0, [tmmstyle-1.0.xsd](tmmstyle-1.0.xsd), se conserva como referencia) · Implementación: `TmmStyleFile` en `src/SGMM.Persistence`
 
-Una biblioteca de estilos es un conjunto completo de tipos de nodo, de conector y de grupo más la configuración general, independiente de cualquier mapa. A diferencia de un `.tmm`, es **un único documento XML** (no un ZIP), con las mismas reglas comunes (UTF-8 sin BOM, `urn:typsa:sgmm:tmm`, colores `#RRGGBBAA`…) y el **mismo vocabulario que `styles.xml`**: su contenido es exactamente el de `<styles>`. El esquema `tmmstyle-1.0.xsd` incluye `tmm-1.2.xsd` y reutiliza su tipo `stylesContent`.
+Una biblioteca de estilos es un conjunto completo de tipos de nodo, de conector y de grupo más la configuración general, independiente de cualquier mapa. A diferencia de un `.tmm`, es **un único documento XML** (no un ZIP), con las mismas reglas comunes (UTF-8 sin BOM, `urn:typsa:sgmm:tmm`, colores `#RRGGBBAA`…) y el **mismo vocabulario que `styles.xml`**: su contenido es exactamente el de `<styles>`. El esquema `tmmstyle-1.1.xsd` incluye `tmm-1.3.xsd` y reutiliza su tipo `stylesContent`. La 1.1 (SGMM 0.11.0) añade los atributos nuevos de `<groupType>`; una biblioteca 1.0 se lee igual, con los valores predeterminados para lo que falta.
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<styleLibrary formatVersion="1.0" name="Corporativo TYPSA" description="Rojo y gris corporativos…" xmlns="urn:typsa:sgmm:tmm">
+<styleLibrary formatVersion="1.1" name="Corporativo TYPSA" description="Rojo y gris corporativos…" xmlns="urn:typsa:sgmm:tmm">
   <settings background="#FFFFFFFF" menuTheme="system" selectionColor="#F28C28FF">
     <grid visible="false" spacing="20" color="#E6E6E6FF" snapToGrid="false" />
   </settings>

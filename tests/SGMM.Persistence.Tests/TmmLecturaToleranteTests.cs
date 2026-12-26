@@ -14,7 +14,7 @@ public class TmmLecturaToleranteTests
         var original = Completo();
         var paquete = Transformar(Guardar(original), TmmFormat.MapEntry, xml => xml
             .Replace("<text>Nieto</text>", "<text>Nieto</text><futuro valor=\"1\" />", StringComparison.Ordinal)
-            .Replace("kind=\"plainText\"", "kind=\"plainText\" prioridad=\"alta\"", StringComparison.Ordinal));
+            .Replace("kind=\"plainText\" type=\"nodo.texto\" x=\"-250\"", "kind=\"plainText\" prioridad=\"alta\" type=\"nodo.texto\" x=\"-250\"", StringComparison.Ordinal));
 
         var resultado = Abrir(paquete);
 

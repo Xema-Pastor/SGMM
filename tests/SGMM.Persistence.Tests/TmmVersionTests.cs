@@ -8,7 +8,7 @@ public class TmmVersionTests
     private static byte[] ConVersion(string version) => ConVersion(Guardar(Completo()), version);
 
     private static byte[] ConVersion(byte[] paquete, string version) =>
-        Transformar(paquete, TmmFormat.ManifestEntry, xml => xml.Replace("<format version=\"1.2\" />", $"<format version=\"{version}\" />", StringComparison.Ordinal));
+        Transformar(paquete, TmmFormat.ManifestEntry, xml => xml.Replace("<format version=\"1.3\" />", $"<format version=\"{version}\" />", StringComparison.Ordinal));
 
     [Theory]
     [InlineData("2.0")]
@@ -37,7 +37,7 @@ public class TmmVersionTests
     [Fact]
     public void Read_ManifiestoSinVersion_LanzaUnsupportedVersion()
     {
-        var paquete = Transformar(Guardar(Minimo()), TmmFormat.ManifestEntry, xml => xml.Replace("<format version=\"1.2\" />", string.Empty, StringComparison.Ordinal));
+        var paquete = Transformar(Guardar(Minimo()), TmmFormat.ManifestEntry, xml => xml.Replace("<format version=\"1.3\" />", string.Empty, StringComparison.Ordinal));
 
         var error = Assert.Throws<TmmFormatException>(() => Abrir(paquete));
 
@@ -48,7 +48,7 @@ public class TmmVersionTests
     public void Read_VersionMenorPosterior_AbreConUnAviso()
     {
         var original = Completo();
-        var paquete = Transformar(Guardar(original), TmmFormat.ManifestEntry, xml => xml.Replace("<format version=\"1.2\" />", "<format version=\"1.7\" />", StringComparison.Ordinal));
+        var paquete = Transformar(Guardar(original), TmmFormat.ManifestEntry, xml => xml.Replace("<format version=\"1.3\" />", "<format version=\"1.7\" />", StringComparison.Ordinal));
 
         var resultado = Abrir(paquete);
 
@@ -74,12 +74,12 @@ public class TmmVersionTests
         var paquete = Transformar(ConVersion(Guardar(original), "0.8"), TmmFormat.MapEntry, xml => xml
             .Replace("<title>", "<titulo>", StringComparison.Ordinal)
             .Replace("</title>", "</titulo>", StringComparison.Ordinal));
-        var lector = new TmmReader([new Migrador09A12(), new MigradorTitulo08A09()]);
+        var lector = new TmmReader([new Migrador09A13(), new MigradorTitulo08A09()]);
 
         var resultado = Abrir(paquete, lector);
 
         Assert.Equal(new FormatVersion(0, 8), resultado.FileVersion);
-        Assert.Equal(["0.8→0.9", "0.9→1.2"], resultado.Warnings.Select(a => a.Message));
+        Assert.Equal(["0.8→0.9", "0.9→1.3"], resultado.Warnings.Select(a => a.Message));
         Assert.Equal(Describir(original), Describir(resultado.Document.Map));
     }
 
@@ -92,13 +92,13 @@ public class TmmVersionTests
     [Fact]
     public void TmmReader_DosMigradoresConElMismoOrigen_LanzaArgumentException()
     {
-        Assert.Throws<ArgumentException>(() => new TmmReader([new Migrador09A12(), new Migrador09A12()]));
+        Assert.Throws<ArgumentException>(() => new TmmReader([new Migrador09A13(), new Migrador09A13()]));
     }
 
     [Fact]
     public void Read_ParteConVersionDeEsquemaMayorPosterior_LanzaUnsupportedVersion()
     {
-        var paquete = Transformar(Guardar(Minimo()), TmmFormat.StylesEntry, xml => xml.Replace("schemaVersion=\"1.2\"", "schemaVersion=\"3.0\"", StringComparison.Ordinal));
+        var paquete = Transformar(Guardar(Minimo()), TmmFormat.StylesEntry, xml => xml.Replace("schemaVersion=\"1.3\"", "schemaVersion=\"3.0\"", StringComparison.Ordinal));
 
         var error = Assert.Throws<TmmFormatException>(() => Abrir(paquete));
 
@@ -124,7 +124,7 @@ public class TmmVersionTests
         Assert.True(new FormatVersion(1, 10) > new FormatVersion(1, 9));
         Assert.True(new FormatVersion(2, 0) > new FormatVersion(1, 99));
         Assert.True(new FormatVersion(0, 9) < TmmFormat.CurrentVersion);
-        Assert.Equal("1.2", TmmFormat.CurrentVersion.ToString());
+        Assert.Equal("1.3", TmmFormat.CurrentVersion.ToString());
     }
 
     private sealed class MigradorTitulo08A09 : IFormatMigrator
@@ -142,14 +142,14 @@ public class TmmVersionTests
         }
     }
 
-    private sealed class Migrador09A12 : IFormatMigrator
+    private sealed class Migrador09A13 : IFormatMigrator
     {
         public FormatVersion SourceVersion => new(0, 9);
 
-        public FormatVersion TargetVersion => new(1, 2);
+        public FormatVersion TargetVersion => new(1, 3);
 
         public void Migrate(TmmParts parts, ICollection<TmmWarning> warnings) =>
-            warnings.Add(new TmmWarning("prueba", "0.9→1.2"));
+            warnings.Add(new TmmWarning("prueba", "0.9→1.3"));
     }
 
     private sealed class MigradorQueNoAvanza : IFormatMigrator

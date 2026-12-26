@@ -35,7 +35,11 @@ internal static class StylesXml
     ];
     private static readonly string[] NodeTypeAttributes = ["id", "name", .. NodeStyleAttributes];
     private static readonly string[] ConnectorTypeAttributes = ["id", "name", .. ConnectorStyleAttributes];
-    private static readonly string[] GroupTypeAttributes = ["id", "name", "shape", "fill", "borderColor", "borderThickness", "borderStyle", "padding"];
+    private static readonly string[] GroupTypeAttributes =
+    [
+        "id", "name", "shape", "cornerRadius", "fill", "borderColor", "borderThickness", "borderStyle", "padding",
+        "titleFontFamily", "titleFontSize", "titleBold", "titleColor",
+    ];
 
     /// <summary>Atributos que admite el elemento <c>&lt;style&gt;</c> de un nodo.</summary>
     public static IReadOnlyCollection<string> NodeOverrideAttributes => NodeStyleAttributes;
@@ -347,11 +351,16 @@ internal static class StylesXml
         new XAttribute("id", Clean(t.Id)),
         new XAttribute("name", Clean(t.Name)),
         new XAttribute("shape", Clean(t.Shape)),
+        new XAttribute("cornerRadius", Format(t.CornerRadius)),
         new XAttribute("fill", Format(t.Fill)),
         new XAttribute("borderColor", Format(t.BorderColor)),
         new XAttribute("borderThickness", Format(t.BorderThickness)),
         new XAttribute("borderStyle", LineStyles.ToXml(t.BorderStyle)),
-        new XAttribute("padding", Format(t.Padding)));
+        new XAttribute("padding", Format(t.Padding)),
+        new XAttribute("titleFontFamily", Clean(t.TitleFontFamily)),
+        new XAttribute("titleFontSize", Format(t.TitleFontSize)),
+        new XAttribute("titleBold", Format(t.TitleIsBold)),
+        new XAttribute("titleColor", Format(t.TitleColor)));
 
     private static GroupType ReadGroupType(XElement e, PartReader r)
     {
@@ -367,6 +376,11 @@ internal static class StylesXml
             BorderThickness = r.Double(e, "borderThickness", where, d.BorderThickness),
             BorderStyle = r.Enum(e, "borderStyle", LineStyles, where, d.BorderStyle),
             Padding = r.Double(e, "padding", where, d.Padding),
+            CornerRadius = r.Double(e, "cornerRadius", where, d.CornerRadius),
+            TitleFontFamily = PartReader.Optional(e, "titleFontFamily") ?? d.TitleFontFamily,
+            TitleFontSize = r.Double(e, "titleFontSize", where, d.TitleFontSize),
+            TitleIsBold = r.Bool(e, "titleBold", where, d.TitleIsBold),
+            TitleColor = r.Color(e, "titleColor", where, d.TitleColor),
         };
     }
 }
