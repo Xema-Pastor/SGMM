@@ -301,7 +301,43 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 - Los cambios locales de estilo de un conector (`ConnectorStyleOverride`) existen en el modelo y el formato, pero aún no hay interfaz para editarlos.
 - No se puede llegar a un conector con el teclado.
 
+## Fase 9: bibliotecas de estilos reutilizables (sin publicar)
+
+### Hecho
+- **Core**: `StyleLibrary` (nombre, descripción, configuración general y tipos de nodo, conector y grupo; `FromMap` copia el estilo de un mapa) y `ApplyStyleLibraryCommand`, que aplica una biblioteca en un único paso de deshacer emparejando los tipos por nombre (véase [docs/formato](formato/README.md#aplicar-una-biblioteca-a-un-mapa)). Comandos `AddGroupTypeCommand` y `UpdateGroupTypeCommand`, que hasta ahora no existían.
+- **Persistence**: formato `.tmmstyle` 1.0 (`TmmStyleFormat`, `TmmStyleFile`: leer, escribir, guardado seguro) con el mismo vocabulario que `styles.xml`, y su esquema [tmmstyle-1.0.xsd](formato/tmmstyle-1.0.xsd). El contenido de `<styles>` de `tmm-1.2.xsd` pasa a un tipo con nombre (`stylesContent`) para compartirlo, sin cambiar lo que valida.
+- **App**:
+  - `StyleLibraryStore`: Mis estilos (`%APPDATA%\TYPSA\SGMM\styles`), carpeta corporativa (configurada o de la variable `SGMM_ESTILOS_CORPORATIVOS`), ejemplos incluidos y biblioteca predeterminada (preferencias en `estilos.json`).
+  - Formato > Estilos…: lista con vista previa de los tipos, aplicar al mapa (botón o doble clic), guardar el estilo actual, importar, exportar, borrar, predeterminada para mapas nuevos y carpeta corporativa.
+  - Los mapas nuevos se crean con la biblioteca predeterminada, sin cambios pendientes ni paso de deshacer.
+  - Tres estilos de ejemplo en `src/SGMM.App/Styles` (recursos incrustados): Corporativo TYPSA (que añade el tipo «Destacado»), Clásico y Alto contraste.
+
+### Decisiones tomadas
+| Decisión | Motivo |
+|---|---|
+| Las bibliotecas se copian en el mapa al aplicarlas | Mantiene la decisión de la fase 2 de que cada mapa sea autocontenido: un mapa se abre igual aunque la biblioteca se borre o cambie, o en otro equipo. Lo que cambia respecto a la 0.2.0 es que ahora sí hay bibliotecas compartidas, como pide el plan. |
+| Emparejar por nombre sin distinguir mayúsculas ni tildes, con el Id integrado como respaldo | El enunciado pide emparejar por nombre. Los Ids de los tipos creados por el usuario son aleatorios y distintos en cada mapa. El respaldo permite que una biblioteca que renombra «Central» se aplique al nodo central. |
+| El tipo emparejado conserva su Id y toma el nombre de la biblioteca | Así los nodos y conectores no cambian de tipo: no hace falta reasignarlos y deshacer es más simple. |
+| Los tipos del mapa que no están en la biblioteca se conservan | Aplicar un estilo nunca borra tipos ni cambia el tipo de ningún elemento. |
+| `.tmmstyle` es XML plano en el espacio de nombres del `.tmm`, con su propia versión | Reutiliza el código y el esquema de `styles.xml`; se puede leer y editar a mano. |
+| Una biblioteca puede no tener los tipos integrados | Permite bibliotecas parciales (por ejemplo, solo unos tipos de nodo extra). |
+| Bibliotecas corporativas y ejemplos de solo lectura | La carpeta corporativa suele estar en un servidor sin permiso de escritura y su contenido lo mantiene un responsable. Para cambiar una, se aplica y se guarda en Mis estilos. |
+| Variable de entorno `SGMM_ESTILOS_CORPORATIVOS` como carpeta corporativa por defecto | Sistemas puede configurarla en todos los equipos sin que cada usuario tenga que elegirla. |
+| Importar nunca sustituye una biblioteca; guardar con un nombre existente pregunta | Importar es copiar un archivo ajeno; sobrescribir sin querer haría perder una biblioteca propia. |
+| El mapa nuevo con la biblioteca predeterminada no tiene paso de deshacer | El estilo forma parte del mapa recién creado; deshacerlo dejaría un mapa que el usuario no ha pedido. Se aplica con el comando y después se vacía el historial. |
+
+### Verificación
+- `dotnet build` sin avisos y `dotnet test` con 823 pruebas correctas (713 en la 0.8.0).
+- La ventana Formato > Estilos se ha dibujado con los tres ejemplos (vista previa de tipos de nodo y de conector sobre el fondo de cada biblioteca).
+- Pendiente: que el responsable pruebe a mano la ventana en la aplicación (aplicar, guardar, importar, exportar, predeterminada y carpeta corporativa) y revise los colores de «Corporativo TYPSA» con la guía de imagen corporativa.
+
+### Pendiente
+- Los colores de «Corporativo TYPSA» (rojo `#C8102E` y gris `#3C3C3B`) son una propuesta; hay que ajustarlos a la guía oficial.
+- Aplicar un estilo con nodos más grandes puede hacer que se solapen: las posiciones no se recalculan hasta las disposiciones automáticas (fase 11).
+- No hay editor de tipos de grupo (fase 10); las bibliotecas ya los guardan y los aplican.
+- No se puede renombrar ni editar la descripción de una biblioteca guardada: hay que volver a guardarla.
+
 ## Próximas fases (orientativo, según el plan de `interaccion_con_claude.md`)
-- Fases 9 y 10: bibliotecas de estilos, grupos y nodos de texto plano (activa Agrupar y Desagrupar).
+- Fase 10: grupos y nodos de texto plano (activa Agrupar y Desagrupar).
 - Fase 11: disposiciones automáticas.
 - Fases 13 y 14: vínculos (activa Insertar vínculo), impresión y exportación (activan Imprimir y Exportar).

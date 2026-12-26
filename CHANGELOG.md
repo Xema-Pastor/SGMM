@@ -7,6 +7,15 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Bibliotecas de estilos reutilizables (archivos `.tmmstyle`): un conjunto completo de tipos de nodo, de conector y de grupo más la configuración general, que se puede aplicar a cualquier mapa.
+- Formato > Estilos…: lista de bibliotecas con vista previa, guardar el estilo actual del mapa en Mis estilos, aplicar una biblioteca al mapa (también con doble clic), importar, exportar, borrar y marcar una como predeterminada para los mapas nuevos.
+- Al aplicar una biblioteca, cada tipo sustituye al tipo del mapa con el mismo nombre (sin distinguir mayúsculas ni tildes) y los que el mapa no tiene se añaden. Los nodos y conectores conservan su tipo y cambian de aspecto. Se deshace en un solo paso.
+- Las bibliotecas del usuario se guardan en `%APPDATA%\TYPSA\SGMM\styles`. También se puede configurar una carpeta corporativa compartida, cuyas bibliotecas se ofrecen como solo lectura; si no se configura, se usa la de la variable de entorno `SGMM_ESTILOS_CORPORATIVOS`.
+- Tres estilos de ejemplo incluidos: Corporativo TYPSA, Clásico y Alto contraste.
+- En `SGMM.Core`, la biblioteca de estilos (`StyleLibrary`) y los comandos `ApplyStyleLibraryCommand`, `AddGroupTypeCommand` y `UpdateGroupTypeCommand`. En `SGMM.Persistence`, la lectura y escritura de bibliotecas (`TmmStyleFile`) y su esquema `tmmstyle-1.0.xsd`.
+
 ### Corregido
 
 - En el tema oscuro, las opciones de los desplegables de Formato > Tipos de conector (trazado, patrón, terminaciones y fuente) no se veían. Ahora tienen el mismo aspecto que los de Formato > Tipos de nodo.

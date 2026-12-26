@@ -2,6 +2,8 @@
 
 Versión del formato: **1.2** · Esquema: [tmm-1.2.xsd](tmm-1.2.xsd) (los de la 1.0 y la 1.1, [tmm-1.0.xsd](tmm-1.0.xsd) y [tmm-1.1.xsd](tmm-1.1.xsd), se conservan como referencia) · Implementación: `src/SGMM.Persistence`
 
+Las bibliotecas de estilos (`.tmmstyle`) se describen al final, en [Bibliotecas de estilos](#bibliotecas-de-estilos-tmmstyle).
+
 Un archivo `.tmm` es un **paquete ZIP** con partes XML legibles y, si las hay, imágenes incrustadas. Se puede abrir con cualquier programa de ZIP para inspeccionarlo o recuperar su contenido a mano.
 
 ## Contenido del paquete
@@ -273,4 +275,57 @@ Si algo falla antes del paso 3 (disco lleno, falta de permisos, error al escribi
 
 Las pruebas de `tests/SGMM.Persistence.Tests` validan contra [tmm-1.2.xsd](tmm-1.2.xsd) las tres partes que escribe SGMM, con mapas de varios tamaños. El esquema comprueba además la integridad referencial dentro de `map.xml`: Ids de nodo únicos, conexiones y miembros de grupo que apuntan a nodos existentes, e Ids de conector y de grupo únicos.
 
+Las bibliotecas `.tmmstyle` que escribe SGMM y los tres estilos de ejemplo se validan contra [tmmstyle-1.0.xsd](tmmstyle-1.0.xsd). El contenido de `<styles>` es ahora el tipo con nombre `stylesContent`, que comparten los dos esquemas; los documentos que cumplían `tmm-1.2.xsd` lo siguen cumpliendo igual.
+
 El XSD describe lo que **escribe** SGMM. El lector no valida contra él: es deliberadamente más tolerante (véase *Lectura tolerante*).
+
+## Bibliotecas de estilos (`.tmmstyle`)
+
+Versión del formato: **1.0** · Esquema: [tmmstyle-1.0.xsd](tmmstyle-1.0.xsd) · Implementación: `TmmStyleFile` en `src/SGMM.Persistence`
+
+Una biblioteca de estilos es un conjunto completo de tipos de nodo, de conector y de grupo más la configuración general, independiente de cualquier mapa. A diferencia de un `.tmm`, es **un único documento XML** (no un ZIP), con las mismas reglas comunes (UTF-8 sin BOM, `urn:typsa:sgmm:tmm`, colores `#RRGGBBAA`…) y el **mismo vocabulario que `styles.xml`**: su contenido es exactamente el de `<styles>`. El esquema `tmmstyle-1.0.xsd` incluye `tmm-1.2.xsd` y reutiliza su tipo `stylesContent`.
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<styleLibrary formatVersion="1.0" name="Corporativo TYPSA" description="Rojo y gris corporativos…" xmlns="urn:typsa:sgmm:tmm">
+  <settings background="#FFFFFFFF" menuTheme="system" selectionColor="#F28C28FF">
+    <grid visible="false" spacing="20" color="#E6E6E6FF" snapToGrid="false" />
+  </settings>
+  <nodeTypes>…</nodeTypes>
+  <connectorTypes>…</connectorTypes>
+  <groupTypes>…</groupTypes>
+</styleLibrary>
+```
+
+| Atributo de `<styleLibrary>` | Obligatorio | Significado |
+|---|---|---|
+| `formatVersion` | Sí | Versión del formato de bibliotecas, independiente de la del `.tmm`. |
+| `name` | Sí | Nombre visible. Si falta al leer, se usa el del archivo y se avisa. |
+| `description` | No | Descripción. |
+
+- Las versiones se tratan como en los `.tmm`: una versión menor posterior se lee con un aviso; una mayor posterior, o una versión ausente o mal escrita, no se lee (`UnsupportedVersion`). Un XML mal formado, con DTD o con otra raíz no se lee (`Corrupt`).
+- La lectura es tolerante, como la de `styles.xml`. Además se descartan, con aviso, los tipos sin `id` y los que repiten el `id` de otro anterior.
+- A diferencia de la paleta de un mapa, una biblioteca **no está obligada** a tener los tipos integrados: puede contener solo los tipos que quiera cambiar o añadir.
+- Si un día cambia el vocabulario de `styles.xml` (una versión nueva del `.tmm`), hay que publicar también una versión nueva de `.tmmstyle`.
+
+### Aplicar una biblioteca a un mapa
+
+Lo hace `ApplyStyleLibraryCommand` (`SGMM.Core`) en un único paso de deshacer:
+
+1. La configuración general del mapa pasa a ser la de la biblioteca.
+2. Cada tipo de la biblioteca se empareja con el tipo del mapa **del mismo nombre**, sin tener en cuenta las mayúsculas, las tildes ni los espacios de los extremos. Si no hay ninguno con su nombre y su `id` es el de un tipo integrado (`nodo.central`, `conector.rama`…), se empareja con ese tipo integrado. Cada tipo del mapa se empareja como mucho una vez.
+3. El tipo emparejado toma todos los valores de la biblioteca (también el nombre) y **conserva su `id`**: los elementos que lo usan no cambian de tipo, solo de aspecto.
+4. Los tipos sin pareja se añaden al mapa con su `id` o, si ya está en uso, con `<id>-2`, `<id>-3`…
+5. Los tipos del mapa que no están en la biblioteca no cambian. Si la biblioteca repite un nombre, solo cuenta el primero.
+
+El mapa guarda una copia de los estilos en su `styles.xml`: no depende de la biblioteca, que se puede borrar o cambiar sin afectar a los mapas a los que ya se aplicó.
+
+### Dónde se guardan
+
+| Procedencia | Ubicación | En SGMM |
+|---|---|---|
+| Mis estilos | `%APPDATA%\TYPSA\SGMM\styles\*.tmmstyle` | Se guardan, importan y borran desde Formato > Estilos. |
+| Corporativa | Carpeta configurada en Formato > Estilos o, si no hay, la de la variable de entorno `SGMM_ESTILOS_CORPORATIVOS` | Solo lectura. |
+| Ejemplos | Incluidos en la aplicación (`src/SGMM.App/Styles`) | Solo lectura. |
+
+La carpeta corporativa configurada y la biblioteca predeterminada para los mapas nuevos se guardan en `%APPDATA%\TYPSA\SGMM\estilos.json`.
