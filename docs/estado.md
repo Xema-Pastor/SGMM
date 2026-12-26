@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-26 · Versión: **0.10.0**
+> Última actualización: 2026-12-26 · Versión: **0.11.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
@@ -335,7 +335,7 @@ Estado del modelo: `Model` (`MindMap`, `Node`, `Connector`, `Group`, `MapMetadat
 ### Pendiente
 - Los colores de «Corporativo TYPSA» (rojo `#C8102E` y gris `#3C3C3B`) son una propuesta; hay que ajustarlos a la guía oficial. El responsable decide el 2026-12-26 dejarlos así por el momento.
 - Aplicar un estilo con nodos más grandes puede hacer que se solapen: las posiciones no se recalculan hasta las disposiciones automáticas (fase 11).
-- No hay editor de tipos de grupo (fase 10); las bibliotecas ya los guardan y los aplican.
+- ~~No hay editor de tipos de grupo~~: resuelto en la 0.11.0 con Formato > Tipos de grupo…
 - ~~No se puede renombrar ni editar la descripción de una biblioteca guardada~~: resuelto en la 0.10.0 con Formato > Estilos > Propiedades…
 
 ## Decisiones sobre los pendientes (2026-12-26)
@@ -381,7 +381,43 @@ El responsable revisó los pendientes de las fases 1 a 9 y decidió:
 - La aplicación arranca, abre `samples/ejemplo.tmm` y muestra la sección «Formato de la selección» en el panel.
 - Pendiente: que el responsable pruebe a mano la sección con nodos y conectores seleccionados y Formato > Estilos > Propiedades…
 
+## Fase 10: grupos y nodos de texto plano ✅
+
+### Hecho (0.11.0)
+- **Core**:
+  - Nodos libres: un mapa puede tener nodos sin padre ni rama, además del central (`MindMap.FloatingNodes`, `Node.IsFloating`), con sus propios descendientes. `AddFloatingNodeCommand` crea un texto libre, `DetachNodesCommand` desenlaza nodos (con sus descendientes) y `ReparentNodeCommand` enlaza un nodo libre creándole una rama. Se revisa la decisión 1 del [ADR 0002](adr/0002-modelo-dominio.md).
+  - Grupos: un nodo solo puede estar en un grupo (`MindMap.GetGroupOf`). Cada grupo tiene un título opcional (`Group.Title`). `GroupType` añade el radio de las esquinas y el aspecto del título, y `ShapeIds.Hull` (envolvente ajustada).
+  - Comandos `GroupNodesCommand` (funde los grupos tocados en el nuevo), `UngroupCommand`, `RemoveFromGroupCommand`, `SetGroupTitleCommand`, `SetGroupTypeCommand` y `RemoveGroupTypeCommand` (los grupos del tipo borrado pasan al predeterminado), con sus pruebas de deshacer y rehacer.
+- **Persistence**: formato `.tmm` 1.3 ([tmm-1.3.xsd](formato/tmm-1.3.xsd)): `<floatingNodes>` después del nodo central, atributo `title` de los grupos y nuevos atributos de `groupType`. `Migrator12To13` solo cambia la versión. `.tmmstyle` pasa a la 1.1 ([tmmstyle-1.1.xsd](formato/tmmstyle-1.1.xsd)). Al leer, un nodo que está en varios grupos se queda en el primero y se avisa. Prueba de compatibilidad con un archivo 1.2 real guardado por la 0.10.0.
+- **Layout**: `GroupOutline.Compute` calcula el contorno de un grupo a partir de los rectángulos de sus miembros (rectángulo, redondeado, elipse que pasa por las esquinas de la caja o envolvente convexa con esquinas redondeadas) y sabe si un punto está dentro.
+- **App**:
+  - Ctrl+G agrupa y Ctrl+Mayús+G desagrupa. Edición > Quitar del grupo y Desenlazar.
+  - El lienzo dibuja los grupos detrás de conectores y nodos (`GroupRenderer`), con su título encima; los contornos siguen a los nodos al arrastrarlos.
+  - Un clic en un miembro, en el fondo o en el título de un grupo lo selecciona entero (el rectángulo de selección también), y se mueve y se borra entero. Doble clic entra en el grupo; Esc lo deja seleccionado al salir y un clic fuera también sale.
+  - Panel Propiedades: tipo y título del grupo seleccionado.
+  - Formato > Tipos de grupo…: editor con vista previa (`GroupTypesViewModel`, `GroupTypesWindow`, `GroupTypePreview`).
+  - Insertar > Texto (en el centro de la ventana) y doble clic en una zona vacía crean un texto libre y empiezan a editarlo.
+
+### Decisiones tomadas
+| Decisión | Motivo |
+|---|---|
+| Nodos libres en el modelo, no hijos ocultos del central | El enunciado pide texto «libre en el lienzo»; un hijo oculto se movería con el central y aparecería al navegar. También servirá para las imágenes e iconos libres. Revisa la decisión 1 del ADR 0002. |
+| Un nodo, un solo grupo | Un grupo se selecciona como un único objeto; con grupos solapados, un clic no sabría qué seleccionar. Agrupar nodos que ya están en un grupo funde ese grupo en el nuevo. |
+| El grupo nuevo hereda el tipo, el título y la posición del primer grupo fundido | Añadir un nodo a un grupo (seleccionarlo con el grupo y pulsar Ctrl+G) no le cambia el aspecto. |
+| Un grupo seleccionado equivale a sus miembros seleccionados | Mover, borrar, duplicar o cambiar el tipo de los nodos funciona igual sin código nuevo. Los miembros no llevan resalte propio: lo lleva el contorno. |
+| El título se escribe en el grupo y su aspecto lo da el tipo | Igual que la etiqueta de los conectores. |
+| La elipse pasa por las esquinas de la caja de los miembros | Una elipse inscrita en la caja dejaría fuera las esquinas de los nodos. |
+| Versión 0.11.0 | Funcionalidad nueva compatible: el formato pasa a la 1.3, pero los archivos anteriores se siguen abriendo. |
+
+### Verificación
+- 0.11.0: `dotnet build` sin avisos y `dotnet test` con 976 pruebas correctas (876 en la 0.10.0). Cada commit de la fase compila y pasa sus pruebas por separado.
+- La aplicación abre el archivo de compatibilidad 1.2 y dibuja sus dos grupos (elipse y rectángulo redondeado) detrás de los conectores. La vista previa del editor se ha dibujado con las cuatro formas y título.
+- Pendiente: que el responsable pruebe a mano agrupar, entrar y salir de un grupo, arrastrarlo, el editor de tipos de grupo, Insertar > Texto, el doble clic en el lienzo y Alt + arrastrar un texto libre sobre un nodo.
+
+### Pendiente
+- Un texto libre se coloca donde se crea; la fase 11 decidirá si las disposiciones automáticas lo mueven.
+- No hay grupos anidados (un grupo dentro de otro).
+
 ## Próximas fases (orientativo, según el plan de `interaccion_con_claude.md`)
-- Fase 10: grupos y nodos de texto plano (activa Agrupar y Desagrupar).
 - Fase 11: disposiciones automáticas.
 - Fases 13 y 14: vínculos (activa Insertar vínculo), impresión y exportación (activan Imprimir y Exportar).

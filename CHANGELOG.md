@@ -7,6 +7,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.11.0] - 2026-12-26
+
 ### Añadido
 
 - Grupos: Edición > Agrupar (Ctrl+G) rodea los nodos seleccionados con un contorno, y Edición > Desagrupar (Ctrl+Mayús+G) lo quita sin tocar los nodos. Un nodo solo puede estar en un grupo: si se agrupan nodos que ya estaban en otro grupo, ese grupo se funde en el nuevo, en un solo paso de deshacer.
