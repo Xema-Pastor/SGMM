@@ -21,7 +21,7 @@
 
   <ItemGroup>
     <!-- El esquema publicado en docs/ es la referencia: las pruebas validan contra él. -->
-    <None Include="..\..\docs\formato\tmm-1.4.xsd" Link="Esquema\tmm-1.4.xsd" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\docs\formato\tmm-1.5.xsd" Link="Esquema\tmm-1.5.xsd" CopyToOutputDirectory="PreserveNewest" />
     <!-- tmmstyle-1.1.xsd incluye el esquema de la 1.3, del que toma los tipos de estilo. -->
     <None Include="..\..\docs\formato\tmm-1.3.xsd" Link="Esquema\tmm-1.3.xsd" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\docs\formato\tmmstyle-1.1.xsd" Link="Esquema\tmmstyle-1.1.xsd" CopyToOutputDirectory="PreserveNewest" />

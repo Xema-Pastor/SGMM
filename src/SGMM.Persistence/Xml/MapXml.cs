@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 using SGMM.Core.Geometry;
 using SGMM.Core.Model;
+using SGMM.Core.Styles;
 using static SGMM.Persistence.Xml.XmlValues;
 
 namespace SGMM.Persistence.Xml;
@@ -18,8 +19,9 @@ internal static class MapXml
     private static readonly string[] MetadataAttributes = ["author", "created", "modified"];
     private static readonly string[] LayoutAttributes = ["kind", "horizontalSpacing", "verticalSpacing"];
     private static readonly string[] NodeAttributes = ["id", "kind", "type", "x", "y", "width", "height", "collapsed", "layout"];
-    private static readonly string[] NodeChildren = ["text", "notes", "icon", "style", "links", "branch", "node"];
-    private static readonly string[] IconAttributes = ["key"];
+    private static readonly string[] NodeChildren = ["text", "notes", "icon", "image", "style", "links", "branch", "node"];
+    private static readonly string[] IconAttributes = ["key", "color", "size", "placement"];
+    private static readonly string[] ImageAttributes = ["asset", "naturalWidth", "naturalHeight", "width", "height"];
     private static readonly string[] LinksChildren = ["link"];
     private static readonly string[] LinkAttributes = ["kind", "target", "label"];
     private static readonly string[] BranchAttributes = ["id", "type", "label"];
@@ -97,10 +99,26 @@ internal static class MapXml
         n.BranchLayout is LayoutKind layout ? new XAttribute("layout", LayoutKinds.ToXml(layout)) : null,
         new XElement(N("text"), Clean(n.Text)),
         n.Notes is null ? null : new XElement(N("notes"), Clean(n.Notes)),
-        n.Icon is null ? null : new XElement(N("icon"), new XAttribute("key", Clean(n.Icon.Key))),
+        n.Icon is null ? null : WriteIcon(n.Icon),
+        n.Image is null ? null : WriteImage(n.Image),
         n.StyleOverride is null ? null : new XElement(N("style"), StylesXml.WriteNodeOverride(n.StyleOverride)),
         n.Links.Count == 0 ? null : new XElement(N("links"), n.Links.Select(WriteLink)),
         n.Branch is null ? null : WriteBranch(n.Branch));
+
+    private static XElement WriteIcon(IconRef icon) => new(
+        N("icon"),
+        new XAttribute("key", Clean(icon.Key)),
+        icon.Color is ColorRgba color ? new XAttribute("color", Format(color)) : null,
+        icon.Size.Equals(IconRef.DefaultSize) ? null : new XAttribute("size", Format(icon.Size)),
+        icon.Placement == IconPlacement.Left ? null : new XAttribute("placement", IconPlacements.ToXml(icon.Placement)));
+
+    private static XElement WriteImage(NodeImage image) => new(
+        N("image"),
+        new XAttribute("asset", Clean(image.AssetName)),
+        new XAttribute("naturalWidth", Format(image.NaturalSize.Width)),
+        new XAttribute("naturalHeight", Format(image.NaturalSize.Height)),
+        new XAttribute("width", Format(image.Size.Width)),
+        new XAttribute("height", Format(image.Size.Height)));
 
     private static XElement WriteLink(LinkRef link) => new(
         N("link"),
@@ -315,6 +333,7 @@ internal static class MapXml
             BranchLayout = r.OptionalEnum(e, "layout", LayoutKinds, where),
             Notes = e.Element(N("notes"))?.Value,
             Icon = ReadIcon(e.Element(N("icon")), where, r),
+            Image = ReadImage(e.Element(N("image")), where, r),
             StyleOverride = e.Element(N("style")) is { } style ? StylesXml.ReadNodeOverride(style, $"el estilo local {De(where)}", r) : null,
             Links = e.Element(N("links")) is { } links ? ReadLinks(links, where, r) : [],
             Branch = e.Element(N("branch")) is { } branch ? ReadBranch(branch, where, r) : null,
@@ -346,7 +365,8 @@ internal static class MapXml
             return null;
         }
 
-        r.CheckKnown(e, $"el icono {De(where)}", IconAttributes, []);
+        var iconWhere = $"el icono {De(where)}";
+        r.CheckKnown(e, iconWhere, IconAttributes, []);
         var key = PartReader.Optional(e, "key");
         if (string.IsNullOrWhiteSpace(key))
         {
@@ -354,7 +374,75 @@ internal static class MapXml
             return null;
         }
 
-        return new IconRef(key);
+        var size = r.Double(e, "size", iconWhere, IconRef.DefaultSize);
+        if (!(size >= IconRef.MinSize && size <= IconRef.MaxSize))
+        {
+            r.Warn($"El tamaño {De(iconWhere)} debe estar entre {Format(IconRef.MinSize)} y {Format(IconRef.MaxSize)}; se corrige.");
+            size = new IconRef(key) { Size = size }.ClampedSize;
+        }
+
+        return new IconRef(key)
+        {
+            Color = r.OptionalColor(e, "color", iconWhere),
+            Size = size,
+            Placement = r.Enum(e, "placement", IconPlacements, iconWhere, IconPlacement.Left),
+        };
+    }
+
+    /// <summary>
+    /// Imagen de un nodo (desde la versión 1.5). Sin nombre de adjunto válido se descarta; con tamaños que
+    /// no sirven se corrigen a partir de los que sí sirven.
+    /// </summary>
+    private static NodeImage? ReadImage(XElement? e, string where, PartReader r)
+    {
+        if (e is null)
+        {
+            return null;
+        }
+
+        var imageWhere = $"la imagen {De(where)}";
+        r.CheckKnown(e, imageWhere, ImageAttributes, []);
+        var asset = PartReader.Optional(e, "asset");
+        if (!TmmDocument.IsValidAssetName(asset))
+        {
+            r.Warn($"La imagen {De(where)} no indica un adjunto válido; se descarta.");
+            return null;
+        }
+
+        var natural = ReadPositiveSize(e, "naturalWidth", "naturalHeight", imageWhere, r);
+        var size = ReadPositiveSize(e, "width", "height", imageWhere, r);
+        if (natural is null && size is null)
+        {
+            r.Warn($"La imagen {De(where)} no tiene un tamaño válido; se descarta.");
+            return null;
+        }
+
+        if (natural is null || size is null)
+        {
+            r.Warn($"Falta un tamaño válido {De(imageWhere)}; se usa el otro.");
+        }
+
+        var image = new NodeImage(asset!, natural ?? size!.Value, size ?? natural!.Value);
+        // Se tolera la diferencia de redondeo de un archivo escrito a mano o por otra versión.
+        var clamped = image.WithWidth(image.Size.Width);
+        if (!Close(clamped.Size.Width, image.Size.Width) || !Close(clamped.Size.Height, image.Size.Height))
+        {
+            r.Warn($"El tamaño {De(imageWhere)} no mantiene la proporción o se sale de los límites; se corrige.");
+            return clamped;
+        }
+
+        return image;
+    }
+
+    private static bool Close(double a, double b) => Math.Abs(a - b) <= 1e-6 * Math.Max(1, Math.Max(Math.Abs(a), Math.Abs(b)));
+
+    private static Size2D? ReadPositiveSize(XElement e, string widthAttribute, string heightAttribute, string where, PartReader r)
+    {
+        var width = r.OptionalDouble(e, widthAttribute, where);
+        var height = r.OptionalDouble(e, heightAttribute, where);
+        return width is > 0 and < double.PositiveInfinity && height is > 0 and < double.PositiveInfinity
+            ? new Size2D(width.Value, height.Value)
+            : null;
     }
 
     private static List<LinkRef> ReadLinks(XElement e, string where, PartReader r)

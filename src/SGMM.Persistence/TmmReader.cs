@@ -59,8 +59,8 @@ public sealed class TmmReader
         }
     }
 
-    /// <summary>Migradores que usa el lector predeterminado: de la versión 1.0 a la 1.1, de la 1.1 a la 1.2, de la 1.2 a la 1.3 y de la 1.3 a la 1.4.</summary>
-    public static IReadOnlyList<IFormatMigrator> DefaultMigrators { get; } = [new Migrations.Migrator10To11(), new Migrations.Migrator11To12(), new Migrations.Migrator12To13(), new Migrations.Migrator13To14()];
+    /// <summary>Migradores que usa el lector predeterminado: de la versión 1.0 a la 1.1, de la 1.1 a la 1.2, de la 1.2 a la 1.3, de la 1.3 a la 1.4 y de la 1.4 a la 1.5.</summary>
+    public static IReadOnlyList<IFormatMigrator> DefaultMigrators { get; } = [new Migrations.Migrator10To11(), new Migrations.Migrator11To12(), new Migrations.Migrator12To13(), new Migrations.Migrator13To14(), new Migrations.Migrator14To15()];
 
     /// <summary>Lee un paquete.</summary>
     /// <param name="stream">Flujo con el paquete; queda abierto.</param>
@@ -204,7 +204,27 @@ public sealed class TmmReader
         var map = MindMap.Restore(snapshot, repairs);
         warnings.AddRange(repairs.Select(m => new TmmWarning(TmmFormat.MapEntry, m)));
 
-        return new TmmDocument(map, ReadAssets(zip, warnings));
+        var assets = ReadAssets(zip, warnings);
+        WarnMissingImages(map, assets, warnings);
+        return new TmmDocument(map, assets);
+    }
+
+    /// <summary>
+    /// Avisa de las imágenes cuyo adjunto no está en el paquete. La referencia se conserva: la aplicación
+    /// dibuja un marcador en su lugar.
+    /// </summary>
+    private static void WarnMissingImages(MindMap map, List<KeyValuePair<string, byte[]>> assets, List<TmmWarning> warnings)
+    {
+        var names = assets.Select(a => a.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var node in map.Nodes)
+        {
+            if (node.Image is { } image && !names.Contains(image.AssetName))
+            {
+                warnings.Add(new TmmWarning(
+                    TmmFormat.AssetsFolder + image.AssetName,
+                    $"Falta la imagen del nodo {node.Id} en el archivo; se muestra un marcador en su lugar."));
+            }
+        }
     }
 
     private static List<KeyValuePair<string, byte[]>> ReadAssets(ZipArchive zip, List<TmmWarning> warnings)

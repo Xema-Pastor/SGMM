@@ -8,7 +8,8 @@ namespace SGMM.Persistence;
 /// <remarks>
 /// Los adjuntos se guardan en la carpeta <c>assets/</c> del paquete y se identifican por su nombre
 /// relativo a ella (por ejemplo, <c>logo.png</c> o <c>fotos/obra-01.jpg</c>). El formato los
-/// conserva tal cual; el modelo de Core todavía no hace referencia a ellos.
+/// conserva tal cual. Las imágenes de los nodos (<see cref="NodeImage.AssetName"/>) se refieren a ellos
+/// por ese nombre; la aplicación guarda además aquí el dibujo de los iconos que usa el mapa.
 /// </remarks>
 public sealed class TmmDocument
 {

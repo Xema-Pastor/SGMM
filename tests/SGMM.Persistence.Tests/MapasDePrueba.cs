@@ -60,7 +60,7 @@ internal static class MapasDePrueba
                 MinHeight = 0,
                 MaxWidth = 500.5,
             },
-            Icon = new IconRef("prioridad.alta"),
+            Icon = new IconRef("tabler:alert-triangle") { Color = new ColorRgba(200, 16, 46), Size = 24.5, Placement = IconPlacement.Bottom },
             IsCollapsed = true,
             Notes = "  notas con espacios al principio y al final  ",
         };
@@ -332,7 +332,7 @@ internal static class MapasDePrueba
         {
             var n = actual.Nodo;
             var prefijo = actual.Nivel == 0 && n != s.Root ? "libre " : string.Empty;
-            Linea(sb, actual.Nivel, $"{prefijo}nodo {n.Id} {n.Kind} «{n.Text}» {D(n.Position.X)},{D(n.Position.Y)} {n.Size} {n.NodeTypeId} {n.StyleOverride} {n.Icon} plegado={n.IsCollapsed} disposición={n.BranchLayout} notas={(n.Notes is null ? "null" : $"«{n.Notes}»")}");
+            Linea(sb, actual.Nivel, $"{prefijo}nodo {n.Id} {n.Kind} «{n.Text}» {D(n.Position.X)},{D(n.Position.Y)} {n.Size} {n.NodeTypeId} {n.StyleOverride} {n.Icon} {n.Image} plegado={n.IsCollapsed} disposición={n.BranchLayout} notas={(n.Notes is null ? "null" : $"«{n.Notes}»")}");
             foreach (var enlace in n.Links)
             {
                 Linea(sb, actual.Nivel + 1, $"enlace {enlace.Kind} «{enlace.Target}» {enlace.TargetNodeId} {(enlace.Label is null ? "null" : $"«{enlace.Label}»")}");

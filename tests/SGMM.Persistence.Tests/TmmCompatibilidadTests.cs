@@ -15,6 +15,7 @@ public class TmmCompatibilidadTests
     private const string Ejemplo11 = "ejemplo-formato-1.1.tmm";
     private const string Ejemplo12 = "ejemplo-formato-1.2.tmm";
     private const string Ejemplo13 = "ejemplo-formato-1.3.tmm";
+    private const string Ejemplo14 = "ejemplo-formato-1.4.tmm";
 
     private static readonly Guid HojaA1 = Guid.Parse("11111111-1111-1111-1111-000000000030");
     private static readonly Guid RamaA = Guid.Parse("11111111-1111-1111-1111-000000000020");
@@ -274,5 +275,43 @@ public class TmmCompatibilidadTests
         Assert.Equal(TmmFormat.CurrentVersion, resultado.FileVersion);
         Assert.Equal(Describir(mapa), Describir(resultado.Document.Map));
         Assert.Contains("<layout kind=\"free\"", LeerEntrada(paquete, TmmFormat.MapEntry), StringComparison.Ordinal);
+    }
+
+    /// <summary>Archivo escrito por SGMM 0.12.0: iconos con solo clave, disposición automática, un nodo libre y un adjunto suelto.</summary>
+    [Fact]
+    public void Read_Archivo14_SeAbreSinAvisosYSusIconosTomanLosValoresPredeterminados()
+    {
+        var resultado = Abrir(Leer(Ejemplo14));
+        var mapa = resultado.Document.Map;
+
+        Assert.Empty(resultado.Warnings);
+        Assert.Equal(new FormatVersion(1, 4), resultado.FileVersion);
+        Assert.Equal(5, mapa.Nodes.Count);
+        Assert.Equal(LayoutKind.MindMap, mapa.Layout.Kind);
+        Assert.Equal(new IconRef("tabler:building"), mapa.Root.Icon);
+        var riesgos = mapa.Nodes.Single(n => n.Text == "Riesgos").Icon!;
+        Assert.Equal("tabler:alert-triangle", riesgos.Key);
+        Assert.Null(riesgos.Color);
+        Assert.Equal(IconRef.DefaultSize, riesgos.Size);
+        Assert.Equal(IconPlacement.Left, riesgos.Placement);
+        Assert.Equal("prioridad.alta", mapa.Nodes.Single(n => n.Text == "Plazos").Icon!.Key);
+        Assert.All(mapa.Nodes, n => Assert.Null(n.Image));
+        Assert.Equal("Nota", Assert.Single(mapa.FloatingNodes).Text);
+        Assert.Equal(["logo.png"], resultado.Document.Assets.Keys);
+    }
+
+    [Fact]
+    public void ReadWrite_Archivo14_SeGuardaEnLaVersionActualConSusAdjuntosYSeVuelveAAbrirIgual()
+    {
+        var original = Abrir(Leer(Ejemplo14)).Document;
+
+        var paquete = Guardar(original);
+        var resultado = Abrir(paquete);
+
+        Assert.Empty(resultado.Warnings);
+        Assert.Equal(TmmFormat.CurrentVersion, resultado.FileVersion);
+        Assert.Equal(Describir(original.Map), Describir(resultado.Document.Map));
+        Assert.Equal(original.Assets["logo.png"].ToArray(), resultado.Document.Assets["logo.png"].ToArray());
+        Assert.Contains("<icon key=\"tabler:building\" />", LeerEntrada(paquete, TmmFormat.MapEntry), StringComparison.Ordinal);
     }
 }

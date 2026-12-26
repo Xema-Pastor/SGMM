@@ -6,12 +6,12 @@ using static SGMM.Persistence.Tests.MapasDePrueba;
 
 namespace SGMM.Persistence.Tests;
 
-/// <summary>Valida las partes que escribe SGMM contra el esquema publicado en docs/formato/tmm-1.4.xsd.</summary>
+/// <summary>Valida las partes que escribe SGMM contra el esquema publicado en docs/formato/tmm-1.5.xsd.</summary>
 public class TmmEsquemaTests
 {
     private static readonly Lazy<XmlSchemaSet> Esquema = new(() =>
     {
-        var ruta = Path.Combine(AppContext.BaseDirectory, "Esquema", "tmm-1.4.xsd");
+        var ruta = Path.Combine(AppContext.BaseDirectory, "Esquema", "tmm-1.5.xsd");
         var esquemas = new XmlSchemaSet();
         using (var lector = XmlReader.Create(ruta))
         {
@@ -70,12 +70,12 @@ public class TmmEsquemaTests
     [Fact]
     public void Esquema_VersionDeEsquemaDistinta_NoLoCumple()
     {
-        var xml = LeerEntrada(Guardar(Minimo()), TmmFormat.MapEntry).Replace("schemaVersion=\"1.4\"", "schemaVersion=\"1.5\"", StringComparison.Ordinal);
+        var xml = LeerEntrada(Guardar(Minimo()), TmmFormat.MapEntry).Replace("schemaVersion=\"1.5\"", "schemaVersion=\"1.6\"", StringComparison.Ordinal);
 
         Assert.NotEmpty(Validar(xml));
     }
 
-    private static List<string> Validar(string xml)
+    internal static List<string> Validar(string xml)
     {
         var errores = new List<string>();
         var ajustes = new XmlReaderSettings { ValidationType = ValidationType.Schema, Schemas = Esquema.Value };

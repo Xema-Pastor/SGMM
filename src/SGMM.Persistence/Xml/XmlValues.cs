@@ -16,6 +16,12 @@ internal static class XmlValues
         (NodeKind.Standard, "standard"),
         (NodeKind.PlainText, "plainText"));
 
+    public static readonly EnumMap<IconPlacement> IconPlacements = new(
+        (IconPlacement.Left, "left"),
+        (IconPlacement.Right, "right"),
+        (IconPlacement.Top, "top"),
+        (IconPlacement.Bottom, "bottom"));
+
     public static readonly EnumMap<LayoutKind> LayoutKinds = new(
         (LayoutKind.Free, "free"),
         (LayoutKind.MindMap, "mindMap"),

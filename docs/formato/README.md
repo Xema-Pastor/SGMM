@@ -1,6 +1,6 @@
 # Formato de archivo `.tmm` (TYPSA Mind Map)
 
-Versión del formato: **1.4** · Esquema: [tmm-1.4.xsd](tmm-1.4.xsd) (los de la 1.0 a la 1.3, [tmm-1.0.xsd](tmm-1.0.xsd), [tmm-1.1.xsd](tmm-1.1.xsd), [tmm-1.2.xsd](tmm-1.2.xsd) y [tmm-1.3.xsd](tmm-1.3.xsd), se conservan como referencia) · Implementación: `src/SGMM.Persistence`
+Versión del formato: **1.5** · Esquema: [tmm-1.5.xsd](tmm-1.5.xsd) (los de la 1.0 a la 1.4, [tmm-1.0.xsd](tmm-1.0.xsd), [tmm-1.1.xsd](tmm-1.1.xsd), [tmm-1.2.xsd](tmm-1.2.xsd), [tmm-1.3.xsd](tmm-1.3.xsd) y [tmm-1.4.xsd](tmm-1.4.xsd), se conservan como referencia) · Implementación: `src/SGMM.Persistence`
 
 Las bibliotecas de estilos (`.tmmstyle`) se describen al final, en [Bibliotecas de estilos](#bibliotecas-de-estilos-tmmstyle).
 
@@ -13,7 +13,7 @@ Un archivo `.tmm` es un **paquete ZIP** con partes XML legibles y, si las hay, i
 | `manifest.xml` | Sí | Versión del formato y aplicación que guardó el archivo. |
 | `map.xml` | Sí | Título, metadatos, árbol de nodos, nodos libres, conexiones libres y grupos. |
 | `styles.xml` | No (*) | Paleta de estilos del mapa (tipos de nodo, conector y grupo) y ajustes generales. |
-| `assets/…` | No | Adjuntos binarios (imágenes incrustadas), uno por entrada. |
+| `assets/…` | No | Adjuntos binarios (imágenes de los nodos y copia de los iconos usados), uno por entrada. |
 
 (*) SGMM siempre la escribe. Si falta al leer, se usa la paleta predeterminada y se avisa.
 
@@ -21,7 +21,7 @@ Reglas comunes de las partes XML:
 
 - Codificación UTF-8 sin BOM, con sangría de dos espacios y saltos de línea `\n`.
 - Espacio de nombres propio: **`urn:typsa:sgmm:tmm`** (elementos cualificados; atributos sin espacio de nombres).
-- El elemento raíz lleva el atributo **`schemaVersion="1.4"`**.
+- El elemento raíz lleva el atributo **`schemaVersion="1.5"`**.
 - Números con punto decimal (`xs:double`: `12.5`, `-0`, `1E-300`, `NaN`, `INF`), booleanos `true`/`false`, fechas ISO 8601 con zona (`xs:dateTime`) e identificadores GUID con guiones en minúsculas.
 - Colores **`#RRGGBBAA`** en hexadecimal (AA es la opacidad; `FF` = opaco). Al leer también se admite `#RRGGBB`.
 - Los nombres de las enumeraciones son fijos en el formato (`roundedRectangle`, `dashed`…) y no dependen del nombre de los valores en C#.
@@ -32,8 +32,8 @@ Reglas comunes de las partes XML:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<manifest schemaVersion="1.4" xmlns="urn:typsa:sgmm:tmm">
-  <format version="1.4" />
+<manifest schemaVersion="1.5" xmlns="urn:typsa:sgmm:tmm">
+  <format version="1.5" />
   <application name="SGMM" version="0.7.0" />
 </manifest>
 ```
@@ -45,7 +45,7 @@ Reglas comunes de las partes XML:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<map schemaVersion="1.4" id="408a6a2c-b261-4661-aff1-fade34b189c6" xmlns="urn:typsa:sgmm:tmm">
+<map schemaVersion="1.5" id="408a6a2c-b261-4661-aff1-fade34b189c6" xmlns="urn:typsa:sgmm:tmm">
   <title>Proyecto</title>
   <metadata author="J. Pérez" created="2026-12-23T09:00:00+01:00" modified="2026-12-23T11:45:00+01:00" />
   <layout kind="mindMap" horizontalSpacing="50" verticalSpacing="25" />
@@ -108,11 +108,37 @@ Elementos de `<node>`, en este orden:
 |---|---|---|
 | `<text>` | 1 | Texto del nodo (puede estar vacío; se conservan los espacios). |
 | `<notes>` | 0–1 | Notas. |
-| `<icon key="…"/>` | 0–1 | Icono asociado (clave del catálogo de iconos). |
+| `<icon key="…" …/>` | 0–1 | Icono asociado (véase *Imágenes e iconos*). |
+| `<image asset="…" …/>` | 0–1 | Desde la 1.5: imagen del nodo (véase *Imágenes e iconos*). |
 | `<style …/>` | 0–1 | Cambios locales sobre su estilo: solo los atributos que cambian (los mismos que `nodeType`, salvo `id` y `name`). Un `<style/>` vacío es un cambio local sin propiedades. |
 | `<links>` | 0–1 | Enlaces: `<link kind="url\|file\|node\|map" target="…" label="…"/>`. Con `kind="node"`, `target` es el GUID de otro nodo del mapa. |
 | `<branch>` | 0–1 | Rama que une el nodo con su padre (obligatoria en todos salvo en el central y en los nodos libres). |
 | `<node>` | 0–n | Hijos. |
+
+### Imágenes e iconos
+
+Desde la 1.5, un nodo puede mostrar una imagen y un icono además del texto. Un nodo «imagen» o «icono» es un nodo de texto simple con el texto vacío; uno libre en el lienzo, un nodo libre.
+
+`<icon key="…" color="…" size="…" placement="…"/>`:
+
+| Atributo | Obligatorio | Significado |
+|---|---|---|
+| `key` | Sí | Clave del icono: `biblioteca:nombre` (por ejemplo, `tabler:home`). Las claves sin `:` de versiones anteriores se conservan. |
+| `color` | No | Color propio del icono. Si falta, se dibuja con el color del texto del nodo. |
+| `size` | No | Lado del icono, de 8 a 512 (por defecto, 20). Fuera de rango se acota con un aviso. |
+| `placement` | No | Posición respecto al texto: `left` (por defecto), `right`, `top` o `bottom`. |
+
+`<image asset="…" naturalWidth="…" naturalHeight="…" width="…" height="…"/>` (después de `<icon>`):
+
+| Atributo | Obligatorio | Significado |
+|---|---|---|
+| `asset` | Sí | Nombre del adjunto, relativo a `assets/` (por ejemplo, `images/3f2a9c0d1e4b5a6c.png`). Un nombre no válido descarta la imagen con un aviso; si el adjunto falta, se conserva la referencia, se avisa y se dibuja un hueco. |
+| `naturalWidth`, `naturalHeight` | Sí | Tamaño original de la imagen (píxeles; en SVG, unidades del lienzo). |
+| `width`, `height` | Sí | Tamaño con el que se dibuja (de 8 a 4000 por lado). Siguen la proporción natural: si no, se corrige el alto con un aviso. Si falta uno, se calcula con el otro. |
+
+La imagen se dibuja encima y, debajo, el texto con el icono. SGMM guarda las imágenes en `assets/images/` con los 16 primeros caracteres de su huella SHA-256 como nombre (una imagen repetida se guarda una vez) y descarta al guardar las que ya no usa ningún nodo. Formatos: PNG, JPG, BMP, GIF (se ve el primer fotograma) y SVG básico.
+
+De cada icono usado se guarda una copia en `assets/icons/<biblioteca>/<nombre>.svg` (trazados `path` en una caja de 24 × 24, con `currentColor`), para que el mapa se vea igual en un equipo que no tenga ese icono. El lector la usa solo si el catálogo de iconos de la aplicación no tiene la clave.
 
 ### Disposición
 
@@ -147,7 +173,7 @@ El atributo `layout` de `<node>` (con los mismos valores) da a una rama su propi
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<styles schemaVersion="1.4" xmlns="urn:typsa:sgmm:tmm">
+<styles schemaVersion="1.5" xmlns="urn:typsa:sgmm:tmm">
   <settings background="#FFFFFFFF" menuTheme="system" selectionColor="#F28C28FF">
     <grid visible="false" spacing="20" color="#DCDCDCFF" snapToGrid="false" />
   </settings>
@@ -244,7 +270,7 @@ Toda paleta contiene los estilos integrados `nodo.central` (Central), `nodo.prin
 - Cada adjunto es una entrada `assets/<nombre>`, por ejemplo `assets/logo.png` o `assets/fotos/obra-01.jpg`.
 - Nombres válidos: hasta 200 caracteres, segmentos separados por `/` formados por letras ASCII, dígitos, `.`, `_` y `-`, sin segmentos vacíos ni `.` o `..`. Dos nombres que solo se diferencian en mayúsculas se consideran el mismo.
 - Los formatos ya comprimidos (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`) se guardan sin volver a comprimir.
-- El formato conserva los adjuntos byte a byte (`TmmDocument.Assets`). Por ahora el modelo de Core no hace referencia a ellos: cuando haya imágenes en los nodos, bastará con que el modelo guarde el nombre del adjunto, sin cambiar la versión del formato.
+- El formato conserva los adjuntos byte a byte (`TmmDocument.Assets`). Desde la 1.5, `<image asset="…">` hace referencia a ellos (véase *Imágenes e iconos*); los adjuntos que no son imágenes de nodos ni copias de iconos se conservan tal cual.
 
 ## Versiones
 
@@ -252,10 +278,10 @@ La versión del formato es `MAYOR.MENOR`:
 
 | Versión del archivo | Qué hace SGMM |
 |---|---|
-| Igual a la actual (1.4) | Lo abre. |
-| Menor posterior (1.5, 1.7…) | Lo abre con un aviso e ignora los datos que no reconoce. |
+| Igual a la actual (1.5) | Lo abre. |
+| Menor posterior (1.6, 1.8…) | Lo abre con un aviso e ignora los datos que no reconoce. |
 | Mayor posterior (2.0…) | No lo abre (`UnsupportedVersion`): hay que actualizar SGMM. |
-| Anterior (1.3, 1.2, 1.1, 1.0, 0.9…) | Lo convierte con la cadena de migradores (`IFormatMigrator`) hasta la versión actual. Si falta un eslabón, no lo abre. |
+| Anterior (1.4, 1.3, 1.2, 1.1, 1.0, 0.9…) | Lo convierte con la cadena de migradores (`IFormatMigrator`) hasta la versión actual. Si falta un eslabón, no lo abre. |
 | Ausente o mal escrita | No lo abre (`UnsupportedVersion`). |
 
 Reglas para cambiar el formato:
@@ -273,6 +299,7 @@ Reglas para cambiar el formato:
 | 1.2 | 0.8.0 | Tipos de conector completos (atributos marcados «1.2» en la tabla de `<connectorType>`), trazado `orgChart` y terminaciones `openArrow`, `closedArrow`, `diamond` y `square`. |
 | 1.4 | 0.12.0 | Disposición del mapa (`<layout>`) y disposición propia de las ramas (atributo `layout` de `<node>`). |
 | 1.3 | 0.11.0 | Nodos libres (`<floatingNodes>`), título de los grupos (`title`), un solo grupo por nodo, contorno `hull` y estilos de grupo con radio de esquina y letra del título. |
+| 1.5 | 0.13.0 | Imágenes en los nodos (`<image>`) y atributos `color`, `size` y `placement` de `<icon>`. |
 
 **Migración de la 1.0 a la 1.1** (`Migrator10To11`, sin avisos):
 
@@ -288,6 +315,8 @@ Reglas para cambiar el formato:
 **Migración de la 1.2 a la 1.3** (`Migrator12To13`, sin avisos): solo cambia los números de versión, porque la 1.3 únicamente añade datos opcionales. Si un nodo estaba en varios grupos (la 1.2 lo permitía), al abrir el archivo se conserva en el primero y se avisa (véase *Grupos*).
 
 **Migración de la 1.3 a la 1.4** (`Migrator13To14`, sin avisos): solo cambia los números de versión. Un archivo 1.3 no tiene `<layout>`, así que se abre con la disposición libre y ningún nodo cambia de sitio.
+
+**Migración de la 1.4 a la 1.5** (`Migrator14To15`, sin avisos): solo cambia los números de versión. Los iconos de los archivos anteriores conservan su clave y se dibujan con los valores por defecto (tamaño 20, a la izquierda, color del texto).
 
 ## Lectura tolerante
 
@@ -323,7 +352,7 @@ Al escribir, `TmmFile.Save` pone en `<metadata modified>` la hora actual en UTC 
 
 ## Validación
 
-Las pruebas de `tests/SGMM.Persistence.Tests` validan contra [tmm-1.4.xsd](tmm-1.4.xsd) las tres partes que escribe SGMM, con mapas de varios tamaños. El esquema comprueba además la integridad referencial dentro de `map.xml`: Ids de nodo únicos, conexiones y miembros de grupo que apuntan a nodos existentes, Ids de conector y de grupo únicos y que ningún nodo esté en dos grupos.
+Las pruebas de `tests/SGMM.Persistence.Tests` validan contra [tmm-1.5.xsd](tmm-1.5.xsd) las tres partes que escribe SGMM, con mapas de varios tamaños. El esquema comprueba además la integridad referencial dentro de `map.xml`: Ids de nodo únicos, conexiones y miembros de grupo que apuntan a nodos existentes, Ids de conector y de grupo únicos y que ningún nodo esté en dos grupos.
 
 Las bibliotecas `.tmmstyle` que escribe SGMM y los tres estilos de ejemplo se validan contra [tmmstyle-1.1.xsd](tmmstyle-1.1.xsd). El contenido de `<styles>` es ahora el tipo con nombre `stylesContent`, que comparten los dos esquemas; los documentos que cumplían `tmm-1.2.xsd` cumplen `tmm-1.3.xsd` salvo por el número de versión.
 
