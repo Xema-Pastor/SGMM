@@ -8,7 +8,10 @@ public enum LinkKind
     /// <summary>Dirección web.</summary>
     Url = 0,
 
-    /// <summary>Archivo o carpeta del sistema de archivos.</summary>
+    /// <summary>
+    /// Archivo o carpeta del sistema de archivos. La ruta de una carpeta termina en un separador
+    /// (véase <see cref="LinkTargets.IsFolder"/>), y una ruta relativa se toma desde la carpeta del mapa.
+    /// </summary>
     File = 1,
 
     /// <summary>Otro nodo del mismo mapa.</summary>

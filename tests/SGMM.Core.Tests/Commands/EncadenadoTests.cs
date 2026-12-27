@@ -53,6 +53,8 @@ public class EncadenadoTests
         Paso(new SetNodeIconCommand(mapa, [nuevo], i => i! with { Placement = IconPlacement.Right }, "Lugar del icono"));
         var icono = new AddFloatingNodeCommand(mapa, string.Empty, new Point2D(400, 400)) { Icon = new IconRef("tabler:star") };
         Paso(icono);
+        Paso(new SetNodeLinksCommand(mapa, nuevo, [LinkRef.ToExternal(LinkKind.File, @"..\Informes\"), LinkRef.ToNode(_arbol.A2.Id)], "Vínculo"));
+        Paso(new SetNodeLinksCommand(mapa, _arbol.B.Id, [LinkRef.ToExternal(LinkKind.Url, "https://www.typsa.com")], "Cambiar vínculo"));
         Paso(new DeleteNodesCommand(mapa, [_arbol.A1a.Id, _arbol.A2.Id]));
         Paso(new ReparentNodeCommand(mapa, _arbol.B.Id, _arbol.A.Id, index: 0));
         Paso(new DeleteNodesCommand(mapa, [_arbol.B.Id]));
