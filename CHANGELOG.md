@@ -7,6 +7,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.14.0] - 2026-12-27
+
 ### Añadido
 
 - Vínculos en los nodos: a una página web, a una carpeta local o de red (se abre en el Explorador de Windows), a un archivo (se abre con su aplicación predeterminada) o a otro nodo del mapa.
@@ -264,7 +266,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Integración continua en GitHub Actions (Windows).
 - Documentación: README, ADR 0001 de elección tecnológica, guía para GitHub y avisos de terceros.
 
-[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.13.0...HEAD
+[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.10.0...v0.11.0

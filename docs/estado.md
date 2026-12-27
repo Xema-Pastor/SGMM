@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-26 · Versión: **0.13.0**
+> Última actualización: 2026-12-27 · Versión: **0.14.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
@@ -510,5 +510,42 @@ Están detalladas en el [ADR 0004](adr/0004-imagenes-e-iconos.md). Esta fase **r
 - No se puede pegar una imagen desde el portapapeles.
 - Mientras se escribe el texto de un nodo con imagen, el cuadro de edición tapa la imagen.
 
+## Fase 13: vínculos ✅
+
+### Hecho (0.14.0)
+- **Core**:
+  - `SetNodeLinksCommand` cambia la lista de enlaces de un nodo como un paso de deshacer y comprueba los vínculos internos. Está incluido en las pruebas encadenadas.
+  - `LinkTargets`: vínculo efectivo de un nodo (su primer enlace o la primera URL del texto), detección de URL, rutas relativas a la carpeta del `.tmm`, carpetas (ruta que termina en separador), ejecutables y esquemas de URL seguros.
+- **Persistence**: sin cambios. El formato 1.0 ya guardaba los enlaces y sigue en la 1.5.
+- **App**:
+  - Insertar > Vínculo… (Ctrl+L, que deja de estar desactivado), Abrir vínculo y Quitar vínculo.
+  - Diálogo Insertar vínculo (`LinkDialogViewModel`, `LinkWindow`): página web, carpeta, archivo o nodo del mapa (con buscador), «Examinar…», ruta relativa o absoluta y una línea que muestra lo que se guardará.
+  - Apertura con `ILinkLauncher` / `ShellLinkLauncher` (`Process.Start` con `UseShellExecute`). Avisa si la ruta no existe y pide confirmación ante ejecutables y esquemas raros. Un vínculo interno selecciona el nodo y despliega su rama (`DocumentViewModel.Links.cs`).
+  - Lienzo: eslabón en la esquina superior derecha de los nodos con vínculo, ayuda emergente con el destino y Mayús + clic para abrir (`MapCanvas.Links.cs`).
+
+### Decisiones tomadas
+Están detalladas en el [ADR 0005](adr/0005-vinculos.md).
+
+| Decisión | Motivo |
+|---|---|
+| Una carpeta es un enlace `File` cuya ruta termina en separador | No cambia el formato, y el indicador sabe qué es sin consultar una unidad de red. |
+| La interfaz edita el primer enlace y conserva los demás | El modelo admite varios, pero Mayús + clic abre uno. |
+| Las URL del texto se detectan al dibujar y al abrir, sin guardarse como enlace | Si se borra la URL del texto, el vínculo desaparece, y escribir no crea pasos de deshacer ocultos. |
+| Ruta relativa a la carpeta del `.tmm` por defecto si el mapa está guardado; absoluta si está en otra unidad | Una carpeta de proyecto se puede mover o copiar entera sin romper los vínculos. |
+| Confirmación ante ejecutables y ante esquemas que no son `http`, `https`, `mailto` ni `ftp` | Un mapa recibido de otra persona no puede ejecutar nada con un clic. |
+| El indicador no cambia el tamaño del nodo | Las disposiciones automáticas y las medidas no cambian. |
+| Versión 0.14.0 | Funcionalidad nueva y compatible; el formato no cambia. |
+
+### Verificación
+- 0.14.0: `dotnet build` sin avisos y `dotnet test` con 1542 pruebas correctas (1439 en la 0.13.0). Cada commit de la fase compila y pasa sus pruebas por separado.
+- La aplicación arranca sin errores. Una prueba en un hilo STA crea la ventana del diálogo y dibuja el indicador.
+- Pendiente: que el responsable pruebe a mano el diálogo, la ayuda emergente, Mayús + clic con una web, una carpeta de red, un documento de Office, un ejecutable y un vínculo interno a una rama plegada.
+
+### Pendiente
+- «Guardar como» en otra carpeta no reescribe las rutas relativas, que dejan de apuntar a su destino.
+- Las URL escritas en el texto no se ven subrayadas.
+- La comprobación de que existe una ruta de red no disponible puede tardar unos segundos (la hace Windows).
+- El panel Propiedades no tiene una sección Vínculo: se gestiona desde el menú Insertar.
+
 ## Próximas fases (orientativo, según el plan de `interaccion_con_claude.md`)
-- Fases 13 y 14: vínculos (activa Insertar vínculo), impresión y exportación (activan Imprimir y Exportar).
+- Fase 14: impresión y exportación (activan Imprimir y Exportar).
