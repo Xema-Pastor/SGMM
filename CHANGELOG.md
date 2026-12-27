@@ -7,6 +7,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.15.0] - 2026-12-27
+
 ### Añadido
 
 - Archivo > Imprimir… (Ctrl+P) abre una vista previa propia. En ella se eligen el papel (A4, A3, A5, A2, Carta, Legal o Tabloide), la orientación (automática, vertical u horizontal) y los márgenes en milímetros. El mapa se puede ajustar a una página (se reduce, pero no se amplía por encima del tamaño real) o imprimir a una escala manual, repartido en las páginas que hagan falta. El encabezado (título editable y fecha) y el pie (número de página) son opcionales. «Imprimir…» abre el diálogo de Windows con el papel y la orientación ya elegidos, y deja imprimir solo algunas páginas.
@@ -276,7 +278,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Integración continua en GitHub Actions (Windows).
 - Documentación: README, ADR 0001 de elección tecnológica, guía para GitHub y avisos de terceros.
 
-[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.14.0...HEAD
+[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.11.0...v0.12.0

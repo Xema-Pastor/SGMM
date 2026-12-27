@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-27 · Versión: **0.14.0**
+> Última actualización: 2026-12-27 · Versión: **0.15.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
@@ -547,5 +547,45 @@ Están detalladas en el [ADR 0005](adr/0005-vinculos.md).
 - La comprobación de que existe una ruta de red no disponible puede tardar unos segundos (la hace Windows).
 - El panel Propiedades no tiene una sección Vínculo: se gestiona desde el menú Insertar.
 
+## Fase 14: impresión y exportación ✅
+
+### Hecho (0.15.0)
+- **Core, Layout y Persistence**: sin cambios. Imprimir y exportar no modifican el mapa, así que no hay comandos nuevos, y el formato sigue en la 1.5.
+- **App** (`Export/`):
+  - `MapSceneBuilder` dibuja el mapa o la selección en un `DrawingGroup` (`MapScene`) con los dibujantes del lienzo, sin selección ni cuadrícula y sin los descendientes de las ramas plegadas. También resuelve los vínculos (`ExportLinkTarget`).
+  - `RasterExporter`: PNG, JPG, BMP y TIFF con `RenderTargetBitmap`, de 24 a 1200 PPP, con fondo transparente en PNG. El límite es de 20 000 píxeles por lado y 100 millones de píxeles.
+  - `SvgExporter`: SVG propio que recorre el dibujo. El texto va como texto (o como trazados, si se elige) y los vínculos externos se pueden pulsar.
+  - `PdfExporter`: PDF vectorial de una página A4 o A3 con PDFsharp. El mapa se ajusta a la página, el texto se puede buscar y los vínculos a webs, archivos y otros nodos se pueden pulsar.
+  - Impresión: `PrintLayout` reparte el mapa en páginas, `PrintPageVisual` dibuja cada una (vista previa y `FixedDocument`) y `IMapPrinter` / `WpfMapPrinter` imprime con `PrintDialog`.
+  - Archivo > Imprimir… (Ctrl+P): vista previa (`PrintPreviewViewModel`, `PrintPreviewWindow`) con papel, orientación, márgenes, ajustar a una página o escala manual, y encabezado y pie.
+  - Archivo > Exportar… (Ctrl+E): diálogo (`ExportDialogViewModel`, `ExportWindow`) y guardado a través de un archivo temporal (`MapExporter.ExportToFile`). La sesión recuerda las últimas opciones de exportación e impresión.
+- **Dependencia**: PDFsharp-WPF 6.2.4 (MIT), registrada en [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
+
+### Decisiones tomadas
+Están detalladas en el [ADR 0006](adr/0006-exportacion-pdf.md). El plan lo llamaba 0003, pero ese número ya estaba ocupado.
+
+| Decisión | Motivo |
+|---|---|
+| **PDFsharp fijado en la 6.2.4** | Es la última versión con licencia MIT. Desde la 6.5.0 la licencia es AGPL-3.0 o comercial. No se debe actualizar sin revisar la licencia. |
+| Un único dibujo del mapa para todos los formatos | Lo exportado se ve igual que el lienzo, y las formas o estilos nuevos llegan solos. |
+| El texto del SVG y del PDF se escribe como texto, en la posición que le dio WPF | Se puede buscar y copiar, y las líneas no se desplazan. |
+| «Ajustar» reduce el mapa, pero no lo amplía por encima del tamaño real | Un mapa pequeño no sale con letra enorme. Para ampliarlo está la escala manual de la impresión. |
+| Los vínculos exportados siguen las precauciones del ADR 0005, sin preguntar | No se exportan ejecutables ni esquemas raros. Las rutas se escriben absolutas (`file:///`). |
+| Imprimir y exportar no son comandos de dominio | No cambian el mapa ni añaden pasos de deshacer. |
+| Versión 0.15.0 | Funcionalidad nueva y compatible; el formato no cambia. |
+
+### Verificación
+- 0.15.0: `dotnet build` sin avisos y `dotnet test` con 1618 pruebas correctas (1542 en la 0.14.0). Cada commit de la fase compila y pasa sus pruebas por separado.
+- Las pruebas comprueban el tamaño en píxeles y los PPP de las imágenes en los cuatro formatos, la transparencia del PNG, que el SVG es XML válido con texto y vínculos, y que el PDF tiene la página elegida, la fuente incrustada y los vínculos. También exportan los mapas de ejemplo a todos los formatos y comprueban el reparto en páginas, los dos ViewModels y que las dos ventanas se crean.
+- Se revisaron a ojo el PNG, el PDF y una página impresa de `samples/ejemplo.tmm` y de los archivos de compatibilidad (con grupos, iconos y discontinuos): coinciden con el lienzo. La aplicación arranca con PDFsharp.
+- Pendiente: que el responsable pruebe a mano la impresión en una impresora real, los vínculos del PDF en Acrobat y en Edge, y el SVG en un navegador y en Inkscape.
+
+### Pendiente
+- Los vínculos a otro nodo no se exportan en el SVG; en el PDF sí.
+- «Incluir la fecha» de la impresión no se recuerda de una impresión a la siguiente.
+- La vista previa dibuja todas las páginas a la vez: con escalas extremas (hasta 500 páginas) puede ir lenta.
+- PDFsharp 6.2 no recibirá más versiones MIT: un fallo grave obligaría a corregir una copia propia o a cambiar de biblioteca.
+- La opacidad de los grupos de dibujo no pasa al PDF (el lienzo no la usa hoy).
+
 ## Próximas fases (orientativo, según el plan de `interaccion_con_claude.md`)
-- Fase 14: impresión y exportación (activan Imprimir y Exportar).
+- Fase 15: preparar las funciones futuras (validación de acceso, plantillas de nodos y bibliotecas de formas), sin activarlas.
