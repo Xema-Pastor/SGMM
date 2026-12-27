@@ -24,6 +24,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Exportación a PDF vectorial (MIT; véanse THIRD-PARTY-NOTICES.md y el ADR 0006). Su licencia se copia junto al ejecutable. -->
+    <PackageReference Include="PDFsharp-WPF" />
+    <None Include="Export\PdfSharp\LICENSE" Link="licencias\pdfsharp-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SGMM.Core\SGMM.Core.csproj" />
     <ProjectReference Include="..\SGMM.Layout\SGMM.Layout.csproj" />
     <ProjectReference Include="..\SGMM.Persistence\SGMM.Persistence.csproj" />

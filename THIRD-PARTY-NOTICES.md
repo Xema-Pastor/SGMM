@@ -6,6 +6,7 @@ SGMM usa el mínimo posible de dependencias externas. Solo se admiten licencias 
 
 | Paquete | Versión | Licencia | Ámbito | ¿Se distribuye? |
 |---|---|---|---|---|
+| PDFsharp-WPF | 6.2.4 | MIT | Aplicación (`SGMM.App`): exportación a PDF | Sí |
 | xunit.v3 | 4.0.4 | Apache 2.0 | Solo pruebas | No |
 
 Recursos de terceros incluidos en la aplicación (no son paquetes NuGet ni código):
@@ -13,6 +14,53 @@ Recursos de terceros incluidos en la aplicación (no son paquetes NuGet ni códi
 | Recurso | Versión | Licencia | Ámbito | ¿Se distribuye? |
 |---|---|---|---|---|
 | Tabler Icons (iconos de contorno) | 3.62.0 | MIT | Aplicación (`SGMM.App`) | Sí: 250 iconos incluidos; el resto, descarga opcional |
+
+---
+
+## PDFsharp-WPF
+
+- **Proyecto:** PDFsharp, https://docs.pdfsharp.net/
+- **Repositorio:** https://github.com/empira/PDFsharp (etiqueta `v6.2.4`)
+- **Paquete:** `PDFsharp-WPF` 6.2.4 de NuGet (licencia `MIT` en su `.nuspec`), la compilación de PDFsharp para WPF.
+- **Licencia:** MIT (texto completo más abajo; también en `src/SGMM.App/Export/PdfSharp/LICENSE`, que se copia junto al ejecutable como `licencias/pdfsharp-LICENSE.txt`)
+- **Copyright:** (c) 2001-2026 empira Software GmbH, Troisdorf (Cologne Area), Germany
+- **Usado en:** `src/SGMM.App/Export/PdfExporter.cs`, solo para Archivo > Exportar > PDF.
+- **Justificación:** la fase 14 pide un PDF vectorial con vínculos que se puedan pulsar. La biblioteca base de .NET no escribe PDF (WPF solo imprime a XPS o a una impresora, y «Microsoft Print to PDF» rasteriza y pierde los vínculos). Escribir un generador de PDF propio con fuentes incrustadas no compensa. La compilación para WPF dibuja directamente las geometrías (`PathGeometry`), fuentes (`Typeface`) e imágenes (`BitmapSource`) de WPF, que son las que usa el lienzo, sin un resolvedor de fuentes aparte. Decisión registrada en el [ADR 0006](docs/adr/0006-exportacion-pdf.md).
+- **⚠️ Versión fijada por la licencia:** **6.2.4 es la última versión con licencia MIT.** Desde la 6.5.0 (diciembre de 2026) PDFsharp se publica con licencia dual AGPL-3.0 o comercial, que el proyecto no admite. No se debe actualizar sin revisar antes la licencia de la versión nueva.
+- **Dependencias transitivas** (se distribuyen con la aplicación):
+
+  | Paquete | Versión | Licencia |
+  |---|---|---|
+  | Microsoft.Extensions.Logging.Abstractions | 8.0.3 | MIT |
+  | Microsoft.Extensions.DependencyInjection.Abstractions | 8.0.2 | MIT |
+
+  `System.Security.Cryptography.Pkcs`, que también figura entre sus dependencias, ya forma parte de .NET 10 y no se descarga. El paquete incluye además otros ensamblados de PDFsharp (`PdfSharp.Charting`, `PdfSharp.BarCodes`, `PdfSharp.Quality`, `PdfSharp.Snippets`…), con la misma licencia, que SGMM no usa.
+
+```text
+Copyright (c) 2001-2026 empira Software GmbH, Troisdorf (Cologne Area), Germany
+
+http://docs.pdfsharp.net
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
 
 ---
 
