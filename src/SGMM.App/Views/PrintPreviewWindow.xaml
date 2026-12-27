@@ -1,0 +1,148 @@
+<Window x:Class="SGMM.App.Views.PrintPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:SGMM.App.ViewModels"
+        xmlns:export="clr-namespace:SGMM.App.Export"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:PrintPreviewViewModel}"
+        Title="Imprimir: vista previa"
+        Width="1060"
+        Height="720"
+        MinWidth="720"
+        MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+
+    <Window.Resources>
+        <Style x:Key="DialogButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinWidth" Value="88" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,8,6" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Field" TargetType="Control">
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="NumberBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Width" Value="56" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Section" TargetType="GroupBox" BasedOn="{StaticResource {x:Type GroupBox}}">
+            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="Padding" Value="8,6,8,2" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Opciones de página. -->
+        <ScrollViewer DockPanel.Dock="Left" Width="290" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="14,14,10,14">
+                <GroupBox Header="Papel" Style="{StaticResource Section}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Label Style="{StaticResource FieldLabel}" Content="_Tamaño:" Target="{Binding ElementName=PaperBox}" />
+                        <ComboBox x:Name="PaperBox" Grid.Column="1" Style="{StaticResource Field}"
+                                  ItemsSource="{Binding Papers}" SelectedItem="{Binding SelectedPaper}" />
+                        <Label Grid.Row="1" Style="{StaticResource FieldLabel}" Content="_Orientación:" Target="{Binding ElementName=OrientationBox}" />
+                        <ComboBox x:Name="OrientationBox" Grid.Row="1" Grid.Column="1" Style="{StaticResource Field}"
+                                  ItemsSource="{Binding Orientations}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedOrientation}" />
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Header="Márgenes (mm)" Style="{StaticResource Section}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Label Style="{StaticResource FieldLabel}" Content="_Superior:" Target="{Binding ElementName=TopBox}" />
+                        <TextBox x:Name="TopBox" Grid.Column="1" Style="{StaticResource NumberBox}" Text="{Binding MarginTop, UpdateSourceTrigger=LostFocus}" />
+                        <Label Grid.Column="2" Style="{StaticResource FieldLabel}" Content="_Inferior:" Target="{Binding ElementName=BottomBox}" />
+                        <TextBox x:Name="BottomBox" Grid.Column="3" Style="{StaticResource NumberBox}" Text="{Binding MarginBottom, UpdateSourceTrigger=LostFocus}" />
+                        <Label Grid.Row="1" Style="{StaticResource FieldLabel}" Content="I_zquierdo:" Target="{Binding ElementName=LeftBox}" />
+                        <TextBox x:Name="LeftBox" Grid.Row="1" Grid.Column="1" Style="{StaticResource NumberBox}" Text="{Binding MarginLeft, UpdateSourceTrigger=LostFocus}" />
+                        <Label Grid.Row="1" Grid.Column="2" Style="{StaticResource FieldLabel}" Content="_Derecho:" Target="{Binding ElementName=RightBox}" />
+                        <TextBox x:Name="RightBox" Grid.Row="1" Grid.Column="3" Style="{StaticResource NumberBox}" Text="{Binding MarginRight, UpdateSourceTrigger=LostFocus}" />
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Header="Escala" Style="{StaticResource Section}">
+                    <StackPanel>
+                        <RadioButton Content="_Ajustar a una página" GroupName="Scale" Margin="0,0,0,6" IsChecked="{Binding FitToPage}"
+                                     ToolTip="Reduce el mapa para que quepa en una página (no lo amplía por encima del tamaño real)." />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <RadioButton x:Name="ManualOption" Content="_Escala:" GroupName="Scale" VerticalAlignment="Center" IsChecked="{Binding ManualScale}"
+                                         ToolTip="Tamaño del mapa respecto al real; si no cabe, se reparte en varias páginas." />
+                            <TextBox Width="56" Margin="8,0,4,0" VerticalContentAlignment="Center"
+                                     IsEnabled="{Binding ManualScale}" Text="{Binding ScalePercent, UpdateSourceTrigger=LostFocus}" />
+                            <TextBlock Text="%" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="Encabezado y pie" Style="{StaticResource Section}">
+                    <StackPanel>
+                        <CheckBox Content="E_ncabezado con el título:" Margin="0,0,0,4" IsChecked="{Binding ShowHeader}" />
+                        <TextBox Margin="20,0,0,6" IsEnabled="{Binding ShowHeader}" Text="{Binding HeaderTitle, UpdateSourceTrigger=LostFocus}" />
+                        <CheckBox Content="Incluir la _fecha" Margin="20,0,0,6" IsEnabled="{Binding ShowHeader}" IsChecked="{Binding ShowDate}" />
+                        <CheckBox Content="_Pie con el número de página" Margin="0,0,0,6" IsChecked="{Binding ShowFooter}" />
+                    </StackPanel>
+                </GroupBox>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Resumen, zoom y botones. -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="10,8,14,14" LastChildFill="False">
+            <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Text="{Binding Summary}" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}"
+                    Content="Cerrar" IsCancel="True" Command="{Binding CloseCommand}" />
+            <Button x:Name="PrintButton" DockPanel.Dock="Right" Style="{StaticResource DialogButton}"
+                    Content="_Imprimir…" Command="{Binding PrintCommand}" />
+            <Slider x:Name="ZoomSlider" DockPanel.Dock="Right" Width="140" Margin="0,0,16,0" VerticalAlignment="Center"
+                    Minimum="120" Maximum="900" Value="300" ToolTip="Tamaño de las páginas en la vista previa"
+                    AutomationProperties.Name="Tamaño de la vista previa" />
+        </DockPanel>
+
+        <!-- Páginas. -->
+        <ScrollViewer Background="#FFE3E3E3" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Pages}" Margin="10">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type export:PrintPageContent}">
+                        <Border Margin="8" Background="White" BorderBrush="#FF9A9A9A" BorderThickness="1">
+                            <Viewbox Width="{Binding Value, ElementName=ZoomSlider}" Stretch="Uniform">
+                                <export:PrintPageVisual Content="{Binding}" />
+                            </Viewbox>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

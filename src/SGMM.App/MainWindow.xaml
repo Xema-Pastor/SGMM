@@ -76,10 +76,8 @@
                 <MenuItem Header="_Guardar" InputGestureText="{Binding Gestures[Save]}" Command="{Binding SaveCommand}" />
                 <MenuItem Header="Guardar _como…" InputGestureText="{Binding Gestures[SaveAs]}" Command="{Binding SaveAsCommand}" />
                 <Separator />
-                <MenuItem Header="_Imprimir…" InputGestureText="{Binding Gestures[Print]}" Command="{Binding NotAvailableCommand}"
-                          ToolTip="Disponible en una versión posterior." ToolTipService.ShowOnDisabled="True" />
-                <MenuItem Header="_Exportar…" InputGestureText="{Binding Gestures[Export]}" Command="{Binding NotAvailableCommand}"
-                          ToolTip="Disponible en una versión posterior." ToolTipService.ShowOnDisabled="True" />
+                <MenuItem Header="_Imprimir…" InputGestureText="{Binding Gestures[Print]}" Command="{Binding PrintCommand}" />
+                <MenuItem Header="_Exportar…" InputGestureText="{Binding Gestures[Export]}" Command="{Binding ExportCommand}" />
                 <Separator />
                 <!-- Alt+F4 es del sistema: no está en el registro de atajos ni se puede cambiar. -->
                 <MenuItem Header="_Salir" InputGestureText="Alt+F4" Command="{Binding ExitCommand}" />

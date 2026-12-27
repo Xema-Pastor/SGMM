@@ -136,8 +136,8 @@ public sealed class CommandRegistry
             new(CommandIds.Open, Archivo, "Abrir", Global, Keys(K(Key.O, Ctrl))),
             new(CommandIds.Save, Archivo, "Guardar", Global, Keys(K(Key.S, Ctrl))),
             new(CommandIds.SaveAs, Archivo, "Guardar como", Global, Keys(K(Key.S, CtrlShift))),
-            new(CommandIds.Print, Archivo, "Imprimir", Global, Keys(K(Key.P, Ctrl)), IsAvailable: false),
-            new(CommandIds.Export, Archivo, "Exportar", Global, Keys(K(Key.E, Ctrl)), IsAvailable: false),
+            new(CommandIds.Print, Archivo, "Imprimir", Global, Keys(K(Key.P, Ctrl))),
+            new(CommandIds.Export, Archivo, "Exportar", Global, Keys(K(Key.E, Ctrl))),
 
             new(CommandIds.Undo, Edicion, "Deshacer", Map, Keys(K(Key.Z, Ctrl))),
             new(CommandIds.Redo, Edicion, "Rehacer", Map, Keys(K(Key.Y, Ctrl), K(Key.Z, CtrlShift))),

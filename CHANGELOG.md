@@ -7,6 +7,16 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Archivo > Imprimir… (Ctrl+P) abre una vista previa propia. En ella se eligen el papel (A4, A3, A5, A2, Carta, Legal o Tabloide), la orientación (automática, vertical u horizontal) y los márgenes en milímetros. El mapa se puede ajustar a una página (se reduce, pero no se amplía por encima del tamaño real) o imprimir a una escala manual, repartido en las páginas que hagan falta. El encabezado (título editable y fecha) y el pie (número de página) son opcionales. «Imprimir…» abre el diálogo de Windows con el papel y la orientación ya elegidos, y deja imprimir solo algunas páginas.
+- Archivo > Exportar… (Ctrl+E) guarda el mapa entero o solo la selección:
+  - Como imagen PNG, JPG, BMP o TIFF, a la resolución elegida (de 24 a 1200 PPP). El diálogo muestra el tamaño en píxeles. El PNG puede tener el fondo transparente.
+  - Como dibujo vectorial SVG, con el texto como texto o convertido en trazados, y con los vínculos a webs y archivos que se pueden pulsar.
+  - Como PDF vectorial de una página A4 o A3 (orientación automática, vertical u horizontal y margen a elegir). El mapa se ajusta solo a la página. El texto se puede buscar y copiar, y los vínculos se pueden pulsar: los de webs y archivos abren su destino, y los de otro nodo llevan a él.
+- Lo impreso y lo exportado se ve igual que el lienzo, sin la selección ni la cuadrícula. Las ramas plegadas salen plegadas, con su indicador.
+- Primera dependencia que se distribuye con la aplicación: PDFsharp-WPF 6.2.4 (licencia MIT), solo para el PDF. Véanse THIRD-PARTY-NOTICES.md y el [ADR 0006](docs/adr/0006-exportacion-pdf.md).
+
 ## [0.14.0] - 2026-12-27
 
 ### Añadido

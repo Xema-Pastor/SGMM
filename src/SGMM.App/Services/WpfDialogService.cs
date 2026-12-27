@@ -188,6 +188,48 @@ public sealed class WpfDialogService(Func<Window?> owner) : IDialogService
         return ColorDialog.Show(handle, initial);
     }
 
+    /// <inheritdoc />
+    public bool ShowExport(ExportDialogViewModel viewModel) => ShowDialog(new ExportWindow(viewModel));
+
+    /// <inheritdoc />
+    public string? AskExportPath(Export.ExportFormat format, string suggestedFileName, string? initialDirectory)
+    {
+        var extension = Export.MapExporter.ExtensionOf(format);
+        var description = format switch
+        {
+            Export.ExportFormat.Png => "Imagen PNG",
+            Export.ExportFormat.Jpeg => "Imagen JPEG",
+            Export.ExportFormat.Bmp => "Imagen BMP",
+            Export.ExportFormat.Tiff => "Imagen TIFF",
+            Export.ExportFormat.Svg => "Dibujo SVG",
+            _ => "Documento PDF",
+        };
+        var patterns = format switch
+        {
+            Export.ExportFormat.Jpeg => "*.jpg;*.jpeg",
+            Export.ExportFormat.Tiff => "*.tif;*.tiff",
+            _ => "*" + extension,
+        };
+        var dialog = new SaveFileDialog
+        {
+            Filter = $"{description} ({patterns})|{patterns}|Todos los archivos (*.*)|*.*",
+            Title = "Exportar",
+            FileName = suggestedFileName,
+            DefaultExt = extension,
+            AddExtension = true,
+            OverwritePrompt = true,
+        };
+        if (!string.IsNullOrEmpty(initialDirectory) && System.IO.Directory.Exists(initialDirectory))
+        {
+            dialog.InitialDirectory = initialDirectory;
+        }
+
+        return dialog.ShowDialog(_activeWindow ?? owner()) == true ? dialog.FileName : null;
+    }
+
+    /// <inheritdoc />
+    public bool ShowPrintPreview(PrintPreviewViewModel viewModel) => ShowDialog(new PrintPreviewWindow(viewModel));
+
     private bool ShowDialog(Window window)
     {
         var previous = _activeWindow;

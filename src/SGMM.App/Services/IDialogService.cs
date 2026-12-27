@@ -123,4 +123,21 @@ public interface IDialogService
     /// <param name="initialDirectory">Carpeta inicial, si se conoce.</param>
     /// <returns>La ruta elegida, o <see langword="null"/> si cancela.</returns>
     string? AskLinkFilePath(string? initialDirectory);
+
+    /// <summary>Muestra el diálogo Exportar y espera a que se cierre.</summary>
+    /// <param name="viewModel">ViewModel del diálogo.</param>
+    /// <returns><see langword="true"/> si el usuario acepta.</returns>
+    bool ShowExport(ViewModels.ExportDialogViewModel viewModel);
+
+    /// <summary>Pide al usuario dónde guardar el archivo exportado.</summary>
+    /// <param name="format">Formato (decide el filtro y la extensión).</param>
+    /// <param name="suggestedFileName">Nombre propuesto, sin extensión.</param>
+    /// <param name="initialDirectory">Carpeta inicial, si se conoce.</param>
+    /// <returns>La ruta elegida, o <see langword="null"/> si cancela.</returns>
+    string? AskExportPath(Export.ExportFormat format, string suggestedFileName, string? initialDirectory);
+
+    /// <summary>Muestra la vista previa de impresión y espera a que se cierre.</summary>
+    /// <param name="viewModel">ViewModel de la vista previa.</param>
+    /// <returns><see langword="true"/> si se ha impreso.</returns>
+    bool ShowPrintPreview(ViewModels.PrintPreviewViewModel viewModel);
 }

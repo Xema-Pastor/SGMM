@@ -16,7 +16,7 @@ namespace SGMM.App.ViewModels;
 /// <summary>
 /// ViewModel de la ventana principal: archivos, documento abierto, zoom y barra de estado.
 /// </summary>
-public sealed class MainViewModel : ObservableObject
+public sealed partial class MainViewModel : ObservableObject
 {
     /// <summary>Zoom mínimo (10 %).</summary>
     public const double MinZoom = 0.1;
@@ -37,6 +37,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly StyleLibraryStore _styleLibraries;
     private readonly MediaServices _media;
     private readonly ILinkLauncher _links;
+    private readonly IMapPrinter _printer;
     private DocumentViewModel _document;
     private SelectionFormatViewModel _selectionFormat;
     private SelectionMediaViewModel _selectionMedia;
@@ -52,6 +53,7 @@ public sealed class MainViewModel : ObservableObject
     /// <param name="styleLibraries">Bibliotecas de estilos (Formato &gt; Estilos) y la predeterminada para los mapas nuevos.</param>
     /// <param name="media">Imágenes e iconos; por defecto, ninguno.</param>
     /// <param name="links">Apertura de los vínculos; por defecto, ninguna.</param>
+    /// <param name="printer">Impresión; por defecto, con el diálogo de impresión de Windows.</param>
     public MainViewModel(
         IDialogService dialogs,
         RecentFilesStore recentFiles,
@@ -60,10 +62,12 @@ public sealed class MainViewModel : ObservableObject
         StyleOptions styleOptions,
         StyleLibraryStore styleLibraries,
         MediaServices? media = null,
-        ILinkLauncher? links = null)
+        ILinkLauncher? links = null,
+        IMapPrinter? printer = null)
     {
         _media = media ?? MediaServices.None;
         _links = links ?? NoLinkLauncher.Instance;
+        _printer = printer ?? new WpfMapPrinter();
         ArgumentNullException.ThrowIfNull(styleOptions);
         _styleOptions = styleOptions;
         ArgumentNullException.ThrowIfNull(styleLibraries);
@@ -97,7 +101,8 @@ public sealed class MainViewModel : ObservableObject
         FitToWindowCommand = new RelayCommand(() => FitToWindowRequested?.Invoke(this, EventArgs.Empty));
         AboutCommand = new RelayCommand(ShowAbout);
         KeyboardShortcutsCommand = new RelayCommand(ShowKeyboardShortcuts);
-        NotAvailableCommand = new RelayCommand(() => { }, () => false);
+        PrintCommand = new RelayCommand(Print);
+        ExportCommand = new RelayCommand(Export);
         NodeTypesCommand = new RelayCommand(() => Document.EditNodeTypes(_styleOptions));
         ConnectorTypesCommand = new RelayCommand(() => Document.EditConnectorTypes(_styleOptions));
         GroupTypesCommand = new RelayCommand(() => Document.EditGroupTypes(_styleOptions));
@@ -273,8 +278,11 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Tema de la interfaz del documento abierto (se guarda en su configuración general).</summary>
     public MenuTheme Theme => Document.Theme;
 
-    /// <summary>Opciones que llegarán en una versión posterior (imprimir, exportar): siempre desactivado.</summary>
-    public RelayCommand NotAvailableCommand { get; }
+    /// <summary>Archivo &gt; Imprimir: vista previa con la configuración de página.</summary>
+    public RelayCommand PrintCommand { get; }
+
+    /// <summary>Archivo &gt; Exportar: imagen, SVG o PDF.</summary>
+    public RelayCommand ExportCommand { get; }
 
     /// <summary>Comando que ejecuta cada entrada del registro de atajos, con el documento abierto ahora.</summary>
     /// <param name="commandId">Identificador del registro (<see cref="CommandIds"/>).</param>
@@ -322,7 +330,8 @@ public sealed class MainViewModel : ObservableObject
         CommandIds.KeyboardShortcuts => KeyboardShortcutsCommand,
         CommandIds.About => AboutCommand,
         CommandIds.InsertLink => Document.InsertLinkCommand,
-        CommandIds.Print or CommandIds.Export => NotAvailableCommand,
+        CommandIds.Print => PrintCommand,
+        CommandIds.Export => ExportCommand,
         _ => null,
     };
 

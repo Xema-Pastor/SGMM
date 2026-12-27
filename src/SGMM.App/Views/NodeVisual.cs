@@ -93,13 +93,13 @@ internal sealed class NodeVisual(Guid nodeId) : DrawingVisual
 
     // Sobre la esquina superior derecha, medio fuera del nodo: no tapa el texto y no cambia su tamaño
     // (las disposiciones automáticas no lo tienen en cuenta).
-    private static Rect LinkBadgeRect(Rect node)
+    internal static Rect LinkBadgeRect(Rect node)
     {
         var center = new Point(node.Right - (LinkBadgeRadius / 2), node.Top + (LinkBadgeRadius / 2));
         return new Rect(center.X - LinkBadgeRadius, center.Y - LinkBadgeRadius, 2 * LinkBadgeRadius, 2 * LinkBadgeRadius);
     }
 
-    private static void DrawLinkBadge(DrawingContext dc, Rect badge)
+    internal static void DrawLinkBadge(DrawingContext dc, Rect badge)
     {
         var center = new Point(badge.Left + (badge.Width / 2), badge.Top + (badge.Height / 2));
         dc.DrawEllipse(NodeAppearance.LinkBadgeFill, NodeAppearance.LinkBadgeBorder, center, LinkBadgeRadius, LinkBadgeRadius);
@@ -109,14 +109,14 @@ internal sealed class NodeVisual(Guid nodeId) : DrawingVisual
         dc.Pop();
     }
 
-    private static Rect BadgeRect(Rect node, bool onLeft)
+    internal static Rect BadgeRect(Rect node, bool onLeft)
     {
         var centerX = onLeft ? node.Left - BadgeGap - BadgeRadius : node.Right + BadgeGap + BadgeRadius;
         var centerY = node.Top + (node.Height / 2);
         return new Rect(centerX - BadgeRadius, centerY - BadgeRadius, 2 * BadgeRadius, 2 * BadgeRadius);
     }
 
-    private static void DrawBadge(DrawingContext dc, Rect badge, int count, double pixelsPerDip)
+    internal static void DrawBadge(DrawingContext dc, Rect badge, int count, double pixelsPerDip)
     {
         var center = new Point(badge.Left + (badge.Width / 2), badge.Top + (badge.Height / 2));
         var label = count > 99 ? "99+" : count.ToString(CultureInfo.CurrentCulture);

@@ -179,6 +179,21 @@ public sealed class ShortcutsViewModelTests : IDisposable
     [Fact]
     public void Rows_LasFuncionesFuturasLoIndican()
     {
-        Assert.Equal("Disponible en una versión posterior", _vm.Rows.Single(r => r.Id == CommandIds.Print).Status);
+        var registro = new CommandRegistry(
+        [
+            new("Actual", "Archivo", "Actual", ShortcutScope.Global, []),
+            new("Futura", "Archivo", "Futura", ShortcutScope.Global, [], IsAvailable: false),
+        ]);
+        var modelo = new ShortcutsViewModel(new KeyMap(registro), _almacen, _dialogos);
+
+        Assert.Equal(string.Empty, modelo.Rows.Single(r => r.Id == "Actual").Status);
+        Assert.Equal("Disponible en una versión posterior", modelo.Rows.Single(r => r.Id == "Futura").Status);
+    }
+
+    [Fact]
+    public void Rows_ImprimirYExportarEstanDisponibles()
+    {
+        Assert.Equal(string.Empty, _vm.Rows.Single(r => r.Id == CommandIds.Print).Status);
+        Assert.Equal(string.Empty, _vm.Rows.Single(r => r.Id == CommandIds.Export).Status);
     }
 }

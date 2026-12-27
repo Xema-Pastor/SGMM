@@ -109,4 +109,16 @@ internal sealed class DialogosDePrueba : IDialogService
     public bool ShowLink(LinkDialogViewModel viewModel) => EnVinculo?.Invoke(viewModel) ?? false;
 
     public string? AskLinkFilePath(string? initialDirectory) => ArchivoDeVinculo;
+
+    /// <summary>Lo que hace el «usuario» en el diálogo Exportar; devuelve si acepta.</summary>
+    public Func<ExportDialogViewModel, bool>? EnExportar { get; set; }
+
+    /// <summary>Archivo que se elige al exportar el mapa; <see langword="null"/> = el usuario cancela.</summary>
+    public string? RutaDeExportacion { get; set; }
+
+    public bool ShowExport(ExportDialogViewModel viewModel) => EnExportar?.Invoke(viewModel) ?? false;
+
+    public string? AskExportPath(SGMM.App.Export.ExportFormat format, string suggestedFileName, string? initialDirectory) => RutaDeExportacion;
+
+    public bool ShowPrintPreview(PrintPreviewViewModel viewModel) => false;
 }

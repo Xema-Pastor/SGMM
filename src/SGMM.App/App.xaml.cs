@@ -39,7 +39,8 @@ public partial class App : Application
             CreateStyleOptions(),
             new StyleLibraryStore(ExampleStyleLibraries.Load()),
             CreateMediaServices(),
-            new ShellLinkLauncher());
+            new ShellLinkLauncher(),
+            new WpfMapPrinter());
         var window = new MainWindow(viewModel);
         MainWindow = window;
         window.Show();

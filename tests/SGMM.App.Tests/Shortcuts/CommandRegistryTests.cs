@@ -67,11 +67,11 @@ public class CommandRegistryTests
     }
 
     [Fact]
-    public void CreateDefault_LasFuncionesFuturasEstanMarcadas()
+    public void CreateDefault_ImprimirYExportarEstanDisponibles()
     {
         var futuras = _registro.All.Where(d => !d.IsAvailable).Select(d => d.Id);
 
-        Assert.Equal([CommandIds.Print, CommandIds.Export], futuras);
+        Assert.Empty(futuras);
     }
 
     [Fact]
