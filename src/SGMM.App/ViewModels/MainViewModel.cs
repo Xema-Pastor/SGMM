@@ -36,6 +36,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly StyleOptions _styleOptions;
     private readonly StyleLibraryStore _styleLibraries;
     private readonly MediaServices _media;
+    private readonly ILinkLauncher _links;
     private DocumentViewModel _document;
     private SelectionFormatViewModel _selectionFormat;
     private SelectionMediaViewModel _selectionMedia;
@@ -50,6 +51,7 @@ public sealed class MainViewModel : ObservableObject
     /// <param name="styleOptions">Formas y fuentes para el editor de tipos de nodo.</param>
     /// <param name="styleLibraries">Bibliotecas de estilos (Formato &gt; Estilos) y la predeterminada para los mapas nuevos.</param>
     /// <param name="media">Imágenes e iconos; por defecto, ninguno.</param>
+    /// <param name="links">Apertura de los vínculos; por defecto, ninguna.</param>
     public MainViewModel(
         IDialogService dialogs,
         RecentFilesStore recentFiles,
@@ -57,9 +59,11 @@ public sealed class MainViewModel : ObservableObject
         KeyMapStore keyMapStore,
         StyleOptions styleOptions,
         StyleLibraryStore styleLibraries,
-        MediaServices? media = null)
+        MediaServices? media = null,
+        ILinkLauncher? links = null)
     {
         _media = media ?? MediaServices.None;
+        _links = links ?? NoLinkLauncher.Instance;
         ArgumentNullException.ThrowIfNull(styleOptions);
         _styleOptions = styleOptions;
         ArgumentNullException.ThrowIfNull(styleLibraries);
@@ -269,7 +273,7 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Tema de la interfaz del documento abierto (se guarda en su configuración general).</summary>
     public MenuTheme Theme => Document.Theme;
 
-    /// <summary>Opciones que llegarán en una versión posterior (imprimir, exportar, vínculos): siempre desactivado.</summary>
+    /// <summary>Opciones que llegarán en una versión posterior (imprimir, exportar): siempre desactivado.</summary>
     public RelayCommand NotAvailableCommand { get; }
 
     /// <summary>Comando que ejecuta cada entrada del registro de atajos, con el documento abierto ahora.</summary>
@@ -317,7 +321,8 @@ public sealed class MainViewModel : ObservableObject
         CommandIds.LayoutSpacing => Document.LayoutSpacingCommand,
         CommandIds.KeyboardShortcuts => KeyboardShortcutsCommand,
         CommandIds.About => AboutCommand,
-        CommandIds.Print or CommandIds.Export or CommandIds.InsertLink => NotAvailableCommand,
+        CommandIds.InsertLink => Document.InsertLinkCommand,
+        CommandIds.Print or CommandIds.Export => NotAvailableCommand,
         _ => null,
     };
 
@@ -393,7 +398,7 @@ public sealed class MainViewModel : ObservableObject
             return false;
         }
 
-        var document = new DocumentViewModel(result.Document.Map, Path.GetFullPath(path), result.Document.Assets, _measurer, _dialogs, _media);
+        var document = new DocumentViewModel(result.Document.Map, Path.GetFullPath(path), result.Document.Assets, _measurer, _dialogs, _media, _links);
         Document = document;
         _recentFiles.Add(path);
         RefreshRecentFiles();
@@ -479,7 +484,7 @@ public sealed class MainViewModel : ObservableObject
     private DocumentViewModel CreateNewDocument()
     {
         var map = MindMap.Create(NewMapTitle, Environment.UserName);
-        var document = new DocumentViewModel(map, filePath: null, assets: null, _measurer, _dialogs, _media);
+        var document = new DocumentViewModel(map, filePath: null, assets: null, _measurer, _dialogs, _media, _links);
 
         // El estilo predeterminado forma parte del mapa nuevo: no es un paso que se pueda deshacer.
         if (_styleLibraries.LoadDefault() is { } library && document.ApplyStyleLibrary(library) is not null)

@@ -113,4 +113,14 @@ public interface IDialogService
     /// <param name="viewModel">ViewModel de la ventana.</param>
     /// <returns><see langword="true"/> si el usuario acepta los cambios.</returns>
     bool ShowOptions(ViewModels.OptionsViewModel viewModel);
+
+    /// <summary>Muestra el diálogo Insertar vínculo y espera a que se cierre.</summary>
+    /// <param name="viewModel">ViewModel del diálogo.</param>
+    /// <returns><see langword="true"/> si el usuario acepta.</returns>
+    bool ShowLink(ViewModels.LinkDialogViewModel viewModel);
+
+    /// <summary>Pide al usuario el archivo de un vínculo (de cualquier tipo).</summary>
+    /// <param name="initialDirectory">Carpeta inicial, si se conoce.</param>
+    /// <returns>La ruta elegida, o <see langword="null"/> si cancela.</returns>
+    string? AskLinkFilePath(string? initialDirectory);
 }

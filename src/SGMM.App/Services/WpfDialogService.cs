@@ -120,6 +120,26 @@ public sealed class WpfDialogService(Func<Window?> owner) : IDialogService
     public bool ShowOptions(OptionsViewModel viewModel) => ShowDialog(new OptionsWindow(viewModel));
 
     /// <inheritdoc />
+    public bool ShowLink(LinkDialogViewModel viewModel) => ShowDialog(new LinkWindow(viewModel));
+
+    /// <inheritdoc />
+    public string? AskLinkFilePath(string? initialDirectory)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = "Todos los archivos (*.*)|*.*",
+            Title = "Elegir el archivo del vínculo",
+            DereferenceLinks = false,
+        };
+        if (!string.IsNullOrEmpty(initialDirectory) && System.IO.Directory.Exists(initialDirectory))
+        {
+            dialog.InitialDirectory = initialDirectory;
+        }
+
+        return dialog.ShowDialog(_activeWindow ?? owner()) == true ? dialog.FileName : null;
+    }
+
+    /// <inheritdoc />
     public string? AskImagePath()
     {
         var dialog = new OpenFileDialog { Filter = ImageFormats.OpenFilter, Title = "Insertar imagen" };

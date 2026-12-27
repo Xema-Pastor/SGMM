@@ -38,7 +38,8 @@ public partial class App : Application
             new KeyMapStore(),
             CreateStyleOptions(),
             new StyleLibraryStore(ExampleStyleLibraries.Load()),
-            CreateMediaServices());
+            CreateMediaServices(),
+            new ShellLinkLauncher());
         var window = new MainWindow(viewModel);
         MainWindow = window;
         window.Show();

@@ -154,7 +154,7 @@ public sealed class CommandRegistry
             new(CommandIds.AddChild, Insertar, "Nodo hijo", Map, Keys(K(Key.Tab))),
             new(CommandIds.AddSibling, Insertar, "Nodo hermano", Map, Keys(K(Key.Enter))),
             new(CommandIds.InsertText, Insertar, "Texto", Map, []),
-            new(CommandIds.InsertLink, Insertar, "Vínculo", Map, Keys(K(Key.L, Ctrl)), IsAvailable: false),
+            new(CommandIds.InsertLink, Insertar, "Vínculo", Map, Keys(K(Key.L, Ctrl))),
             new(CommandIds.InsertImage, Insertar, "Imagen en el nodo", Map, Keys(K(Key.I, CtrlShift))),
             new(CommandIds.ShowIcons, Insertar, "Iconos", Global, []),
 

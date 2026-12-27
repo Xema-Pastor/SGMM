@@ -1,0 +1,85 @@
+<Window x:Class="SGMM.App.Views.LinkWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:SGMM.App.ViewModels"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:LinkDialogViewModel}"
+        Title="{Binding Title}"
+        Width="520"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="DialogButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinWidth" Value="88" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+        </Style>
+        <Style x:Key="KindOption" TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
+            <Setter Property="Margin" Value="0,0,16,0" />
+            <Setter Property="GroupName" Value="LinkKind" />
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="14">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
+            <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}"
+                    Content="Cancelar" IsCancel="True" Command="{Binding CancelCommand}" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}"
+                    Content="Aceptar" IsDefault="True" Command="{Binding AcceptCommand}" />
+        </DockPanel>
+
+        <TextBlock DockPanel.Dock="Bottom" Margin="0,10,0,0" TextWrapping="Wrap" Opacity="0.75"
+                   Text="{Binding Preview}" />
+
+        <StackPanel>
+            <TextBlock Margin="0,0,0,6" Text="Vincular con:" />
+            <WrapPanel Margin="0,0,0,12">
+                <RadioButton x:Name="WebOption" Style="{StaticResource KindOption}" Content="Página _web" IsChecked="{Binding IsWeb}" />
+                <RadioButton Style="{StaticResource KindOption}" Content="_Carpeta" IsChecked="{Binding IsFolder}"
+                             ToolTip="Carpeta local o de red; se abre en el Explorador de Windows." />
+                <RadioButton Style="{StaticResource KindOption}" Content="_Archivo" IsChecked="{Binding IsFile}"
+                             ToolTip="Documento de Office, PDF, plano…; se abre con su aplicación predeterminada." />
+                <RadioButton Style="{StaticResource KindOption}" Content="_Nodo del mapa" IsChecked="{Binding IsNode}"
+                             ToolTip="Otro nodo de este mapa; Mayús + clic lo selecciona." />
+            </WrapPanel>
+
+            <!-- Página web -->
+            <StackPanel Visibility="{Binding IsWeb, Converter={StaticResource BoolToVisibility}}">
+                <Label Style="{StaticResource FieldLabel}" Content="_Dirección:" Target="{Binding ElementName=UrlBox}" />
+                <TextBox x:Name="UrlBox" Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="Por ejemplo, https://www.typsa.com. Si falta, se añade https://." />
+            </StackPanel>
+
+            <!-- Carpeta o archivo -->
+            <StackPanel Visibility="{Binding IsPath, Converter={StaticResource BoolToVisibility}}">
+                <Label Style="{StaticResource FieldLabel}" Content="_Ruta:" Target="{Binding ElementName=PathBox}" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}" Content="_Examinar…" Command="{Binding BrowseCommand}" />
+                    <TextBox x:Name="PathBox" VerticalContentAlignment="Center"
+                             Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" />
+                </DockPanel>
+                <CheckBox Margin="0,10,0,0" Content="Guardar la ruta _relativa al archivo del mapa"
+                          IsChecked="{Binding UseRelativePath}" IsEnabled="{Binding CanUseRelativePath}" />
+                <TextBlock Margin="20,2,0,0" TextWrapping="Wrap" Opacity="0.75" Text="{Binding RelativePathHint}" />
+            </StackPanel>
+
+            <!-- Nodo del mapa -->
+            <StackPanel Visibility="{Binding IsNode, Converter={StaticResource BoolToVisibility}}">
+                <Label Style="{StaticResource FieldLabel}" Content="_Buscar:" Target="{Binding ElementName=FilterBox}" />
+                <TextBox x:Name="FilterBox" Margin="0,0,0,6" Text="{Binding NodeFilter, UpdateSourceTrigger=PropertyChanged}" />
+                <ListBox Height="200" ItemsSource="{Binding NodeChoices}" SelectedItem="{Binding SelectedNode}"
+                         DisplayMemberPath="Name" AutomationProperties.Name="Nodo de destino" />
+            </StackPanel>
+        </StackPanel>
+    </DockPanel>
+</Window>

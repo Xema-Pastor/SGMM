@@ -99,4 +99,14 @@ internal sealed class DialogosDePrueba : IDialogService
     public string? AskImagePath() => RutaDeImagen;
 
     public bool ShowOptions(OptionsViewModel viewModel) => EnOpciones?.Invoke(viewModel) ?? false;
+
+    /// <summary>Lo que hace el «usuario» en el diálogo Insertar vínculo; devuelve si acepta.</summary>
+    public Func<LinkDialogViewModel, bool>? EnVinculo { get; set; }
+
+    /// <summary>Archivo que se elige para un vínculo; <see langword="null"/> = el usuario cancela.</summary>
+    public string? ArchivoDeVinculo { get; set; }
+
+    public bool ShowLink(LinkDialogViewModel viewModel) => EnVinculo?.Invoke(viewModel) ?? false;
+
+    public string? AskLinkFilePath(string? initialDirectory) => ArchivoDeVinculo;
 }

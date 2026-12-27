@@ -7,6 +7,17 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Vínculos en los nodos: a una página web, a una carpeta local o de red (se abre en el Explorador de Windows), a un archivo (se abre con su aplicación predeterminada) o a otro nodo del mapa.
+- Insertar > Vínculo… (Ctrl+L): diálogo para elegir la clase de vínculo, con «Examinar…» para buscar el archivo o la carpeta. Si el mapa ya está guardado, la ruta se guarda relativa a la carpeta del `.tmm` (se puede elegir la absoluta). Con un nodo que ya tiene vínculo, el diálogo lo edita.
+- Insertar > Abrir vínculo e Insertar > Quitar vínculo.
+- Mayús + clic en un nodo abre su vínculo. Un vínculo a otro nodo lo selecciona y lo trae a la vista, y despliega la rama si estaba plegada. Un clic normal sigue seleccionando.
+- Los nodos con vínculo llevan un eslabón en la esquina superior derecha. Al dejar el puntero encima, una ayuda muestra el destino completo. Con Mayús pulsada, el puntero es una mano.
+- Las direcciones web escritas en el texto de un nodo (`https://…`, `http://…` o `www.…`) se detectan solas y se abren igual que un vínculo.
+- Si el archivo o la carpeta de un vínculo no existe, se avisa con la ruta. Antes de abrir un archivo que puede ejecutar programas (`.exe`, `.bat`, `.ps1`, `.vbs`, `.lnk`…) o una dirección que no es una página web normal, se pide confirmación.
+- En `SGMM.Core`, el comando `SetNodeLinksCommand` y la clase `LinkTargets` (detección de URL, rutas relativas al mapa, carpetas y ejecutables).
+
 ## [0.13.0] - 2026-12-26
 
 ### Añadido

@@ -137,8 +137,15 @@
                 <MenuItem Header="I_conos…" InputGestureText="{Binding Gestures[ShowIcons]}" Command="{Binding ShowIconsCommand}"
                           ToolTip="Abre el panel de iconos para asociar un icono a un nodo o insertarlo." />
                 <Separator />
-                <MenuItem Header="_Vínculo…" InputGestureText="{Binding Gestures[InsertLink]}" Command="{Binding NotAvailableCommand}"
-                          ToolTip="Disponible en una versión posterior." ToolTipService.ShowOnDisabled="True" />
+                <MenuItem Header="_Vínculo…" InputGestureText="{Binding Gestures[InsertLink]}" Command="{Binding Document.InsertLinkCommand}"
+                          ToolTip="Vincula el nodo seleccionado con una página web, una carpeta, un archivo u otro nodo del mapa."
+                          ToolTipService.ShowOnDisabled="True" />
+                <MenuItem Header="_Abrir vínculo" InputGestureText="Mayús+Clic" Command="{Binding Document.OpenLinkCommand}"
+                          ToolTip="Abre el vínculo del nodo seleccionado. También: Mayús + clic en el nodo. Las direcciones web escritas en el texto se abren igual."
+                          ToolTipService.ShowOnDisabled="True" />
+                <MenuItem Header="_Quitar vínculo" Command="{Binding Document.RemoveLinkCommand}"
+                          ToolTip="Quita el vínculo de los nodos seleccionados. Las direcciones escritas en el texto se quitan borrándolas del texto."
+                          ToolTipService.ShowOnDisabled="True" />
                 <Separator />
                 <MenuItem Header="Conexión libre: Ctrl + arrastrar desde el borde de un nodo" IsEnabled="False" />
             </MenuItem>

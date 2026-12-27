@@ -16,6 +16,8 @@ internal sealed class NodeVisual(Guid nodeId) : DrawingVisual
     private const double BadgeRadius = 9;
     private const double BadgeGap = 3;
     private const double HaloGap = 4;
+    private const double LinkBadgeRadius = 8;
+    private const double LinkGlyphSize = 11;
 
     private RenderKey? _key;
 
@@ -30,6 +32,12 @@ internal sealed class NodeVisual(Guid nodeId) : DrawingVisual
     /// </summary>
     public Rect? BadgeBounds { get; private set; }
 
+    /// <summary>
+    /// Rectángulo del indicador de vínculo (el eslabón de la esquina superior derecha), en coordenadas
+    /// del lienzo; <see langword="null"/> si el nodo no tiene vínculo.
+    /// </summary>
+    public Rect? LinkBadgeBounds { get; private set; }
+
     /// <summary>Rectángulo de la imagen del nodo, en coordenadas del lienzo; <see langword="null"/> si no tiene.</summary>
     public Rect? ImageBounds { get; private set; }
 
@@ -41,15 +49,17 @@ internal sealed class NodeVisual(Guid nodeId) : DrawingVisual
     /// <param name="foldedCount">Número de descendientes ocultos por tener la rama plegada; 0 si no está plegada.</param>
     /// <param name="badgeOnLeft">Si el indicador va a la izquierda del nodo (nodos de la mitad izquierda del mapa).</param>
     /// <param name="media">De dónde salen las imágenes y los iconos.</param>
-    public void Update(Node node, NodeType style, ColorRgba? selection, double pixelsPerDip, int foldedCount, bool badgeOnLeft, INodeMediaSource? media = null)
+    /// <param name="hasLink">Si el nodo tiene un vínculo (se dibuja el indicador).</param>
+    public void Update(Node node, NodeType style, ColorRgba? selection, double pixelsPerDip, int foldedCount, bool badgeOnLeft, INodeMediaSource? media = null, bool hasLink = false)
     {
         var nodeMedia = NodeMedia.Of(node);
         var size = NodeRenderer.Measure(node.Text, style, node.Size, nodeMedia);
         Bounds = new Rect(node.Position.X, node.Position.Y, size.Width, size.Height);
         BadgeBounds = foldedCount > 0 ? BadgeRect(Bounds, badgeOnLeft) : null;
         ImageBounds = NodeRenderer.ImageBounds(Bounds, node.Text, style, node.Size, nodeMedia);
+        LinkBadgeBounds = hasLink ? LinkBadgeRect(Bounds) : null;
 
-        var key = new RenderKey(node.Text, node.Position, size, node.Size, style, selection, pixelsPerDip, foldedCount, badgeOnLeft, nodeMedia, media, media?.Version ?? 0);
+        var key = new RenderKey(node.Text, node.Position, size, node.Size, style, selection, pixelsPerDip, foldedCount, badgeOnLeft, nodeMedia, media, media?.Version ?? 0, hasLink);
         if (key == _key)
         {
             return;
@@ -74,6 +84,29 @@ internal sealed class NodeVisual(Guid nodeId) : DrawingVisual
         {
             DrawBadge(dc, badge, foldedCount, pixelsPerDip);
         }
+
+        if (LinkBadgeBounds is Rect linkBadge)
+        {
+            DrawLinkBadge(dc, linkBadge);
+        }
+    }
+
+    // Sobre la esquina superior derecha, medio fuera del nodo: no tapa el texto y no cambia su tamaño
+    // (las disposiciones automáticas no lo tienen en cuenta).
+    private static Rect LinkBadgeRect(Rect node)
+    {
+        var center = new Point(node.Right - (LinkBadgeRadius / 2), node.Top + (LinkBadgeRadius / 2));
+        return new Rect(center.X - LinkBadgeRadius, center.Y - LinkBadgeRadius, 2 * LinkBadgeRadius, 2 * LinkBadgeRadius);
+    }
+
+    private static void DrawLinkBadge(DrawingContext dc, Rect badge)
+    {
+        var center = new Point(badge.Left + (badge.Width / 2), badge.Top + (badge.Height / 2));
+        dc.DrawEllipse(NodeAppearance.LinkBadgeFill, NodeAppearance.LinkBadgeBorder, center, LinkBadgeRadius, LinkBadgeRadius);
+        var scale = LinkGlyphSize / 24;
+        dc.PushTransform(new MatrixTransform(scale, 0, 0, scale, center.X - (LinkGlyphSize / 2), center.Y - (LinkGlyphSize / 2)));
+        dc.DrawGeometry(null, NodeAppearance.LinkGlyphPen, NodeAppearance.LinkGlyph);
+        dc.Pop();
     }
 
     private static Rect BadgeRect(Rect node, bool onLeft)
@@ -111,5 +144,6 @@ internal sealed class NodeVisual(Guid nodeId) : DrawingVisual
         bool BadgeOnLeft,
         NodeMedia Media,
         INodeMediaSource? Source,
-        int MediaVersion);
+        int MediaVersion,
+        bool HasLink);
 }

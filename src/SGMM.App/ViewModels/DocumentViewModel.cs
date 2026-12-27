@@ -43,13 +43,15 @@ public sealed partial class DocumentViewModel : ObservableObject
     /// <param name="measurer">Medidas de los nodos, para colocar los nuevos.</param>
     /// <param name="dialogs">Diálogos, para pedir confirmación antes de borrar muchos nodos.</param>
     /// <param name="media">Imágenes e iconos; por defecto, ninguno.</param>
+    /// <param name="links">Apertura de los vínculos; por defecto, ninguna.</param>
     public DocumentViewModel(
         MindMap map,
         string? filePath,
         IReadOnlyDictionary<string, ReadOnlyMemory<byte>>? assets,
         INodeMeasurer measurer,
         IDialogService dialogs,
-        MediaServices? media = null)
+        MediaServices? media = null,
+        ILinkLauncher? links = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(measurer);
@@ -101,6 +103,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         InsertTextCommand = new RelayCommand(InsertText);
         RemoveGroupTitleCommand = new RelayCommand(() => GroupTitle = string.Empty, () => SelectedGroup is { Title.Length: > 0 });
         InitializeMedia();
+        InitializeLinks(links);
         RefreshNodeTypeChoices();
         RefreshConnectorTypeChoices();
         RefreshGroupTypeChoices();

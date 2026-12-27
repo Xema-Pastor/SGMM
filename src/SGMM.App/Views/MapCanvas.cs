@@ -29,7 +29,8 @@ namespace SGMM.App.Views;
 /// el puntero; rueda y Mayús + rueda para desplazarse en vertical y en horizontal; clic, Ctrl + clic y
 /// rectángulo para seleccionar; arrastrar para mover nodos con sus descendientes; Alt + arrastrar sobre
 /// otro nodo para reconectarlos a él; Ctrl + arrastrar desde el borde de un nodo para crear una conexión
-/// libre; doble clic para editar el texto; clic en el indicador de una rama plegada para desplegarla.
+/// libre; doble clic para editar el texto; clic en el indicador de una rama plegada para desplegarla;
+/// Mayús + clic en un nodo con vínculo para abrirlo (al pasar por encima, una ayuda muestra su destino).
 /// </para>
 /// <para>
 /// Los conectores se dibujan con su tipo (<see cref="ConnectorRenderer"/>) y el trazado de
@@ -107,6 +108,7 @@ public sealed partial class MapCanvas : FrameworkElement
     private bool _hoverHandle;
     private bool _hoverConnector;
     private bool _hoverImageHandle;
+    private bool _hoverLink;
     private bool _suppressAltUp;
 
     // Punto de control que se arrastra y los puntos de control que resultarían (vista previa).
@@ -146,7 +148,13 @@ public sealed partial class MapCanvas : FrameworkElement
         FocusVisualStyle = null;
         ClipToBounds = true;
         UpdateWorldTransform();
-        Unloaded += (_, _) => StopAnimations();
+        _linkToolTipTimer = new DispatcherTimer { Interval = SystemParameters.MouseHoverTime };
+        _linkToolTipTimer.Tick += (_, _) => ShowLinkToolTip();
+        Unloaded += (_, _) =>
+        {
+            StopAnimations();
+            HideLinkToolTip();
+        };
     }
 
     private enum Gesture
@@ -164,6 +172,8 @@ public sealed partial class MapCanvas : FrameworkElement
     private static bool AltDown => Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
 
     private static bool CtrlDown => Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+
+    private static bool ShiftDown => Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
 
     /// <summary>Documento que se muestra.</summary>
     public DocumentViewModel? Document
@@ -341,6 +351,7 @@ public sealed partial class MapCanvas : FrameworkElement
         }
 
         Focus();
+        HideLinkToolTip();
         if (_gesture != Gesture.None || Document is not { } document)
         {
             return;
@@ -385,6 +396,13 @@ public sealed partial class MapCanvas : FrameworkElement
         }
 
         var ctrl = CtrlDown;
+        if (TryOpenLinkAt(world, e))
+        {
+            // Mayús + clic en un nodo con vínculo: se abre (un clic normal sigue seleccionando).
+            e.Handled = true;
+            return;
+        }
+
         if (!ctrl && HitTestImageHandle(world, out var imageNodeId, out var imageRect))
         {
             // Tirador de la imagen del nodo seleccionado: se redimensiona manteniendo la proporción.
@@ -568,6 +586,8 @@ public sealed partial class MapCanvas : FrameworkElement
     protected override void OnMouseLeave(MouseEventArgs e)
     {
         base.OnMouseLeave(e);
+        HideLinkToolTip();
+        _hoverLink = false;
         if (_gesture == Gesture.None && (_hoverBorder || _hoverHandle || _hoverConnector))
         {
             _hoverBorder = false;
@@ -720,6 +740,7 @@ public sealed partial class MapCanvas : FrameworkElement
         if (IsModifierKey(e))
         {
             // Pulsar Alt o Ctrl a mitad de un gesto cambia lo que pasará al soltar: se actualiza la vista previa.
+            // En reposo, Ctrl muestra el borde desde el que se conecta y Mayús, los nodos con vínculo.
             RefreshModifierFeedback();
             if (_gesture == Gesture.NodeDrag && AltDown)
             {
@@ -797,7 +818,7 @@ public sealed partial class MapCanvas : FrameworkElement
     private static bool IsModifierKey(KeyEventArgs e)
     {
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        return key is Key.LeftAlt or Key.RightAlt or Key.LeftCtrl or Key.RightCtrl;
+        return key is Key.LeftAlt or Key.RightAlt or Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift;
     }
 
     private void RefreshModifierFeedback()
@@ -837,6 +858,7 @@ public sealed partial class MapCanvas : FrameworkElement
         }
 
         CancelGesture();
+        HideLinkToolTip();
         StopAnimations();
         _nodesLayer.Children.Clear();
         _visuals.Clear();
@@ -859,6 +881,7 @@ public sealed partial class MapCanvas : FrameworkElement
     private void OnMapChanged(object? sender, EventArgs e)
     {
         // La configuración general (fondo, cuadrícula, color de selección) también puede haber cambiado.
+        HideLinkToolTip();
         InvalidateVisual();
         // Cada nodo que se mueve parte de donde se veía (véase MapCanvas.Animation.cs).
         var displayed = _displayedBeforeChange ?? CaptureDisplayed();
@@ -969,7 +992,7 @@ public sealed partial class MapCanvas : FrameworkElement
             // Los miembros de un grupo seleccionado no llevan resalte propio: ya lo lleva el contorno del grupo.
             var highlighted = document.IsSelected(node.Id)
                 && !(document.HasGroupSelection && map.GetGroupOf(node.Id) is { } group && document.IsGroupSelected(group.Id));
-            visual.Update(node, style, highlighted ? selectionColor : null, pixelsPerDip, foldedCount, badgeOnLeft, Media);
+            visual.Update(node, style, highlighted ? selectionColor : null, pixelsPerDip, foldedCount, badgeOnLeft, Media, LinkTargets.EffectiveLink(node) is not null);
         }
 
         RedrawConnectors();
@@ -1313,6 +1336,7 @@ public sealed partial class MapCanvas : FrameworkElement
 
     private void StartGesture(Gesture gesture, Point point)
     {
+        HideLinkToolTip();
         _gesture = gesture;
         _gestureStart = point;
         _lastPoint = point;
@@ -1470,6 +1494,8 @@ public sealed partial class MapCanvas : FrameworkElement
             _dropValid = _dropTarget is Guid target && document.CanReparent(document.PendingReparentIds, target);
             DrawTargetPreview(world: null);
             _hoverBorder = false;
+            _hoverLink = false;
+            HideLinkToolTip();
         }
         else
         {
@@ -1477,6 +1503,7 @@ public sealed partial class MapCanvas : FrameworkElement
             _hoverImageHandle = !CtrlDown && HitTestImageHandle(world, out _, out _);
             _hoverHandle = !CtrlDown && HitTestHandle(world) is not null;
             _hoverConnector = !_hoverHandle && !_hoverBorder && HitTestNode(world) is null && HitTestConnector(world) is not null;
+            UpdateLinkHover(world);
         }
 
         UpdateCursor();
@@ -1559,6 +1586,7 @@ public sealed partial class MapCanvas : FrameworkElement
             Gesture.None when _hoverBorder => Cursors.Cross,
             Gesture.None when _hoverHandle => Cursors.SizeAll,
             Gesture.None when _hoverConnector => Cursors.Hand,
+            Gesture.None when _hoverLink => Cursors.Hand,
             _ => null,
         };
     }

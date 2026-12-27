@@ -28,6 +28,24 @@ internal static class NodeAppearance
     public static readonly Brush FoldBadgeText = Frozen(new SolidColorBrush(Color.FromRgb(0x1F, 0x4E, 0x79)));
     public static readonly Pen FoldBadgeBorder = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x4A, 0x6F, 0xA5))), 1.25));
 
+    /// <summary>Indicador de vínculo: círculo con un eslabón en la esquina superior derecha del nodo.</summary>
+    public static readonly Brush LinkBadgeFill = Brushes.White;
+    public static readonly Pen LinkBadgeBorder = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x4A, 0x6F, 0xA5))), 1.25));
+    public static readonly Pen LinkGlyphPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x1F, 0x4E, 0x79))), 2.4)
+    {
+        StartLineCap = PenLineCap.Round,
+        EndLineCap = PenLineCap.Round,
+        LineJoin = PenLineJoin.Round,
+    });
+
+    /// <summary>
+    /// Eslabón del indicador de vínculo, en una caja de 24 × 24: el icono «link» de Tabler Icons (MIT,
+    /// véase THIRD-PARTY-NOTICES.md).
+    /// </summary>
+    public static readonly Geometry LinkGlyph = Frozen(Geometry.Parse(
+        "M9 15l6 -6 M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464 " +
+        "M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"));
+
     /// <summary>Línea de vista previa de la rama o la conexión que se va a crear.</summary>
     public static readonly Pen PreviewLinePen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x2E, 0x9E, 0x5B))), 2) { DashStyle = DashStyles.Dash });
 
