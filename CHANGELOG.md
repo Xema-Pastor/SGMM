@@ -7,6 +7,10 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Con mapas grandes, seleccionar nodos y moverse por el mapa con las flechas es mucho más rápido: con 2.000 nodos, seleccionar un nodo pasa de unos 40 ms a menos de 2 ms. Al cambiar la selección solo se redibujan los nodos cuyo resalte cambia, y los conectores solo si cambia su propia selección. Cada cambio del mapa dibuja los conectores una vez en lugar de dos.
+
 ## [0.16.0] - 2026-12-28
 
 ### Añadido

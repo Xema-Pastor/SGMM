@@ -83,6 +83,13 @@ public sealed partial class MapCanvas : FrameworkElement
     private readonly Dictionary<Guid, DrawnConnector> _drawnConnectors = [];
     private readonly List<DrawnGroup> _drawnGroups = [];
 
+    // Nodos dibujados con resalte de selección, y selección de conectores y grupos con la que se
+    // dibujaron conectores y grupos (para redibujar solo lo necesario al cambiar la selección).
+    private readonly HashSet<Guid> _highlighted = [];
+    private readonly HashSet<Guid> _drawnConnectorSelection = [];
+    private readonly HashSet<Guid> _drawnGroupSelection = [];
+    private Guid? _drawnEnteredGroupId;
+
     private double _scale = 1;
     private Vector _offset;
     private bool _updatingZoom;
@@ -862,6 +869,7 @@ public sealed partial class MapCanvas : FrameworkElement
         StopAnimations();
         _nodesLayer.Children.Clear();
         _visuals.Clear();
+        _highlighted.Clear();
         ResetMedia(oldDocument, newDocument);
 
         if (newDocument is not null)
@@ -886,11 +894,13 @@ public sealed partial class MapCanvas : FrameworkElement
         // Cada nodo que se mueve parte de donde se veía (véase MapCanvas.Animation.cs).
         var displayed = _displayedBeforeChange ?? CaptureDisplayed();
         _displayedBeforeChange = null;
-        Sync();
+
+        // AnimateFrom dibuja los conectores: Sync no tiene que hacerlo antes (con mapas grandes es lo más caro).
+        Sync(redrawConnectors: false);
         AnimateFrom(displayed);
     }
 
-    private void OnSelectionChanged(object? sender, EventArgs e) => Sync();
+    private void OnSelectionChanged(object? sender, EventArgs e) => SyncSelection();
 
     /// <summary>Desplaza el lienzo lo justo para que el nodo se vea entero, con un pequeño margen.</summary>
     private void OnBringIntoViewRequested(object? sender, Guid nodeId)
@@ -941,12 +951,14 @@ public sealed partial class MapCanvas : FrameworkElement
     }
 
     /// <summary>Pone los elementos visuales al día con el mapa: solo redibuja los nodos que han cambiado.</summary>
-    private void Sync()
+    /// <param name="redrawConnectors">Si es <see langword="false"/>, quien llama dibuja después los conectores y grupos.</param>
+    private void Sync(bool redrawConnectors = true)
     {
         if (Document is not { } document)
         {
             _nodesLayer.Children.Clear();
             _visuals.Clear();
+            _highlighted.Clear();
             RedrawConnectors();
             return;
         }
@@ -968,10 +980,11 @@ public sealed partial class MapCanvas : FrameworkElement
         {
             _nodesLayer.Children.Remove(_visuals[id]);
             _visuals.Remove(id);
+            _highlighted.Remove(id);
         }
 
-        var selectionColor = map.Settings.SelectionColor;
-        var rootCenterX = map.Root.Position.X + (NodeRenderer.SizeOf(map, map.Root).Width / 2);
+        var rootCenterX = RootCenterX(map);
+        _highlighted.Clear();
         foreach (var node in map.Nodes)
         {
             if (hidden.Contains(node.Id))
@@ -986,20 +999,116 @@ public sealed partial class MapCanvas : FrameworkElement
                 _nodesLayer.Children.Add(visual);
             }
 
-            var style = map.GetEffectiveStyle(node.Id);
-            var foldedCount = node.IsCollapsed ? map.GetDescendants(node.Id).Count : 0;
-            var badgeOnLeft = !node.IsRoot && node.Position.X + (NodeRenderer.Measure(node.Text, style, node.Size, NodeMedia.Of(node)).Width / 2) < rootCenterX;
-            // Los miembros de un grupo seleccionado no llevan resalte propio: ya lo lleva el contorno del grupo.
-            var highlighted = document.IsSelected(node.Id)
-                && !(document.HasGroupSelection && map.GetGroupOf(node.Id) is { } group && document.IsGroupSelected(group.Id));
-            visual.Update(node, style, highlighted ? selectionColor : null, pixelsPerDip, foldedCount, badgeOnLeft, Media, LinkTargets.EffectiveLink(node) is not null);
+            UpdateNodeVisual(document, node, visual, rootCenterX, pixelsPerDip);
         }
 
-        RedrawConnectors();
+        if (redrawConnectors)
+        {
+            RedrawConnectors();
+        }
         DrawImageHandle();
         if (_editor.Visibility == Visibility.Visible)
         {
             InvalidateArrange();
+        }
+    }
+
+    /// <summary>
+    /// Pone al día lo que depende de la selección cuando solo ha cambiado esta: el resalte de los nodos
+    /// que lo ganan o lo pierden y, si cambian los conectores o grupos seleccionados, conectores y grupos.
+    /// Con mapas grandes es mucho más rápido que <see cref="Sync"/>, que repasa todos los nodos.
+    /// </summary>
+    private void SyncSelection()
+    {
+        if (Document is not { } document)
+        {
+            Sync();
+            return;
+        }
+
+        var map = document.Map;
+        var changed = new List<Guid>();
+        foreach (var id in _visuals.Keys)
+        {
+            if (IsHighlighted(document, id) != _highlighted.Contains(id))
+            {
+                changed.Add(id);
+            }
+        }
+
+        // Si algún nodo dibujado ya no está en el mapa, el mapa ha cambiado sin avisar todavía: se repasa entero.
+        if (changed.Any(id => !map.ContainsNode(id)))
+        {
+            Sync();
+            return;
+        }
+
+        if (changed.Count > 0)
+        {
+            var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+            var rootCenterX = RootCenterX(map);
+            foreach (var id in changed)
+            {
+                UpdateNodeVisual(document, map.GetNode(id), _visuals[id], rootCenterX, pixelsPerDip);
+            }
+        }
+
+        if (!SelectionDrawnIsCurrent(document))
+        {
+            RedrawConnectors();
+        }
+
+        DrawImageHandle();
+        if (_editor.Visibility == Visibility.Visible)
+        {
+            InvalidateArrange();
+        }
+    }
+
+    private static double RootCenterX(MindMap map) => map.Root.Position.X + (NodeRenderer.SizeOf(map, map.Root).Width / 2);
+
+    /// <summary>
+    /// Indica si el nodo lleva resalte de selección. Los miembros de un grupo seleccionado no lo llevan:
+    /// ya lo lleva el contorno del grupo.
+    /// </summary>
+    private static bool IsHighlighted(DocumentViewModel document, Guid nodeId) =>
+        document.IsSelected(nodeId)
+        && !(document.HasGroupSelection && document.Map.GetGroupOf(nodeId) is { } group && document.IsGroupSelected(group.Id));
+
+    private void UpdateNodeVisual(DocumentViewModel document, Node node, NodeVisual visual, double rootCenterX, double pixelsPerDip)
+    {
+        var map = document.Map;
+        var style = map.GetEffectiveStyle(node.Id);
+        var foldedCount = node.IsCollapsed ? map.GetDescendants(node.Id).Count : 0;
+        var badgeOnLeft = !node.IsRoot && node.Position.X + (NodeRenderer.Measure(node.Text, style, node.Size, NodeMedia.Of(node)).Width / 2) < rootCenterX;
+        var highlighted = IsHighlighted(document, node.Id);
+        if (highlighted)
+        {
+            _highlighted.Add(node.Id);
+        }
+        else
+        {
+            _highlighted.Remove(node.Id);
+        }
+
+        visual.Update(node, style, highlighted ? map.Settings.SelectionColor : null, pixelsPerDip, foldedCount, badgeOnLeft, Media, LinkTargets.EffectiveLink(node) is not null);
+    }
+
+    /// <summary>Indica si los conectores y grupos dibujados tienen ya la selección actual de conectores y grupos.</summary>
+    private bool SelectionDrawnIsCurrent(DocumentViewModel document) =>
+        _drawnEnteredGroupId == document.EnteredGroupId
+        && _drawnConnectorSelection.SetEquals(document.SelectedConnectorIds)
+        && _drawnGroupSelection.SetEquals(document.SelectedGroupIds);
+
+    private void RememberDrawnSelection(DocumentViewModel? document)
+    {
+        _drawnConnectorSelection.Clear();
+        _drawnGroupSelection.Clear();
+        _drawnEnteredGroupId = document?.EnteredGroupId;
+        if (document is not null)
+        {
+            _drawnConnectorSelection.UnionWith(document.SelectedConnectorIds);
+            _drawnGroupSelection.UnionWith(document.SelectedGroupIds);
         }
     }
 
@@ -1013,6 +1122,7 @@ public sealed partial class MapCanvas : FrameworkElement
         // Los contornos de los grupos dependen de dónde se ven sus miembros (también al arrastrarlos).
         RedrawGroups();
         _drawnConnectors.Clear();
+        RememberDrawnSelection(Document);
         using var dc = _connectorsVisual.RenderOpen();
         if (Document is not { } document)
         {
