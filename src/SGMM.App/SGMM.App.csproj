@@ -31,12 +31,18 @@
     <EmbeddedResource Include="Legal\dotnet-LICENSE.txt" LogicalName="SGMM.App.Legal.dotnet-LICENSE.txt" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <!-- Valor del interruptor de la validación de acceso; build/publish.ps1 -ValidacionDeAcceso lo pone a true. -->
+    <SGMMAccessValidation Condition="'$(SGMMAccessValidation)' == ''">false</SGMMAccessValidation>
+  </PropertyGroup>
+
   <ItemGroup>
     <!--
       Validación de acceso TYPSA (docs/adr/0007-validacion-acceso.md): desactivada. Se escribe en
-      SGMM.runtimeconfig.json, junto al ejecutable, para que el despliegue pueda activarla sin compilar.
+      SGMM.runtimeconfig.json. En una compilación normal ese archivo está junto al ejecutable y se puede
+      editar; en la publicación de un solo archivo va dentro de SGMM.exe, así que se decide al publicar.
     -->
-    <RuntimeHostConfigurationOption Include="SGMM.AccessValidation.Enabled" Value="false" />
+    <RuntimeHostConfigurationOption Include="SGMM.AccessValidation.Enabled" Value="$(SGMMAccessValidation)" />
   </ItemGroup>
 
   <ItemGroup>

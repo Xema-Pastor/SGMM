@@ -88,3 +88,7 @@ dotnet_naming_style.pascal.capitalization = pascal_case
 # Pruebas: los nombres con guion bajo (Metodo_Escenario) están permitidos
 [tests/**/*.cs]
 dotnet_diagnostic.CA1707.severity = none
+
+# Windows PowerShell 5.1 lee como ANSI los scripts sin BOM: los .ps1 llevan BOM para que los acentos se lean bien.
+[*.ps1]
+charset = utf-8-bom

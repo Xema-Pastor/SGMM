@@ -31,10 +31,10 @@ Vive en la capa App, no en Core: es una cuestión del arranque de la aplicación
 - **Desactivada** (hoy): arranca como siempre, sin llamar a ningún validador.
 - **Activada**: llama al validador de `App.CreateAccessValidator()` (hoy `NoOpAccessValidator`). Si se deniega el acceso, muestra el motivo y cierra la aplicación con el código 1. Si se permite, arranca.
 
-El interruptor es `SGMM.AccessValidation.Enabled`, de `SGMM.runtimeconfig.json`, que está junto al ejecutable. Lo escribe `<RuntimeHostConfigurationOption>` en `SGMM.App.csproj`, hoy con el valor `false`. Se lee con `AppContext.TryGetSwitch`, de la biblioteca base de .NET.
+El interruptor es `SGMM.AccessValidation.Enabled`, de `SGMM.runtimeconfig.json`. Lo escribe `<RuntimeHostConfigurationOption>` en `SGMM.App.csproj` con el valor de la propiedad `SGMMAccessValidation`, hoy `false`. Se lee con `AppContext.TryGetSwitch`, de la biblioteca base de .NET.
 
 - Es configuración del **despliegue**, no una preferencia del usuario: quien instala SGMM decide si se valida. Por eso no está en Herramientas > Opciones ni en `preferencias.json`, que el usuario puede cambiar.
-- Se puede activar en una instalación sin volver a compilar, cambiando `false` por `true` en ese archivo. Para que un usuario no pueda desactivarla, la instalación debe estar en una carpeta en la que no pueda escribir, como `Program Files`.
+- **Actualización (fase 16, 2026-12-28):** SGMM se distribuye como un único ejecutable (`build/publish.ps1`, véase [docs/publicacion.md](../publicacion.md)), y en ese caso `SGMM.runtimeconfig.json` va dentro de `SGMM.exe`: no se puede editar después. La validación se activa al publicar, con `build/publish.ps1 -ValidacionDeAcceso` (que pasa `-p:SGMMAccessValidation=true`). Así tampoco la puede desactivar el usuario. En una compilación normal (`dotnet build`) el archivo sigue junto al ejecutable y se puede cambiar a mano para probar.
 
 ### Si el validador falla, se deniega
 

@@ -15,6 +15,14 @@ Recursos de terceros incluidos en la aplicación (no son paquetes NuGet ni códi
 |---|---|---|---|---|
 | Tabler Icons (iconos de contorno) | 3.62.0 | MIT | Aplicación (`SGMM.App`) | Sí: 250 iconos incluidos; el resto, descarga opcional |
 
+Entorno de ejecución:
+
+| Componente | Versión | Licencia | Ámbito | ¿Se distribuye? |
+|---|---|---|---|---|
+| .NET y WPF (runtime de Windows Desktop) | 10.0 | MIT | Aplicación | Sí: `build/publish.ps1` publica SGMM autocontenido, con el runtime dentro de `SGMM.exe` |
+
+La ventana **Ayuda > Acerca de** muestra la licencia de SGMM y los avisos y licencias completas de los componentes que se distribuyen. Los textos van incrustados en el ejecutable (`src/SGMM.App/Services/LegalNotices.cs`), así que acompañan a cualquier copia de `SGMM.exe`.
+
 ---
 
 ## PDFsharp-WPF
@@ -100,6 +108,17 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+---
+
+## .NET y WPF
+
+- **Proyecto:** .NET, https://dotnet.microsoft.com/ (repositorios https://github.com/dotnet/runtime y https://github.com/dotnet/wpf)
+- **Licencia:** MIT (texto en `src/SGMM.App/Legal/dotnet-LICENSE.txt`, que se muestra en Acerca de)
+- **Copyright:** (c) .NET Foundation and Contributors
+- **Usado en:** toda la aplicación. Con la publicación autocontenida (`build/publish.ps1`) el runtime de .NET y WPF va dentro de `SGMM.exe`, de modo que el equipo no necesita tener .NET instalado.
+- **Justificación:** es la plataforma elegida en el [ADR 0001](docs/adr/0001-eleccion-tecnologica.md). Distribuir el runtime evita depender de lo que tenga instalado cada equipo.
+- **Avisos del propio runtime:** el runtime incluye a su vez componentes de terceros, relacionados en su archivo THIRD-PARTY-NOTICES (https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT).
 
 ---
 

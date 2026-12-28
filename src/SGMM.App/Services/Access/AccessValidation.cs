@@ -5,9 +5,10 @@ namespace SGMM.App.Services.Access;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Se activa con el interruptor <see cref="EnabledSwitch"/> de <c>SGMM.runtimeconfig.json</c>, junto al
-/// ejecutable (lo escribe la propiedad <c>RuntimeHostConfigurationOption</c> de <c>SGMM.App.csproj</c>, hoy
-/// con el valor <c>false</c>). Es configuración del despliegue, no una preferencia del usuario: quien
+/// Se activa con el interruptor <see cref="EnabledSwitch"/> de <c>SGMM.runtimeconfig.json</c> (lo escribe la
+/// propiedad <c>RuntimeHostConfigurationOption</c> de <c>SGMM.App.csproj</c>, hoy con el valor <c>false</c>). En
+/// la publicación de un solo archivo ese archivo va dentro de <c>SGMM.exe</c>: se activa al publicar, con
+/// <c>build/publish.ps1 -ValidacionDeAcceso</c>. Es configuración del despliegue, no una preferencia del usuario: quien
 /// instala SGMM decide si se valida, y el usuario no puede desactivarlo desde la aplicación.
 /// </para>
 /// <para>
