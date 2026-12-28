@@ -83,11 +83,4 @@ public sealed class StyleOptions(IReadOnlyList<Option<string>> shapes, IReadOnly
     public static StyleOptions Minimal { get; } = new(
         [.. ShapeIds.BuiltIn.Select(id => new Option<string>(id, id))],
         ["Arial", "Calibri", "Segoe UI"]);
-
-    /// <summary>
-    /// Nombre visible de una forma; si no está registrada (un archivo con una biblioteca de formas que
-    /// este equipo no tiene), su Id.
-    /// </summary>
-    /// <param name="shapeId">Id de la forma.</param>
-    public string ShapeName(string shapeId) => Shapes.FirstOrDefault(s => s.Value == shapeId)?.Name ?? shapeId;
 }

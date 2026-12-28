@@ -128,24 +128,6 @@ internal sealed class Contour
         return result;
     }
 
-    /// <summary>Valor mínimo y máximo de todos los tramos; (0, 0) si está vacío.</summary>
-    public (double Min, double Max) Range()
-    {
-        if (_segments.Length == 0)
-        {
-            return (0, 0);
-        }
-
-        double min = double.PositiveInfinity, max = double.NegativeInfinity;
-        foreach (var s in _segments)
-        {
-            min = Math.Min(min, s.Value);
-            max = Math.Max(max, s.Value);
-        }
-
-        return (min, max);
-    }
-
     private static Contour Shifted(Contour contour, double offset) =>
         offset == 0 ? contour : new Contour([.. contour._segments.Select(s => s with { Value = s.Value + offset })]);
 

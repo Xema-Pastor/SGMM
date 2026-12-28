@@ -189,9 +189,6 @@ public sealed class ShortcutsViewModel : ObservableObject
     /// <summary>Descarta los cambios.</summary>
     public RelayCommand CancelCommand { get; }
 
-    /// <summary>Mapa de atajos que se está editando (copia del de la aplicación).</summary>
-    internal KeyMap WorkingMap => _working;
-
     private void Assign(bool replace)
     {
         if (SelectedRow is not { } row || !CanAssign)

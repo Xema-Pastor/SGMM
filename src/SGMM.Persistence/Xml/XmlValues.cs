@@ -218,8 +218,6 @@ internal sealed class EnumMap<T>
         }
     }
 
-    public IReadOnlyCollection<string> Names => _fromXml.Keys;
-
     public string ToXml(T value) =>
         _toXml.TryGetValue(value, out var name)
             ? name

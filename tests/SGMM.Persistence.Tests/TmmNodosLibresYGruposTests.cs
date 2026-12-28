@@ -1,5 +1,4 @@
 using System.Xml.Linq;
-using SGMM.Core.Model;
 using SGMM.Core.Styles;
 using static SGMM.Persistence.Tests.MapasDePrueba;
 

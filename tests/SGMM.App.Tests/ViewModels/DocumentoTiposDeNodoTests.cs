@@ -1,4 +1,3 @@
-using SGMM.App.Services;
 using SGMM.App.ViewModels;
 using SGMM.Core.Commands;
 using SGMM.Core.Geometry;

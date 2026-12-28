@@ -1,6 +1,5 @@
 using System.IO;
 using System.Windows;
-using System.Windows.Input;
 using System.Windows.Media;
 using SGMM.App.Icons;
 using SGMM.App.Services;

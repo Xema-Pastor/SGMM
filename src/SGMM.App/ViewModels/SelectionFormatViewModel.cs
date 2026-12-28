@@ -211,9 +211,6 @@ public sealed class SelectionFormatViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Quita los cambios locales de estilo de la selección.</summary>
-    public RelayCommand ClearCommand => _document.ClearStyleOverridesCommand;
-
     /// <summary>Deja de seguir los cambios del documento.</summary>
     public void Dispose()
     {

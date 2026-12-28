@@ -6,7 +6,6 @@ using SGMM.App.Services;
 using SGMM.Core.Commands;
 using SGMM.Core.Geometry;
 using SGMM.Core.Model;
-using SGMM.Core.Styles;
 using SGMM.Layout;
 
 namespace SGMM.App.ViewModels;

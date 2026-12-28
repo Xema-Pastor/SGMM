@@ -1,4 +1,3 @@
-using System.IO;
 using SGMM.Persistence;
 
 namespace SGMM.App.Services;

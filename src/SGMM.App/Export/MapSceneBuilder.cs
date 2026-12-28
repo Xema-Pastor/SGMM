@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Media;
 using SGMM.App.Icons;
 using SGMM.App.Views;
-using SGMM.Core.Geometry;
 using SGMM.Core.Model;
 using SGMM.Layout;
 

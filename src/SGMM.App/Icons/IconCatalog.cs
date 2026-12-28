@@ -35,9 +35,6 @@ public sealed class IconCatalog
     /// <summary>Catálogo vacío, sin bibliotecas.</summary>
     public static IconCatalog Empty { get; } = new([]);
 
-    /// <summary>Bibliotecas registradas.</summary>
-    public IReadOnlyList<IIconProvider> Providers => _providers;
-
     /// <summary>Número que aumenta cada vez que cambian los iconos de alguna biblioteca.</summary>
     public int Version { get; private set; }
 

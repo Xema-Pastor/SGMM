@@ -41,12 +41,6 @@ internal static class StylesXml
         "titleFontFamily", "titleFontSize", "titleBold", "titleColor",
     ];
 
-    /// <summary>Atributos que admite el elemento <c>&lt;style&gt;</c> de un nodo.</summary>
-    public static IReadOnlyCollection<string> NodeOverrideAttributes => NodeStyleAttributes;
-
-    /// <summary>Atributos que admite el elemento <c>&lt;style&gt;</c> de un conector.</summary>
-    public static IReadOnlyCollection<string> ConnectorOverrideAttributes => ConnectorStyleAttributes;
-
     public static XDocument Write(MapSnapshot map) => new(
         new XDeclaration("1.0", "utf-8", null),
         new XElement(

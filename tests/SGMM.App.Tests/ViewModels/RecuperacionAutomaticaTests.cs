@@ -3,7 +3,6 @@ using SGMM.App.Services;
 using SGMM.App.Shortcuts;
 using SGMM.App.Tests.Services;
 using SGMM.App.ViewModels;
-using SGMM.Persistence;
 
 namespace SGMM.App.Tests.ViewModels;
 
