@@ -24,6 +24,7 @@ public sealed partial class MindMap
     ///   <item>Enlaces a nodos que no existen o al propio nodo: se descartan.</item>
     ///   <item>Conexiones libres entre nodos que no existen o de un nodo consigo mismo: se descartan.</item>
     ///   <item>Grupos: se quitan los miembros que no existen o repetidos, y se descartan los grupos que se quedan vacíos.</item>
+    ///   <item>Plantillas de nodo: se descartan las que no son válidas (<see cref="Templates.NodeTemplate.Validate"/>) y las de Id repetido.</item>
     /// </list>
     /// <para>
     /// No modifica ningún mapa existente: crea uno nuevo. Por eso no es un comando que se pueda deshacer.
@@ -89,6 +90,7 @@ public sealed partial class MindMap
         map.RemoveInvalidLinks(Problem);
         map.RestoreFreeConnectors(snapshot.FreeConnectors, connectorIds, Problem);
         map.RestoreGroups(snapshot.Groups, Problem);
+        map.RestoreNodeTemplates(snapshot.NodeTemplates, Problem);
         return map;
     }
 
@@ -147,6 +149,7 @@ public sealed partial class MindMap
             FloatingNodes = [.. _floatingIds.Select(id => built[id])],
             FreeConnectors = [.. _connectors.Where(c => !c.IsHierarchical).Select(ToConnectorSnapshot)],
             Groups = [.. _groups.Select(g => new GroupSnapshot { Id = g.Id, MemberIds = [.. g.MemberIds], GroupTypeId = g.GroupTypeId, Title = g.Title })],
+            NodeTemplates = [.. _templates],
         };
     }
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using SGMM.Core.Model;
 using SGMM.Core.Styles;
+using SGMM.Core.Templates;
 
 namespace SGMM.Core.Tests.Model;
 
@@ -105,7 +106,34 @@ internal static class DescripcionDeMapa
             Linea(sb, 0, $"grupo {g.Id} {g.GroupTypeId} «{g.Title}» [{string.Join(", ", g.MemberIds)}]");
         }
 
+        foreach (var t in s.NodeTemplates)
+        {
+            DescribirPlantilla(sb, t);
+        }
+
         return sb.ToString();
+    }
+
+    /// <summary>Añade la descripción de una plantilla de nodo: sus datos, sus atributos y su estructura.</summary>
+    public static void DescribirPlantilla(StringBuilder sb, NodeTemplate t)
+    {
+        Linea(sb, 0, $"plantilla «{t.Id}» «{t.Name}» «{t.Description}»");
+        foreach (var a in t.Attributes)
+        {
+            Linea(sb, 1, $"atributo {a}");
+        }
+
+        var pendientes = new Stack<(TemplateNode Nodo, int Nivel)>();
+        pendientes.Push((t.Root, 1));
+        while (pendientes.TryPop(out var actual))
+        {
+            var n = actual.Nodo;
+            Linea(sb, actual.Nivel, $"nodo {n.Kind} «{n.Text}» {n.Offset} {n.Size} {n.NodeTypeId} {n.StyleOverride} {n.Icon} notas=«{n.Notes}»");
+            for (var i = n.Children.Count - 1; i >= 0; i--)
+            {
+                pendientes.Push((n.Children[i], actual.Nivel + 1));
+            }
+        }
     }
 
     private static void Linea(StringBuilder sb, int nivel, FormattableString texto) =>

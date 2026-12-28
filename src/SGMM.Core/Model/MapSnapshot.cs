@@ -1,5 +1,6 @@
 using SGMM.Core.Geometry;
 using SGMM.Core.Styles;
+using SGMM.Core.Templates;
 
 namespace SGMM.Core.Model;
 
@@ -50,6 +51,9 @@ public sealed record MapSnapshot
 
     /// <summary>Grupos, en orden.</summary>
     public IReadOnlyList<GroupSnapshot> Groups { get; init; } = [];
+
+    /// <summary>Plantillas de nodo, en orden.</summary>
+    public IReadOnlyList<NodeTemplate> NodeTemplates { get; init; } = [];
 }
 
 /// <summary>Descripción de un nodo y de su subárbol.</summary>
