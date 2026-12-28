@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-28 · Versión: **0.16.0**
+> Última actualización: 2026-12-28 · Versión: **1.0.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
@@ -628,7 +628,61 @@ Están detalladas en el [ADR 0006](adr/0006-exportacion-pdf.md). El plan lo llam
 - Interfaz para crear, editar e insertar plantillas de nodo. Los nodos insertados no pasan por la disposición automática.
 - Cargar bibliotecas de formas desde archivos del usuario (por ejemplo, una carpeta en `%APPDATA%`); hoy solo se usa la incluida.
 - Elegir la validación de acceso real y escribir su validador. El camino asíncrono del arranque (validación activada) solo está probado con pruebas automáticas.
-- Los textos secundarios usan el gris fijo de Windows, con poco contraste en el tema oscuro (para la revisión de accesibilidad de la fase 16).
+- ~~Los textos secundarios usan el gris fijo de Windows, con poco contraste en el tema oscuro~~: resuelto en la fase 16.
 
-## Próximas fases (orientativo, según el plan de `interaccion_con_claude.md`)
-- Fase 16: revisión general y versión 1.0. Revisión del código, accesibilidad y rendimiento con 2000 nodos, recuperación automática, ventana Acerca de, publicación con `dotnet publish` e instalador, y manual de usuario.
+## Fase 16: revisión general y versión 1.0 ✅
+
+### Hecho (1.0.0)
+- **Rendimiento** (mapa de 2.000 nodos, medido con [tools/rendimiento](../tools/rendimiento/Program.cs); medianas en un equipo de desarrollo, incluido el trabajo de WPF):
+
+  | Operación | Antes | Después |
+  |---|---|---|
+  | Guardar / abrir el `.tmm` (115 KB) | 22 / 24 ms | igual |
+  | Calcular la disposición de mapa mental | < 1 ms | igual |
+  | Abrir en el lienzo (primer dibujo) | 270-290 ms | igual |
+  | Seleccionar un nodo (también moverse con las flechas) | 40-60 ms | **1 ms** |
+  | Añadir un hijo / deshacer | 65-85 / 30 ms | 45-65 / 9-27 ms |
+  | Editar el texto (mapa mental) | 18-29 ms | 14 ms |
+  | Seleccionar todo | 160-250 ms | igual (se redibujan los 2.000 nodos con resalte) |
+
+  Causa: cada cambio de selección repasaba todos los nodos y volvía a dibujar los 2.000 conectores, que es lo más caro para WPF (unos 25 ms). `MapCanvas.SyncSelection` actualiza solo los nodos que ganan o pierden el resalte, y los conectores solo si cambia su selección. Al cambiar el mapa, los conectores ya no se dibujan dos veces.
+- **Recuperación automática** (`RecoveryStore`, `RecoverySession`):
+  - Copia del mapa con cambios sin guardar cada 5 minutos (1-120, o desactivada, en Herramientas > Opciones) en `%LOCALAPPDATA%\TYPSA\SGMM\Recuperacion\<sesión>\`.
+  - Cada ejecución tiene su carpeta y un archivo de bloqueo abierto mientras dura; al cerrar bien se borra. Si queda huérfana, el siguiente arranque pregunta (Sí / No / Cancelar) y abre la copia con cambios sin guardar (`UndoRedoStack.MarkUnsaved`, nuevo en Core) y con su archivo original.
+- **Ayuda > Acerca de** (`AboutWindow`, `LegalNotices`): versión, entorno, licencia de SGMM y avisos de PDFsharp, Tabler Icons y .NET con sus licencias completas, incrustados en el ejecutable.
+- **Publicación** ([docs/publicacion.md](publicacion.md)): `build/publish.ps1` compila, prueba y publica `SGMM.exe` (win-x64, autocontenido, un solo archivo, unos 60 MB), con zip y huellas SHA-256. Comprobado: el ejecutable publicado arranca, se cierra con código 0 y ofrece la recuperación de una copia huérfana.
+- **Accesibilidad**:
+  - Ctrl+Mayús+C (Edición > Seleccionar los conectores del nodo) lleva a los conectores con el teclado (pendiente aplazado en la fase 8).
+  - F6 pasa del lienzo al panel lateral y viceversa.
+  - Contraste (WCAG AA, 4,5:1): los textos secundarios usan `TextFillColorSecondaryBrush` del tema Fluent (antes, el gris de Windows: 3,2:1 en el tema oscuro), y el error de Exportar y el aviso de Estilos, los pinceles de estado del tema.
+- **Revisión del código**: 0 avisos; con IDE0051, IDE0052, IDE0059, IDE0060 e IDE0005 activados y una búsqueda de referencias con Roslyn se quitaron ocho miembros sin uso y nueve `using` sobrantes. Sin TODO, código comentado ni recursos huérfanos.
+- **Manual de usuario**: [docs/manual.md](manual.md).
+
+### Decisiones tomadas
+| Decisión | Motivo |
+|---|---|
+| **Sin instalador**: se distribuye solo `SGMM.exe` (decisión del responsable, 2026-12-28) | Lo más sencillo y sin dependencias nuevas. La comparación con Inno Setup y MSIX queda en [docs/publicacion.md](publicacion.md) por si se retoma. |
+| La validación de acceso se decide al publicar (`publish.ps1 -ValidacionDeAcceso`) | En un ejecutable de un solo archivo, `SGMM.runtimeconfig.json` va dentro de `SGMM.exe` y ya no se puede editar. Actualizado el [ADR 0007](adr/0007-validacion-acceso.md). |
+| La copia de recuperación va en `%LOCALAPPDATA%` y no junto al mapa | No ensucia las carpetas de proyecto (a menudo compartidas) ni deja copias con datos en la red. |
+| Una carpeta por ejecución, con un archivo de bloqueo | Varias ventanas de SGMM a la vez no se pisan las copias, y una copia solo se ofrece cuando su ejecución ya no existe. |
+| La recuperación se ofrece antes de abrir el archivo pasado al arrancar | Si se recupera, el mapa recuperado no se pierde por abrir otro; el archivo se puede abrir después. |
+| Se recupera la copia más reciente; las demás, en los arranques siguientes | SGMM abre un mapa por ventana. |
+| Al cambiar la selección se redibuja solo lo que cambia | Es lo más frecuente (clic, flechas) y lo que más se notaba con mapas grandes. El resto ya va por debajo de 100 ms. |
+| Las propiedades informativas de los comandos de Core sin uso (`NodeId`, `ConnectorIds`…) se conservan | Son API pública coherente con el resto de comandos y no estorban. |
+| Versión **1.0.0** | Se completan todas las fases del plan. El formato `.tmm` sigue en la 1.6. |
+
+### Verificación
+- 1.0.0: `dotnet build` sin avisos y `dotnet test` con 1752 pruebas correctas (1707 en la 0.16.0). Cada commit de la fase compila y pasa sus pruebas por separado.
+- `build/publish.ps1` genera `SGMM.exe`. El ejecutable publicado arranca, muestra la ventana, se cierra con código 0 y sin dejar copias, y con una copia huérfana muestra la pregunta de recuperación.
+
+### Pendiente
+- El lienzo no expone los nodos a los lectores de pantalla (no tiene `AutomationPeer`): un usuario ciego no puede leer el mapa. Hace falta un proveedor de automatización propio.
+- Seleccionar todo y plegar o desplegar ramas grandes tardan entre 100 y 250 ms con 2.000 nodos: los conectores son un único dibujo. Separarlos en capas (estáticos y en movimiento) aceleraría también el arrastre y la animación.
+- Firmar `SGMM.exe` con un certificado de TYPSA para evitar el aviso de SmartScreen.
+- Dos nombres para lo mismo: Formato > Clase de nodo > «Texto simple» y el tipo predeterminado «Texto plano».
+- El tema claro u oscuro se guarda con el mapa: abrir el mapa de otra persona cambia el tema de toda la interfaz. Valorar si debe ser una preferencia del usuario.
+- Siguen los pendientes de fases anteriores: interfaz de las plantillas de nodo, bibliotecas de formas desde archivos del usuario, validación de acceso real, los de imágenes, vínculos, impresión y disposición.
+- Pruebas a mano del responsable (véase el resumen de la fase).
+
+## Próximas fases
+- El plan de `interaccion_con_claude.md` termina en la fase 16. Lo siguiente sale de la lista de pendientes.

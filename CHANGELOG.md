@@ -7,8 +7,13 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.0.0] - 2026-12-28
+
+Primera versión para uso en producción. Cierra el plan de desarrollo (fase 16: revisión general). El formato `.tmm` no cambia (sigue en la 1.6).
+
 ### Añadido
 
+- Manual de usuario: [docs/manual.md](docs/manual.md).
 - Recuperación automática: mientras un mapa tiene cambios sin guardar, SGMM guarda cada 5 minutos una copia de recuperación en una carpeta temporal del usuario (`%LOCALAPPDATA%\TYPSA\SGMM\Recuperacion`). Si SGMM se cierra de forma inesperada, al volver a abrirlo pregunta si se recupera el mapa, que se abre con cambios sin guardar. La copia no sustituye al archivo del usuario y se borra al guardar o al cerrar SGMM con normalidad. El intervalo se cambia o se desactiva en Herramientas > Opciones > Recuperación automática. Varias ventanas de SGMM abiertas a la vez tienen cada una su copia.
 - Ventana Ayuda > Acerca de: versión, entorno de ejecución, licencia de SGMM (uso interno exclusivo de TYPSA) y avisos con las licencias completas de los componentes de terceros que se distribuyen (PDFsharp, Tabler Icons, .NET y WPF). Los textos van dentro del ejecutable. Sustituye al mensaje breve que había.
 - Publicación con `build/publish.ps1`: genera `SGMM.exe` para Windows x64, autocontenido (no necesita .NET instalado) y en un solo archivo, con un zip y sus huellas SHA-256. SGMM se distribuye sin instalador, copiando el ejecutable. Véase [docs/publicacion.md](docs/publicacion.md).
@@ -311,7 +316,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Integración continua en GitHub Actions (Windows).
 - Documentación: README, ADR 0001 de elección tecnológica, guía para GitHub y avisos de terceros.
 
-[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.16.0...HEAD
+[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.16.0...v1.0.0
 [0.16.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.13.0...v0.14.0

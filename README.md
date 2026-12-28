@@ -2,7 +2,7 @@
 
 Aplicación de escritorio para crear, editar y organizar mapas mentales y diagramas, para uso interno de TYPSA. Está en la línea de herramientas como XMind, MindManager, Coggle o Visio. No se comercializa.
 
-> Estado: **0.16.0**. El modelo de dominio está implementado en `SGMM.Core` ([ADR 0002](docs/adr/0002-modelo-dominio.md)), las disposiciones automáticas en `SGMM.Layout` y el formato de archivo `.tmm` en `SGMM.Persistence` ([docs/formato](docs/formato/README.md)). La aplicación permite crear, abrir, editar y guardar mapas con tipos de nodo, conector y grupo, bibliotecas de estilos, disposiciones automáticas, imágenes, iconos y vínculos, e imprimirlos o exportarlos a imagen, SVG y PDF. Hay una biblioteca experimental de formas de diagrama de flujo y están preparadas, sin activar, las plantillas de nodo y la validación de acceso. Hay ejemplos en [samples/](samples/README.md). Véase [docs/estado.md](docs/estado.md).
+> Estado: **1.0.0**, primera versión para uso en producción. El modelo de dominio está implementado en `SGMM.Core` ([ADR 0002](docs/adr/0002-modelo-dominio.md)), las disposiciones automáticas en `SGMM.Layout` y el formato de archivo `.tmm` en `SGMM.Persistence` ([docs/formato](docs/formato/README.md)). La aplicación permite crear, abrir, editar y guardar mapas con tipos de nodo, conector y grupo, bibliotecas de estilos, disposiciones automáticas, imágenes, iconos y vínculos, e imprimirlos o exportarlos a imagen, SVG y PDF. Guarda copias de recuperación de los cambios sin guardar. Hay una biblioteca experimental de formas de diagrama de flujo y están preparadas, sin activar, las plantillas de nodo y la validación de acceso. Hay ejemplos en [samples/](samples/README.md). Véase [docs/estado.md](docs/estado.md).
 
 ## Requisitos
 
@@ -38,6 +38,14 @@ En VS Code:
 
 Los avisos del compilador se tratan como errores, así que la compilación tiene que terminar con 0 avisos.
 
+## Publicar
+
+```powershell
+.\build\publish.ps1                            # SGMM.exe autocontenido para win-x64 en artifacts\publicacion
+```
+
+SGMM se distribuye sin instalador: basta con copiar `SGMM.exe`. Véase [docs/publicacion.md](docs/publicacion.md).
+
 ## Estructura
 
 ```
@@ -48,16 +56,19 @@ SGMM.sln
 │   ├── SGMM.Persistence/    Lectura y escritura del formato .tmm (→ Core)
 │   └── SGMM.App/            Aplicación WPF, patrón MVVM (→ Core, Layout, Persistence)
 ├── tests/
-│   ├── SGMM.App.Tests/      Atajos de teclado y ventana de atajos (sin abrir ventanas)
+│   ├── SGMM.App.Tests/      ViewModels, servicios y ventanas de la App
 │   ├── SGMM.Core.Tests/
 │   ├── SGMM.Layout.Tests/
 │   └── SGMM.Persistence.Tests/
 ├── samples/                 Mapas de ejemplo (.tmm)
-├── tools/                   Herramientas de desarrollo (subconjunto de Tabler Icons)
+├── build/                   Script de publicación (publish.ps1)
+├── tools/                   Herramientas de desarrollo (subconjunto de Tabler Icons, medición del rendimiento)
 ├── docs/
 │   ├── adr/                 Registros de decisiones de arquitectura
 │   ├── formato/             Especificación y esquema XSD del formato .tmm
 │   ├── estado.md            Estado del proyecto y tareas pendientes
+│   ├── manual.md            Manual de usuario
+│   ├── publicacion.md       Publicación y distribución
 │   └── github.md            Cómo crear y conectar el repositorio remoto
 ├── Directory.Build.props    Configuración común y versión
 └── Directory.Packages.props Versiones centralizadas de paquetes NuGet
@@ -65,6 +76,8 @@ SGMM.sln
 
 ## Documentación
 
+- [docs/manual.md](docs/manual.md): manual de usuario.
+- [docs/publicacion.md](docs/publicacion.md): cómo publicar y distribuir SGMM.
 - [docs/estado.md](docs/estado.md): estado actual, decisiones y tareas pendientes.
 - [CHANGELOG.md](CHANGELOG.md): historial de cambios.
 - [CLAUDE.md](CLAUDE.md): reglas permanentes del proyecto.
