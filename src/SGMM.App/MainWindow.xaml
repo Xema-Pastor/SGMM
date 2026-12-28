@@ -226,7 +226,7 @@
             </MenuItem>
             <MenuItem Header="_Herramientas">
                 <MenuItem Header="_Opciones…" Command="{Binding OptionsCommand}"
-                          ToolTip="Tamaño máximo de las imágenes y tamaño con el que se insertan." />
+                          ToolTip="Preferencias de este usuario: imágenes, recuperación automática y opciones experimentales." />
             </MenuItem>
             <MenuItem Header="A_yuda">
                 <MenuItem Header="_Atajos de teclado…" InputGestureText="{Binding Gestures[KeyboardShortcuts]}" Command="{Binding KeyboardShortcutsCommand}" />
