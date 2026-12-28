@@ -22,7 +22,7 @@
             </CollectionViewSource.GroupDescriptions>
         </CollectionViewSource>
 
-        <Style x:Key="DialogButton" TargetType="Button">
+        <Style x:Key="DialogButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="MinWidth" Value="88" />
             <Setter Property="Padding" Value="10,3" />
             <Setter Property="Margin" Value="6,0,0,0" />

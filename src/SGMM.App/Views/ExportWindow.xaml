@@ -25,7 +25,12 @@
             <Setter Property="Margin" Value="0,0,10,8" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style x:Key="Field" TargetType="Control">
+        <!-- BasedOn: sin él, el control pierde el estilo del tema (Fluent) y en el tema oscuro sale blanco con el texto blanco. -->
+        <Style x:Key="Field" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="TextField" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
@@ -101,7 +106,7 @@
                               ItemsSource="{Binding Orientations}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedOrientation}"
                               ToolTip="La automática pone la página en horizontal si el mapa es más ancho que alto." />
                     <Label Grid.Row="2" Style="{StaticResource FieldLabel}" Content="_Margen (mm):" Target="{Binding ElementName=MarginBox}" />
-                    <TextBox x:Name="MarginBox" Grid.Row="2" Grid.Column="1" Width="72" HorizontalAlignment="Left" Style="{StaticResource Field}"
+                    <TextBox x:Name="MarginBox" Grid.Row="2" Grid.Column="1" Width="72" HorizontalAlignment="Left" Style="{StaticResource TextField}"
                              Text="{Binding MarginMm, UpdateSourceTrigger=PropertyChanged}" />
                 </Grid>
             </GroupBox>

@@ -7,6 +7,10 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Corregido
+
+- Con el tema oscuro, los desplegables de Exportar y de la vista previa de impresión se veían en blanco con el texto blanco. También salían con el aspecto claro los botones del diálogo de atajos y el submenú Archivo > Abrir reciente.
+
 ## [0.15.0] - 2026-12-27
 
 ### Añadido

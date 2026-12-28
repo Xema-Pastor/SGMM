@@ -64,7 +64,7 @@
                           IsEnabled="{Binding HasRecentFiles}"
                           ItemsSource="{Binding RecentFiles}">
                     <MenuItem.ItemContainerStyle>
-                        <Style TargetType="MenuItem">
+                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                             <Setter Property="Header" Value="{Binding Header}" />
                             <Setter Property="ToolTip" Value="{Binding Path}" />
                             <Setter Property="Command" Value="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
