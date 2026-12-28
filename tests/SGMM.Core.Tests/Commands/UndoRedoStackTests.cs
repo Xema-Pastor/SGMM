@@ -44,6 +44,41 @@ public class UndoRedoStackTests
     }
 
     [Fact]
+    public void MarkUnsaved_HistorialVacio_DejaDeEstarGuardado()
+    {
+        var avisos = 0;
+        _historial.Changed += (_, _) => avisos++;
+
+        _historial.MarkUnsaved();
+
+        Assert.False(_historial.IsAtSavePoint);
+        Assert.Equal(1, avisos);
+    }
+
+    [Fact]
+    public void MarkUnsaved_DeshacerYRehacer_NoVuelveAEstarGuardado()
+    {
+        _historial.MarkUnsaved();
+        _historial.Execute(Texto("x"));
+
+        _historial.Undo();
+        Assert.False(_historial.IsAtSavePoint);
+
+        _historial.Redo();
+        Assert.False(_historial.IsAtSavePoint);
+    }
+
+    [Fact]
+    public void MarkSaved_TrasMarkUnsaved_VuelveAEstarGuardado()
+    {
+        _historial.MarkUnsaved();
+
+        _historial.MarkSaved();
+
+        Assert.True(_historial.IsAtSavePoint);
+    }
+
+    [Fact]
     public void Execute_TrasDeshacerMasAllaDelGuardado_NoPuedeVolverAlPuntoDeGuardado()
     {
         _historial.Execute(Texto("x"));

@@ -119,6 +119,17 @@ public sealed class UndoRedoStack
         OnChanged();
     }
 
+    /// <summary>
+    /// Indica que el estado actual no está guardado en ningún punto del historial (por ejemplo, un mapa
+    /// recuperado tras un cierre inesperado): <see cref="IsAtSavePoint"/> será <see langword="false"/>
+    /// hasta el próximo <see cref="MarkSaved"/>, también al deshacer y rehacer.
+    /// </summary>
+    public void MarkUnsaved()
+    {
+        _savePoint = -1;
+        OnChanged();
+    }
+
     /// <summary>Vacía el historial y toma el estado actual como guardado.</summary>
     /// <exception cref="InvalidOperationException">Si hay una transacción abierta.</exception>
     public void Clear()
