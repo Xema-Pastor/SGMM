@@ -122,6 +122,7 @@ public sealed partial class MainViewModel : ObservableObject
         StyleLibrariesCommand = new RelayCommand(ShowStyleLibraries);
         OptionsCommand = new RelayCommand(ShowOptions);
         ShowIconsCommand = new RelayCommand(() => SelectedPanelIndex = IconsPanelIndex);
+        SwitchPaneCommand = new RelayCommand(() => SwitchPaneRequested?.Invoke(this, EventArgs.Empty));
 
         RefreshRecentFiles();
     }
@@ -140,6 +141,12 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Pide a la vista que cierre la ventana (que preguntará por los cambios sin guardar).</summary>
     public event EventHandler? CloseRequested;
+
+    /// <summary>Pide a la vista que lleve el teclado del lienzo al panel lateral, o del panel al lienzo (F6).</summary>
+    public event EventHandler? SwitchPaneRequested;
+
+    /// <summary>Pasa el teclado del lienzo al panel lateral y viceversa.</summary>
+    public RelayCommand SwitchPaneCommand { get; }
 
     /// <summary>Documento abierto.</summary>
     public DocumentViewModel Document
@@ -326,6 +333,8 @@ public sealed partial class MainViewModel : ObservableObject
         CommandIds.NavigateDown => Document.NavigateDownCommand,
         CommandIds.NavigateLeft => Document.NavigateLeftCommand,
         CommandIds.NavigateRight => Document.NavigateRightCommand,
+        CommandIds.SelectConnectors => Document.SelectConnectorsCommand,
+        CommandIds.SwitchPane => SwitchPaneCommand,
         CommandIds.ToStandard => Document.ToStandardCommand,
         CommandIds.ToPlainText => Document.ToPlainTextCommand,
         CommandIds.NodeTypes => NodeTypesCommand,

@@ -79,6 +79,7 @@ public sealed partial class DocumentViewModel : ObservableObject
         NavigateDownCommand = new RelayCommand(() => Navigate(NavigationDirection.Down));
         NavigateLeftCommand = new RelayCommand(() => Navigate(NavigationDirection.Left));
         NavigateRightCommand = new RelayCommand(() => Navigate(NavigationDirection.Right));
+        SelectConnectorsCommand = new RelayCommand(() => SelectConnectorsOfSelection(), () => ConnectorsOfSelection().Count > 0);
         ReparentToCommand = new RelayCommand(BeginReparentPick, () => DeleteNodesCommand.TopLevel(Map, _selection).Count > 0);
         ToPlainTextCommand = new RelayCommand(
             () => SetKind(NodeKind.PlainText),
@@ -216,6 +217,9 @@ public sealed partial class DocumentViewModel : ObservableObject
 
     /// <summary>Selecciona el nodo de la derecha (flecha derecha).</summary>
     public RelayCommand NavigateRightCommand { get; }
+
+    /// <summary>Selecciona los conectores de los nodos seleccionados (<see cref="SelectConnectorsOfSelection"/>).</summary>
+    public RelayCommand SelectConnectorsCommand { get; }
 
     /// <summary>Empieza «Reconectar a…»: el siguiente nodo en el que se haga clic será el nuevo padre de la selección.</summary>
     public RelayCommand ReparentToCommand { get; }
@@ -546,6 +550,37 @@ public sealed partial class DocumentViewModel : ObservableObject
         _connectorSelection.Add(connectorId);
         OnSelectionChanged();
     }
+
+    /// <summary>
+    /// Selecciona los conectores que tocan a los nodos seleccionados (la unión con su padre, las de sus
+    /// hijos y sus conexiones libres), en lugar de los nodos. Así se llega a un conector con el teclado.
+    /// Solo cuenta los que se ven: los de las ramas plegadas no.
+    /// </summary>
+    /// <returns><see langword="true"/> si ha seleccionado alguno.</returns>
+    public bool SelectConnectorsOfSelection()
+    {
+        var ids = ConnectorsOfSelection();
+        if (ids.Count == 0)
+        {
+            return false;
+        }
+
+        CancelEdit();
+        _selection.Clear();
+        _groupSelection.Clear();
+        _primaryId = null;
+        _connectorSelection.Clear();
+        _connectorSelection.UnionWith(ids);
+        OnSelectionChanged();
+        return true;
+    }
+
+    private List<Guid> ConnectorsOfSelection() =>
+    [
+        .. Map.Connectors
+            .Where(c => (_selection.Contains(c.SourceId) || _selection.Contains(c.TargetId)) && !Map.IsHidden(c.SourceId) && !Map.IsHidden(c.TargetId))
+            .Select(c => c.Id),
+    ];
 
     /// <summary>Añade el conector a la selección o lo quita si ya estaba (Ctrl+clic). Deselecciona los nodos.</summary>
     /// <param name="connectorId">Id del conector.</param>

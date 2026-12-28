@@ -77,7 +77,7 @@
                 <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding CaptureMessage}">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
-                            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding CaptureIsWarning}" Value="True">
                                     <Setter Property="Foreground" Value="#B3261E" />

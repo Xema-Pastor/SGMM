@@ -48,7 +48,7 @@
                 <CheckBox Content="Formas de _diagrama de flujo (inicio/fin, proceso, decisión, entrada/salida)"
                           IsChecked="{Binding ExperimentalFlowchartShapes}"
                           ToolTip="Biblioteca de formas de prueba. Las formas aparecen en el editor de tipos de nodo. Sin esta opción, los nodos que las usan se dibujan como rectángulos, pero conservan su forma al guardar." />
-                <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            Text="Funciones en pruebas: pueden cambiar o desaparecer en versiones futuras." />
                 <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
                            Visibility="{Binding RestartRequired, Converter={StaticResource BoolToVisibility}}"
@@ -70,7 +70,7 @@
                              Text="{Binding AutoSaveMinutes, UpdateSourceTrigger=PropertyChanged}" />
                     <TextBlock VerticalAlignment="Center" Text="minutos" />
                 </StackPanel>
-                <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            Text="La copia no sustituye a su archivo: guarde el mapa como siempre. Se borra al cerrar SGMM con normalidad." />
             </StackPanel>
         </GroupBox>
@@ -94,7 +94,7 @@
                 <TextBox x:Name="SideBox" Grid.Row="1" Grid.Column="1" Style="{StaticResource NumberBox}"
                          ToolTip="Las imágenes más grandes se insertan reducidas a este lado mayor (de 16 a 2000). Después se pueden redimensionar."
                          Text="{Binding ImageInsertSide, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" TextWrapping="Wrap" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            Text="Estas opciones se guardan para este usuario y valen para todos los mapas." />
             </Grid>
         </GroupBox>

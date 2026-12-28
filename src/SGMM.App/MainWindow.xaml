@@ -103,6 +103,8 @@
                           ToolTip="Separa los nodos seleccionados de su padre: quedan libres en el lienzo, con sus descendientes. Para volver a enlazarlos, Alt + arrastrar sobre un nodo." ToolTipService.ShowOnDisabled="True" />
                 <Separator />
                 <MenuItem Header="Seleccionar _todo" InputGestureText="{Binding Gestures[SelectAll]}" Command="{Binding Document.SelectAllCommand}" />
+                <MenuItem Header="Seleccionar _los conectores del nodo" InputGestureText="{Binding Gestures[SelectConnectors]}" Command="{Binding Document.SelectConnectorsCommand}"
+                          ToolTip="Selecciona las líneas que unen los nodos seleccionados con su padre, sus hijos y sus conexiones libres, para cambiarlas o borrarlas con el teclado." />
             </MenuItem>
             <MenuItem Header="_Ver">
                 <MenuItem Header="_Acercar" InputGestureText="{Binding Gestures[ZoomIn]}" Command="{Binding ZoomInCommand}" />
@@ -324,7 +326,8 @@
             <Border Grid.Column="2"
                     BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}"
                     BorderThickness="1,0,0,0">
-                <TabControl SelectedIndex="{Binding SelectedPanelIndex}" Focusable="False" Padding="0">
+                <TabControl x:Name="SidePanel" SelectedIndex="{Binding SelectedPanelIndex}" Focusable="False" Padding="0"
+                            AutomationProperties.Name="Panel lateral">
                 <TabItem Header="Propiedades">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <StackPanel Margin="12">

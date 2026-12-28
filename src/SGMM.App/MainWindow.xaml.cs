@@ -29,6 +29,7 @@ public partial class MainWindow : Window
 
         viewModel.FitToWindowRequested += (_, _) => Canvas.FitToWindow();
         viewModel.CloseRequested += (_, _) => Close();
+        viewModel.SwitchPaneRequested += (_, _) => SwitchPane();
         Canvas.ShortcutRequested += (_, e) => viewModel.TryExecuteShortcut(e.Chord, KeyboardContext.Map);
         Loaded += (_, _) => Canvas.Focus();
         viewModel.PropertyChanged += (_, e) =>
@@ -157,6 +158,19 @@ public partial class MainWindow : Window
         if (_viewModel.TryExecuteShortcut(KeyChord.FromEvent(e), context))
         {
             e.Handled = true;
+        }
+    }
+
+    /// <summary>F6: del lienzo al primer control del panel lateral, y desde el panel (o cualquier otro sitio) al lienzo.</summary>
+    private void SwitchPane()
+    {
+        if (Canvas.IsKeyboardFocusWithin)
+        {
+            SidePanel.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        }
+        else
+        {
+            Canvas.Focus();
         }
     }
 

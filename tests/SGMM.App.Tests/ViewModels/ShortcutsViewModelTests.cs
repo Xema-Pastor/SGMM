@@ -56,7 +56,7 @@ public sealed class ShortcutsViewModelTests : IDisposable
     {
         _vm.SearchText = "navegacion";
 
-        Assert.Equal(4, _vm.Rows.Count);
+        Assert.Equal(6, _vm.Rows.Count);
     }
 
     [Fact]

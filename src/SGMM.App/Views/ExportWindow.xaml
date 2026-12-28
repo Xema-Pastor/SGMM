@@ -114,8 +114,8 @@
             <CheckBox Margin="0,0,0,8" Content="Fondo trans_parente" IsChecked="{Binding Transparent}"
                       Visibility="{Binding CanBeTransparent, Converter={StaticResource BoolToVisibility}}" />
 
-            <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" TextWrapping="Wrap" Margin="0,0,0,6" />
-            <TextBlock Text="{Binding Error}" Foreground="#C42B1C" TextWrapping="Wrap" Margin="0,0,0,6">
+            <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,6" />
+            <TextBlock Text="{Binding Error}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" Margin="0,0,0,6">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
                         <Style.Triggers>
@@ -126,7 +126,7 @@
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
-            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                        Visibility="{Binding IsPdf, Converter={StaticResource BoolToVisibility}}"
                        Text="El mapa se ajusta a la página. Los vínculos a webs, archivos y otros nodos se pueden pulsar en el PDF." />
         </StackPanel>

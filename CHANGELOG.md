@@ -12,10 +12,16 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Recuperación automática: mientras un mapa tiene cambios sin guardar, SGMM guarda cada 5 minutos una copia de recuperación en una carpeta temporal del usuario (`%LOCALAPPDATA%\TYPSA\SGMM\Recuperacion`). Si SGMM se cierra de forma inesperada, al volver a abrirlo pregunta si se recupera el mapa, que se abre con cambios sin guardar. La copia no sustituye al archivo del usuario y se borra al guardar o al cerrar SGMM con normalidad. El intervalo se cambia o se desactiva en Herramientas > Opciones > Recuperación automática. Varias ventanas de SGMM abiertas a la vez tienen cada una su copia.
 - Ventana Ayuda > Acerca de: versión, entorno de ejecución, licencia de SGMM (uso interno exclusivo de TYPSA) y avisos con las licencias completas de los componentes de terceros que se distribuyen (PDFsharp, Tabler Icons, .NET y WPF). Los textos van dentro del ejecutable. Sustituye al mensaje breve que había.
 - Publicación con `build/publish.ps1`: genera `SGMM.exe` para Windows x64, autocontenido (no necesita .NET instalado) y en un solo archivo, con un zip y sus huellas SHA-256. SGMM se distribuye sin instalador, copiando el ejecutable. Véase [docs/publicacion.md](docs/publicacion.md).
+- Edición > Seleccionar los conectores del nodo (Ctrl+Mayús+C): selecciona las líneas que unen los nodos seleccionados con su padre, sus hijos y sus conexiones libres. Así se llega a un conector con el teclado para cambiar su formato o su etiqueta en el panel, o borrarlo.
+- F6 lleva el teclado del lienzo al panel lateral y del panel al lienzo. Los dos atajos se pueden cambiar en Ayuda > Atajos de teclado.
 
 ### Cambiado
 
 - Con mapas grandes, seleccionar nodos y moverse por el mapa con las flechas es mucho más rápido: con 2.000 nodos, seleccionar un nodo pasa de unos 40 ms a menos de 2 ms. Al cambiar la selección solo se redibujan los nodos cuyo resalte cambia, y los conectores solo si cambia su propia selección. Cada cambio del mapa dibuja los conectores una vez en lugar de dos.
+
+### Corregido
+
+- Contraste: con el tema oscuro, los textos de ayuda de las ventanas (Opciones, Exportar, editores de tipos, Atajos y Estilos) eran grises sobre fondo oscuro, con un contraste de 3,2:1. Ahora usan el color de texto secundario del tema, con un contraste de 6,1:1 en el tema claro y de 10,1:1 en el oscuro. También se ven bien en los dos temas el mensaje de error de Exportar (antes, 2,9:1 en el oscuro) y el aviso de Estilos (antes, 2,2:1 en el claro).
 
 ## [0.16.0] - 2026-12-28
 

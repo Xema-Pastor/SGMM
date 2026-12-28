@@ -42,6 +42,8 @@ public static class CommandIds
     public const string NavigateDown = "NavigateDown";
     public const string NavigateLeft = "NavigateLeft";
     public const string NavigateRight = "NavigateRight";
+    public const string SelectConnectors = "SelectConnectors";
+    public const string SwitchPane = "SwitchPane";
 
     public const string ToStandard = "ToStandard";
     public const string ToPlainText = "ToPlainText";
@@ -168,6 +170,8 @@ public sealed class CommandRegistry
             new(CommandIds.NavigateDown, Navegacion, "Ir al nodo de abajo", Map, Keys(K(Key.Down))),
             new(CommandIds.NavigateLeft, Navegacion, "Ir al nodo de la izquierda", Map, Keys(K(Key.Left))),
             new(CommandIds.NavigateRight, Navegacion, "Ir al nodo de la derecha", Map, Keys(K(Key.Right))),
+            new(CommandIds.SelectConnectors, Navegacion, "Seleccionar los conectores del nodo", Map, Keys(K(Key.C, CtrlShift))),
+            new(CommandIds.SwitchPane, Navegacion, "Pasar del lienzo al panel lateral y viceversa", Global, Keys(K(Key.F6))),
 
             new(CommandIds.ToStandard, Formato, "Convertir en nodo estándar", Map, []),
             new(CommandIds.ToPlainText, Formato, "Convertir en texto simple", Map, []),

@@ -38,6 +38,46 @@ public sealed class DocumentoConectoresTests
     }
 
     [Fact]
+    public void SelectConnectorsOfSelection_NodoConPadreYConexionLibre_SeleccionaSusConectores()
+    {
+        _documento.SelectOnly(_a.Id);
+        var rama = Mapa.Connectors.Single(c => c.IsHierarchical && c.TargetId == _a.Id);
+
+        Assert.True(_documento.SelectConnectorsCommand.CanExecute(null));
+        Assert.True(_documento.SelectConnectorsOfSelection());
+
+        Assert.False(_documento.HasSelection);
+        Assert.Equal(2, _documento.ConnectorSelectionCount);
+        Assert.True(_documento.IsConnectorSelected(rama.Id));
+        Assert.True(_documento.IsConnectorSelected(_conexion.Id));
+    }
+
+    [Fact]
+    public void SelectConnectorsOfSelection_SinNodosSeleccionados_NoHaceNada()
+    {
+        _documento.ClearSelection();
+
+        Assert.False(_documento.SelectConnectorsCommand.CanExecute(null));
+        Assert.False(_documento.SelectConnectorsOfSelection());
+        Assert.False(_documento.HasConnectorSelection);
+    }
+
+    [Fact]
+    public void SelectConnectorsOfSelection_RamaPlegada_NoSeleccionaLosConectoresOcultos()
+    {
+        var nieto = new AddChildNodeCommand(Mapa, _a.Id, "Nieto", new Point2D(0, 0));
+        _documento.History.Execute(nieto);
+        _documento.ToggleFold(_a.Id);
+        _documento.SelectOnly(_a.Id);
+
+        _documento.SelectConnectorsOfSelection();
+
+        Assert.False(_documento.HasSelection);
+        Assert.Equal(2, _documento.ConnectorSelectionCount);
+        Assert.DoesNotContain(_documento.SelectedConnectorIds, id => Mapa.FindConnector(id)!.TargetId == nieto.CreatedNode!.Id);
+    }
+
+    [Fact]
     public void SelectConnectorOnly_QuitaLaSeleccionDeNodos()
     {
         _documento.SetSelection([_a.Id], additive: false);
