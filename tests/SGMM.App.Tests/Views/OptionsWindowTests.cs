@@ -7,7 +7,7 @@ using SGMM.App.Views;
 
 namespace SGMM.App.Tests.Views;
 
-/// <summary>La ventana Opciones se crea con su ViewModel y enlaza la opción experimental (en un hilo STA).</summary>
+/// <summary>La ventana Opciones se crea con su ViewModel y enlaza sus opciones (en un hilo STA).</summary>
 [Collection(nameof(NodeRenderer))]
 public sealed class OptionsWindowTests
 {
@@ -19,12 +19,29 @@ public sealed class OptionsWindowTests
         ventana.Measure(new Size(1000, 1000));
         ventana.Arrange(new Rect(ventana.DesiredSize));
 
-        var casilla = Buscar<CheckBox>(ventana).Single();
+        var casilla = Buscar<CheckBox>(ventana).Single(c => c.IsChecked == false);
         casilla.IsChecked = true;
 
         Assert.Equal("Opciones", ventana.Title);
         Assert.True(modelo.ExperimentalFlowchartShapes);
         Assert.True(modelo.RestartRequired);
+        ventana.Close();
+    });
+
+    [Fact]
+    public void OptionsWindow_DesactivarLaRecuperacion_DesactivaLosMinutos() => HiloSta.Ejecutar(() =>
+    {
+        var modelo = new OptionsViewModel(new AppPreferences());
+        var ventana = new OptionsWindow(modelo);
+        ventana.Measure(new Size(1000, 1000));
+        ventana.Arrange(new Rect(ventana.DesiredSize));
+        var minutos = Buscar<TextBox>(ventana).Single(t => System.Windows.Automation.AutomationProperties.GetName(t) == "Minutos entre copias de recuperación");
+
+        Buscar<CheckBox>(ventana).Single(c => c.IsChecked == true).IsChecked = false;
+
+        Assert.False(modelo.AutoSaveEnabled);
+        Assert.False(minutos.IsEnabled);
+        Assert.Equal(0, modelo.ToPreferences().AutoSaveMinutes);
         ventana.Close();
     });
 

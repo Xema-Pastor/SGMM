@@ -34,6 +34,18 @@ internal sealed class DialogosDePrueba : IDialogService
 
     public SaveChangesAnswer AskSaveChanges(string documentName) => SaveChangesAnswer.Cancel;
 
+    /// <summary>Respuesta a la pregunta de recuperar un mapa.</summary>
+    public RecoveryAnswer RespuestaRecuperacion { get; set; } = RecoveryAnswer.Later;
+
+    /// <summary>Copias por las que se ha preguntado si se recuperan.</summary>
+    public List<RecoverableMap> RecuperacionesPreguntadas { get; } = [];
+
+    public RecoveryAnswer AskRecover(RecoverableMap map)
+    {
+        RecuperacionesPreguntadas.Add(map);
+        return RespuestaRecuperacion;
+    }
+
     public bool Confirm(string message)
     {
         Confirmaciones.Add(message);

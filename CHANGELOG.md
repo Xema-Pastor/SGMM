@@ -7,6 +7,10 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Recuperación automática: mientras un mapa tiene cambios sin guardar, SGMM guarda cada 5 minutos una copia de recuperación en una carpeta temporal del usuario (`%LOCALAPPDATA%\TYPSA\SGMM\Recuperacion`). Si SGMM se cierra de forma inesperada, al volver a abrirlo pregunta si se recupera el mapa, que se abre con cambios sin guardar. La copia no sustituye al archivo del usuario y se borra al guardar o al cerrar SGMM con normalidad. El intervalo se cambia o se desactiva en Herramientas > Opciones > Recuperación automática. Varias ventanas de SGMM abiertas a la vez tienen cada una su copia.
+
 ### Cambiado
 
 - Con mapas grandes, seleccionar nodos y moverse por el mapa con las flechas es mucho más rápido: con 2.000 nodos, seleccionar un nodo pasa de unos 40 ms a menos de 2 ms. Al cambiar la selección solo se redibujan los nodos cuyo resalte cambia, y los conectores solo si cambia su propia selección. Cada cambio del mapa dibuja los conectores una vez en lugar de dos.

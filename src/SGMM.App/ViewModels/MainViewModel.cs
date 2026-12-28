@@ -38,6 +38,11 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly MediaServices _media;
     private readonly ILinkLauncher _links;
     private readonly IMapPrinter _printer;
+    private readonly RecoveryStore? _recovery;
+    private readonly TimeProvider _clock;
+    private RecoverySession? _recoverySession;
+    private bool _recoveryPending;
+    private DateTimeOffset _lastRecoveryCopy;
     private DocumentViewModel _document;
     private SelectionFormatViewModel _selectionFormat;
     private SelectionMediaViewModel _selectionMedia;
@@ -54,6 +59,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// <param name="media">Imágenes e iconos; por defecto, ninguno.</param>
     /// <param name="links">Apertura de los vínculos; por defecto, ninguna.</param>
     /// <param name="printer">Impresión; por defecto, con el diálogo de impresión de Windows.</param>
+    /// <param name="recovery">Copias de recuperación; por defecto, ninguna.</param>
+    /// <param name="clock">Reloj de la recuperación automática; por defecto, el del sistema.</param>
     public MainViewModel(
         IDialogService dialogs,
         RecentFilesStore recentFiles,
@@ -63,8 +70,13 @@ public sealed partial class MainViewModel : ObservableObject
         StyleLibraryStore styleLibraries,
         MediaServices? media = null,
         ILinkLauncher? links = null,
-        IMapPrinter? printer = null)
+        IMapPrinter? printer = null,
+        RecoveryStore? recovery = null,
+        TimeProvider? clock = null)
     {
+        _recovery = recovery;
+        _clock = clock ?? TimeProvider.System;
+        _lastRecoveryCopy = _clock.GetUtcNow();
         _media = media ?? MediaServices.None;
         _links = links ?? NoLinkLauncher.Instance;
         _printer = printer ?? new WpfMapPrinter();
@@ -85,6 +97,7 @@ public sealed partial class MainViewModel : ObservableObject
         ToolTips = ShortcutTexts.ToolTips(KeyMap);
         _document = CreateNewDocument();
         _document.PropertyChanged += OnDocumentPropertyChanged;
+        _document.MapChanged += OnDocumentMapChanged;
         _selectionFormat = new SelectionFormatViewModel(_document, _styleOptions, _dialogs);
         _selectionMedia = new SelectionMediaViewModel(_document, _dialogs);
         IconsPanel = new IconsPanelViewModel(_media, _dialogs, () => Document);
@@ -140,6 +153,9 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 old.PropertyChanged -= OnDocumentPropertyChanged;
                 value.PropertyChanged += OnDocumentPropertyChanged;
+                old.MapChanged -= OnDocumentMapChanged;
+                value.MapChanged += OnDocumentMapChanged;
+                UpdateRecoveryState();
                 _selectionFormat.Dispose();
                 SelectionFormat = new SelectionFormatViewModel(value, _styleOptions, _dialogs);
                 _selectionMedia.Dispose();
@@ -561,6 +577,122 @@ public sealed partial class MainViewModel : ObservableObject
             $"SGMM - Sistema de Gestión de Mapas Mentales\nVersión {version}\n\n© TYPSA. Uso interno exclusivo.");
     }
 
+    // ───────────────────────── Recuperación automática ─────────────────────────
+
+    /// <summary>
+    /// Guarda una copia de recuperación del mapa si tiene cambios sin guardar que aún no están en la
+    /// copia y han pasado los minutos de <see cref="AppPreferences.AutoSaveMinutes"/> desde la última.
+    /// La vista lo llama con un temporizador cada poco tiempo.
+    /// </summary>
+    /// <returns><see langword="true"/> si se ha guardado una copia.</returns>
+    public bool AutoSaveTick()
+    {
+        var minutes = _media.Preferences.Current.AutoSaveMinutes;
+        if (_recovery is null || minutes <= 0)
+        {
+            ClearRecoveryCopy();
+            return false;
+        }
+
+        if (!Document.IsModified || !_recoveryPending || _clock.GetUtcNow() - _lastRecoveryCopy < TimeSpan.FromMinutes(minutes))
+        {
+            return false;
+        }
+
+        return SaveRecoveryCopy();
+    }
+
+    /// <summary>
+    /// Si SGMM no se cerró bien la última vez y dejó una copia de recuperación, pregunta si se recupera
+    /// (la más reciente; las demás, en las próximas ejecuciones). Se llama al arrancar.
+    /// </summary>
+    /// <returns><see langword="true"/> si se ha abierto una copia.</returns>
+    public bool OfferRecovery()
+    {
+        if (_recovery is null || _recovery.FindRecoverable() is not [var copy, ..])
+        {
+            return false;
+        }
+
+        switch (_dialogs.AskRecover(copy))
+        {
+            case RecoveryAnswer.Discard:
+                RecoveryStore.Discard(copy);
+                return false;
+            case RecoveryAnswer.Later:
+                return false;
+        }
+
+        TmmLoadResult result;
+        try
+        {
+            result = TmmFile.Load(copy.MapPath);
+        }
+        catch (Exception e) when (e is TmmFormatException or IOException or UnauthorizedAccessException)
+        {
+            _dialogs.ShowError($"No se puede abrir la copia de recuperación de «{copy.DisplayName}».\n\n{e.Message}\n\nLa copia está en {copy.FolderPath}.");
+            return false;
+        }
+
+        // El mapa recuperado conserva su archivo (si su carpeta sigue existiendo) y queda con cambios sin guardar.
+        var filePath = copy.OriginalPath is { } original && Directory.Exists(Path.GetDirectoryName(original)) ? original : null;
+        var document = new DocumentViewModel(result.Document.Map, filePath, result.Document.Assets, _measurer, _dialogs, _media, _links);
+        document.History.MarkUnsaved();
+        Document = document;
+        FitToWindowRequested?.Invoke(this, EventArgs.Empty);
+
+        // Primero la copia propia y después se borra la antigua: el mapa no se queda sin copia en ningún momento.
+        SaveRecoveryCopy();
+        RecoveryStore.Discard(copy);
+        return true;
+    }
+
+    /// <summary>Termina la recuperación automática al cerrar SGMM con normalidad: borra la copia.</summary>
+    public void EndRecoverySession()
+    {
+        _recoverySession?.Dispose();
+        _recoverySession = null;
+    }
+
+    private bool SaveRecoveryCopy()
+    {
+        if (_recovery is null)
+        {
+            return false;
+        }
+
+        _recoverySession ??= _recovery.StartSession();
+        var saved = _recoverySession.Save(new TmmDocument(Document.Map, Document.AssetsToSave()), Document.FilePath, Document.DisplayName, _clock);
+        _lastRecoveryCopy = _clock.GetUtcNow();
+        if (saved)
+        {
+            _recoveryPending = false;
+        }
+
+        return saved;
+    }
+
+    private void ClearRecoveryCopy()
+    {
+        _recoveryPending = false;
+        _recoverySession?.Clear();
+    }
+
+    /// <summary>Al cambiar de documento o guardarlo: sin cambios pendientes, la copia ya no hace falta.</summary>
+    private void UpdateRecoveryState()
+    {
+        if (Document.IsModified)
+        {
+            _recoveryPending = true;
+        }
+        else
+        {
+            ClearRecoveryCopy();
+        }
+    }
+
+    private void OnDocumentMapChanged(object? sender, EventArgs e) => _recoveryPending = true;
+
     private void ShowKeyboardShortcuts()
     {
         Document.CancelEdit();
@@ -572,6 +704,9 @@ public sealed partial class MainViewModel : ObservableObject
         switch (e.PropertyName)
         {
             case nameof(DocumentViewModel.IsModified):
+                OnPropertyChanged(nameof(Title));
+                UpdateRecoveryState();
+                break;
             case nameof(DocumentViewModel.DisplayName):
                 OnPropertyChanged(nameof(Title));
                 break;

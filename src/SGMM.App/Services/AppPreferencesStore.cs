@@ -18,6 +18,12 @@ public sealed record AppPreferences
     /// <summary>Lado mayor por defecto con el que se inserta una imagen, en unidades del lienzo.</summary>
     public const double DefaultImageInsertSide = 240;
 
+    /// <summary>Minutos por defecto entre copias de recuperación.</summary>
+    public const int DefaultAutoSaveMinutes = 5;
+
+    /// <summary>Máximo de minutos entre copias de recuperación que se puede elegir.</summary>
+    public const int MaxAutoSaveMinutes = 120;
+
     /// <summary>Tamaño máximo de una imagen que se inserta, en megabytes.</summary>
     public double MaxImageSizeMb { get; init; } = DefaultMaxImageSizeMb;
 
@@ -30,6 +36,12 @@ public sealed record AppPreferences
     /// </summary>
     public bool ExperimentalFlowchartShapes { get; init; }
 
+    /// <summary>
+    /// Minutos entre copias de recuperación de un mapa con cambios sin guardar (<see cref="RecoveryStore"/>);
+    /// 0 desactiva la recuperación automática.
+    /// </summary>
+    public int AutoSaveMinutes { get; init; } = DefaultAutoSaveMinutes;
+
     /// <summary>Límite en bytes, con los valores acotados.</summary>
     public long MaxImageBytes => (long)(Normalized().MaxImageSizeMb * 1024 * 1024);
 
@@ -38,6 +50,7 @@ public sealed record AppPreferences
     {
         MaxImageSizeMb = double.IsFinite(MaxImageSizeMb) ? Math.Clamp(MaxImageSizeMb, MinMaxImageSizeMb, MaxMaxImageSizeMb) : DefaultMaxImageSizeMb,
         ImageInsertSide = double.IsFinite(ImageInsertSide) ? Math.Clamp(ImageInsertSide, 16, 2000) : DefaultImageInsertSide,
+        AutoSaveMinutes = Math.Clamp(AutoSaveMinutes, 0, MaxAutoSaveMinutes),
     };
 }
 

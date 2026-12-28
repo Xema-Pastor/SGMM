@@ -60,6 +60,28 @@ public sealed class WpfDialogService(Func<Window?> owner) : IDialogService
     }
 
     /// <inheritdoc />
+    public RecoveryAnswer AskRecover(RecoverableMap map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        var savedAt = map.SavedAt.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture);
+        var original = map.OriginalPath is { } path ? $"\n\nArchivo: {path}" : string.Empty;
+        var result = Show(
+            $"SGMM no se cerró correctamente la última vez. Hay una copia de recuperación de «{map.DisplayName}» del {savedAt}.{original}\n\n" +
+            "¿Quiere recuperarla?\n\n" +
+            "• Sí: abre la copia. Revísela y guárdela.\n" +
+            "• No: borra la copia.\n" +
+            "• Cancelar: la conserva y se lo volverá a preguntar la próxima vez que abra SGMM.",
+            MessageBoxButton.YesNoCancel,
+            MessageBoxImage.Warning);
+        return result switch
+        {
+            MessageBoxResult.Yes => RecoveryAnswer.Recover,
+            MessageBoxResult.No => RecoveryAnswer.Discard,
+            _ => RecoveryAnswer.Later,
+        };
+    }
+
+    /// <inheritdoc />
     public bool Confirm(string message) =>
         Show(message, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
 

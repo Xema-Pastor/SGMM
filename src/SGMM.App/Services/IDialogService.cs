@@ -13,6 +13,19 @@ public enum SaveChangesAnswer
     Cancel,
 }
 
+/// <summary>Respuesta a la pregunta de recuperar un mapa tras un cierre inesperado.</summary>
+public enum RecoveryAnswer
+{
+    /// <summary>Abrir la copia de recuperación.</summary>
+    Recover,
+
+    /// <summary>Borrar la copia.</summary>
+    Discard,
+
+    /// <summary>Conservar la copia y volver a preguntar la próxima vez.</summary>
+    Later,
+}
+
 /// <summary>
 /// Diálogos que necesitan los ViewModels, sin que estos conozcan las ventanas de WPF.
 /// </summary>
@@ -31,6 +44,10 @@ public interface IDialogService
     /// <summary>Pregunta si se guardan los cambios del documento antes de cerrarlo.</summary>
     /// <param name="documentName">Nombre del documento.</param>
     SaveChangesAnswer AskSaveChanges(string documentName);
+
+    /// <summary>Pregunta si se recupera la copia de un mapa que quedó sin guardar al cerrarse SGMM de forma inesperada.</summary>
+    /// <param name="map">Copia de recuperación.</param>
+    RecoveryAnswer AskRecover(RecoverableMap map);
 
     /// <summary>Pide confirmación para continuar con una acción.</summary>
     /// <param name="message">Pregunta.</param>

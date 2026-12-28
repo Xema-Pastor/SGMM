@@ -64,6 +64,9 @@ public partial class App : Application
         Start(args);
     }
 
+    /// <summary>Cada cuánto se comprueba si toca guardar una copia de recuperación.</summary>
+    private static readonly TimeSpan AutoSaveCheckInterval = TimeSpan.FromSeconds(30);
+
     private void Start(string[] args)
     {
         var preferences = new AppPreferencesStore();
@@ -81,13 +84,25 @@ public partial class App : Application
             new StyleLibraryStore(ExampleStyleLibraries.Load()),
             CreateMediaServices(preferences),
             new ShellLinkLauncher(),
-            new WpfMapPrinter());
+            new WpfMapPrinter(),
+            new RecoveryStore());
         var window = new MainWindow(viewModel);
         MainWindow = window;
         window.Show();
 
-        // Archivo pasado al arrancar (por ejemplo, al abrir un .tmm desde el Explorador).
-        if (args.Length > 0 && File.Exists(args[0]))
+        // Recuperación automática: copia periódica de los cambios sin guardar, que se borra al cerrar con normalidad.
+        var autoSave = new DispatcherTimer { Interval = AutoSaveCheckInterval };
+        autoSave.Tick += (_, _) => viewModel.AutoSaveTick();
+        autoSave.Start();
+        window.Closed += (_, _) =>
+        {
+            autoSave.Stop();
+            viewModel.EndRecoverySession();
+        };
+
+        // Si la última vez SGMM no se cerró bien, primero se ofrece recuperar el mapa; si se recupera,
+        // no se abre el archivo pasado al arrancar (por ejemplo, al abrir un .tmm desde el Explorador).
+        if (!viewModel.OfferRecovery() && args.Length > 0 && File.Exists(args[0]))
         {
             viewModel.OpenFile(args[0]);
         }

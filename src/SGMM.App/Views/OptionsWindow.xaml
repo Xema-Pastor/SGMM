@@ -56,6 +56,25 @@
             </StackPanel>
         </GroupBox>
 
+        <GroupBox DockPanel.Dock="Bottom" Header="Recuperación automática" Padding="8" Margin="0,8,0,0">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox x:Name="AutoSaveCheck" VerticalAlignment="Center" Content="_Guardar una copia de recuperación cada"
+                              IsChecked="{Binding AutoSaveEnabled}"
+                              ToolTip="Mientras un mapa tiene cambios sin guardar, SGMM guarda una copia en una carpeta temporal. Si SGMM se cierra de forma inesperada, al volver a abrirlo ofrece recuperarla." />
+                    <TextBox Style="{StaticResource NumberBox}" Width="48" Margin="6,0,6,0"
+                             AutomationProperties.Name="Minutos entre copias de recuperación"
+                             AutomationProperties.LabeledBy="{Binding ElementName=AutoSaveCheck}"
+                             IsEnabled="{Binding AutoSaveEnabled}"
+                             ToolTip="De 1 a 120 minutos."
+                             Text="{Binding AutoSaveMinutes, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock VerticalAlignment="Center" Text="minutos" />
+                </StackPanel>
+                <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                           Text="La copia no sustituye a su archivo: guarde el mapa como siempre. Se borra al cerrar SGMM con normalidad." />
+            </StackPanel>
+        </GroupBox>
+
         <GroupBox Header="Imágenes" Padding="8">
             <Grid>
                 <Grid.ColumnDefinitions>
