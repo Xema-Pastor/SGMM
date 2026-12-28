@@ -16,6 +16,8 @@
     <!-- Subconjunto de Tabler Icons (MIT) generado con tools/tabler/GenerarSubconjunto.cs; su licencia se copia junto al ejecutable. -->
     <EmbeddedResource Include="Icons\Tabler\tabler-subset.json" LogicalName="SGMM.App.Icons.Tabler.tabler-subset.json" />
     <None Include="Icons\Tabler\LICENSE" Link="licencias\tabler-icons-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Bibliotecas de formas incluidas (experimentales): se leen de los recursos con ExperimentalShapes. -->
+    <EmbeddedResource Include="Shapes\Libraries\*.sgmmshapes" LogicalName="SGMM.App.Shapes.Libraries.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

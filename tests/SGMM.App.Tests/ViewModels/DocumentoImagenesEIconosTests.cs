@@ -270,6 +270,42 @@ public sealed class OptionsViewModelTests
     }
 
     [Fact]
+    public void ExperimentalFlowchartShapes_AlCambiarla_AvisaDeQueHayQueReiniciarYSeGuarda()
+    {
+        var opciones = new OptionsViewModel(new AppPreferences());
+        var cambios = new List<string?>();
+        opciones.PropertyChanged += (_, e) => cambios.Add(e.PropertyName);
+        Assert.False(opciones.RestartRequired);
+
+        opciones.ExperimentalFlowchartShapes = true;
+
+        Assert.True(opciones.RestartRequired);
+        Assert.Contains(nameof(OptionsViewModel.RestartRequired), cambios);
+        Assert.True(opciones.ToPreferences().ExperimentalFlowchartShapes);
+        opciones.ResetCommand.Execute(null);
+        Assert.False(opciones.ExperimentalFlowchartShapes);
+        Assert.False(opciones.RestartRequired);
+    }
+
+    [Fact]
+    public void AppPreferencesStore_GuardaLaOpcionExperimental()
+    {
+        var ruta = Path.Combine(Path.GetTempPath(), "sgmm-pref-" + Guid.NewGuid().ToString("N"), "preferencias.json");
+        try
+        {
+            Assert.False(new AppPreferencesStore(ruta).Current.ExperimentalFlowchartShapes);
+
+            new AppPreferencesStore(ruta).Save(new AppPreferences { ExperimentalFlowchartShapes = true });
+
+            Assert.True(new AppPreferencesStore(ruta).Current.ExperimentalFlowchartShapes);
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(ruta)!, recursive: true);
+        }
+    }
+
+    [Fact]
     public void AcceptCommand_ValorFueraDeLimites_NoSePuede()
     {
         var opciones = new OptionsViewModel(new AppPreferences()) { MaxImageSizeMb = 0 };

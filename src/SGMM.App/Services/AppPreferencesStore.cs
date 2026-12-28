@@ -24,6 +24,12 @@ public sealed record AppPreferences
     /// <summary>Lado mayor con el que se inserta una imagen (las más pequeñas se insertan a su tamaño).</summary>
     public double ImageInsertSide { get; init; } = DefaultImageInsertSide;
 
+    /// <summary>
+    /// Opción experimental: registra al arrancar la biblioteca de prueba de diagrama de flujo
+    /// (<see cref="Shapes.ExperimentalShapes"/>). El cambio vale al reiniciar la aplicación.
+    /// </summary>
+    public bool ExperimentalFlowchartShapes { get; init; }
+
     /// <summary>Límite en bytes, con los valores acotados.</summary>
     public long MaxImageBytes => (long)(Normalized().MaxImageSizeMb * 1024 * 1024);
 

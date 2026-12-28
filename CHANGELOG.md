@@ -9,6 +9,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Añadido
 
+- Herramientas > Opciones tiene un apartado «Experimental» con una biblioteca de prueba de formas de diagrama de flujo: inicio/fin, proceso, decisión y entrada/salida. Al activarla, las formas aparecen en el editor de tipos de nodo; el cambio se aplica al reiniciar SGMM. Sin la opción, los nodos que usan esas formas se dibujan como rectángulos y conservan su forma al guardar.
+- Bibliotecas de formas (`.sgmmshapes`): archivos JSON que definen formas de nodo nuevas sin programar, con su contorno y la zona del texto. Véase [docs/formato/bibliotecas-de-formas.md](docs/formato/bibliotecas-de-formas.md). Por ahora solo se usa la biblioteca de prueba incluida.
 - Plantillas de nodo, preparadas en el modelo y en el formato pero todavía sin interfaz: una estructura de nodos con atributos (por ejemplo, «responsable») que se replica al insertarla. El texto puede llevar marcadores `{clave}`, que se sustituyen por el valor de cada atributo. Se guardan con el mapa.
 
 ### Cambiado

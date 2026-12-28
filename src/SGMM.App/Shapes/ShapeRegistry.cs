@@ -58,6 +58,30 @@ public sealed class ShapeRegistry
         _all.Add(shape);
     }
 
+    /// <summary>
+    /// Añade las formas de una biblioteca. Las que tienen el identificador de una forma ya registrada (por
+    /// ejemplo, una integrada) se omiten: una biblioteca no puede cambiar las formas que ya existen.
+    /// </summary>
+    /// <param name="library">Biblioteca.</param>
+    /// <returns>Las formas omitidas y por qué; vacía si se han añadido todas.</returns>
+    public IReadOnlyList<string> RegisterLibrary(ShapeLibrary library)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+        var skipped = new List<string>();
+        foreach (var shape in library.Shapes)
+        {
+            if (Contains(shape.Id))
+            {
+                skipped.Add($"Se omite la forma «{shape.Id}» de la biblioteca «{library.Name}»: ya hay una forma con ese identificador.");
+                continue;
+            }
+
+            Register(shape);
+        }
+
+        return skipped;
+    }
+
     /// <summary>Indica si hay una forma registrada con el identificador.</summary>
     /// <param name="id">Identificador.</param>
     public bool Contains(string id) => _byId.ContainsKey(id);

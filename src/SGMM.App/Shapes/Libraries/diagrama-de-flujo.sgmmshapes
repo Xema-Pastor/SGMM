@@ -1,0 +1,33 @@
+{
+  // Biblioteca de prueba de diagrama de flujo (experimental). Contornos en el cuadrado unidad;
+  // "content" es la zona del texto: [izquierda, arriba, derecha, abajo].
+  "format": "sgmm.shapes",
+  "version": 1,
+  "name": "Diagrama de flujo (experimental)",
+  "shapes": [
+    {
+      "id": "flujo.inicio-fin",
+      "name": "Inicio / fin",
+      "outline": "M 0.15,0 L 0.85,0 A 0.15,0.5 0 0 1 0.85,1 L 0.15,1 A 0.15,0.5 0 0 1 0.15,0 Z",
+      "content": [0.15, 0, 0.85, 1]
+    },
+    {
+      "id": "flujo.proceso",
+      "name": "Proceso",
+      "outline": "M 0,0 L 1,0 L 1,1 L 0,1 Z",
+      "content": [0, 0, 1, 1]
+    },
+    {
+      "id": "flujo.decision",
+      "name": "Decisión",
+      "outline": "M 0.5,0 L 1,0.5 L 0.5,1 L 0,0.5 Z",
+      "content": [0.1875, 0.3125, 0.8125, 0.6875]
+    },
+    {
+      "id": "flujo.entrada-salida",
+      "name": "Entrada / salida",
+      "outline": "M 0.2,0 L 1,0 L 0.8,1 L 0,1 Z",
+      "content": [0.2, 0, 0.8, 1]
+    }
+  ]
+}

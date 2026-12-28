@@ -7,13 +7,14 @@
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:OptionsViewModel}"
         Title="Opciones"
-        Width="420"
+        Width="460"
         SizeToContent="Height"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False">
 
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <Style x:Key="DialogButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="MinWidth" Value="88" />
             <Setter Property="Padding" Value="10,3" />
@@ -41,6 +42,19 @@
             <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}"
                     Content="Aceptar" IsDefault="True" Command="{Binding AcceptCommand}" />
         </DockPanel>
+
+        <GroupBox DockPanel.Dock="Bottom" Header="Experimental" Padding="8" Margin="0,8,0,0">
+            <StackPanel>
+                <CheckBox Content="Formas de _diagrama de flujo (inicio/fin, proceso, decisión, entrada/salida)"
+                          IsChecked="{Binding ExperimentalFlowchartShapes}"
+                          ToolTip="Biblioteca de formas de prueba. Las formas aparecen en el editor de tipos de nodo. Sin esta opción, los nodos que las usan se dibujan como rectángulos, pero conservan su forma al guardar." />
+                <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                           Text="Funciones en pruebas: pueden cambiar o desaparecer en versiones futuras." />
+                <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
+                           Visibility="{Binding RestartRequired, Converter={StaticResource BoolToVisibility}}"
+                           Text="El cambio se aplicará la próxima vez que abra SGMM." />
+            </StackPanel>
+        </GroupBox>
 
         <GroupBox Header="Imágenes" Padding="8">
             <Grid>

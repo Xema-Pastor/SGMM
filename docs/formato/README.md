@@ -2,7 +2,7 @@
 
 Versión del formato: **1.6** · Esquema: [tmm-1.6.xsd](tmm-1.6.xsd) (los de la 1.0 a la 1.5, [tmm-1.0.xsd](tmm-1.0.xsd), [tmm-1.1.xsd](tmm-1.1.xsd), [tmm-1.2.xsd](tmm-1.2.xsd), [tmm-1.3.xsd](tmm-1.3.xsd), [tmm-1.4.xsd](tmm-1.4.xsd) y [tmm-1.5.xsd](tmm-1.5.xsd), se conservan como referencia) · Implementación: `src/SGMM.Persistence`
 
-Las bibliotecas de estilos (`.tmmstyle`) se describen al final, en [Bibliotecas de estilos](#bibliotecas-de-estilos-tmmstyle).
+Las bibliotecas de estilos (`.tmmstyle`) se describen al final, en [Bibliotecas de estilos](#bibliotecas-de-estilos-tmmstyle). Las bibliotecas de formas (`.sgmmshapes`), que no forman parte del mapa, se describen en [bibliotecas-de-formas.md](bibliotecas-de-formas.md).
 
 Un archivo `.tmm` es un **paquete ZIP** con partes XML legibles y, si las hay, imágenes incrustadas. Se puede abrir con cualquier programa de ZIP para inspeccionarlo o recuperar su contenido a mano.
 

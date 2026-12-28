@@ -30,6 +30,16 @@ public partial class App : Application
             typeof(FrameworkElement),
             new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(CultureInfo.CurrentCulture.IetfLanguageTag)));
 
+        Start(e.Args);
+    }
+
+    private void Start(string[] args)
+    {
+        var preferences = new AppPreferencesStore();
+
+        // Las bibliotecas de formas se registran antes de leer la lista de formas (CreateStyleOptions).
+        ExperimentalShapes.Register(ShapeRegistry.Default, preferences.Current);
+
         var dialogs = new WpfDialogService(() => MainWindow);
         var viewModel = new MainViewModel(
             dialogs,
@@ -38,7 +48,7 @@ public partial class App : Application
             new KeyMapStore(),
             CreateStyleOptions(),
             new StyleLibraryStore(ExampleStyleLibraries.Load()),
-            CreateMediaServices(),
+            CreateMediaServices(preferences),
             new ShellLinkLauncher(),
             new WpfMapPrinter());
         var window = new MainWindow(viewModel);
@@ -46,17 +56,17 @@ public partial class App : Application
         window.Show();
 
         // Archivo pasado al arrancar (por ejemplo, al abrir un .tmm desde el Explorador).
-        if (e.Args.Length > 0 && File.Exists(e.Args[0]))
+        if (args.Length > 0 && File.Exists(args[0]))
         {
-            viewModel.OpenFile(e.Args[0]);
+            viewModel.OpenFile(args[0]);
         }
     }
 
     /// <summary>Biblioteca de iconos (Tabler: subconjunto incluido y descarga opcional), lector de imágenes y preferencias.</summary>
-    private static MediaServices CreateMediaServices()
+    private static MediaServices CreateMediaServices(AppPreferencesStore preferences)
     {
         var tabler = new TablerIconProvider();
-        return new MediaServices(new IconCatalog([tabler]), new ImageDecoder(), new AppPreferencesStore())
+        return new MediaServices(new IconCatalog([tabler]), new ImageDecoder(), preferences)
         {
             Downloads = new TablerDownloadService(tabler),
         };
