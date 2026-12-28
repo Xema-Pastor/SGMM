@@ -2,7 +2,7 @@
 
 Aplicación de escritorio para crear, editar y organizar mapas mentales y diagramas, para uso interno de TYPSA. Está en la línea de herramientas como XMind, MindManager, Coggle o Visio. No se comercializa.
 
-> Estado: **0.15.0**. El modelo de dominio está implementado en `SGMM.Core` ([ADR 0002](docs/adr/0002-modelo-dominio.md)), las disposiciones automáticas en `SGMM.Layout` y el formato de archivo `.tmm` en `SGMM.Persistence` ([docs/formato](docs/formato/README.md)). La aplicación permite crear, abrir, editar y guardar mapas con tipos de nodo, conector y grupo, bibliotecas de estilos, disposiciones automáticas, imágenes, iconos y vínculos, e imprimirlos o exportarlos a imagen, SVG y PDF; hay ejemplos en [samples/](samples/README.md). Véase [docs/estado.md](docs/estado.md).
+> Estado: **0.16.0**. El modelo de dominio está implementado en `SGMM.Core` ([ADR 0002](docs/adr/0002-modelo-dominio.md)), las disposiciones automáticas en `SGMM.Layout` y el formato de archivo `.tmm` en `SGMM.Persistence` ([docs/formato](docs/formato/README.md)). La aplicación permite crear, abrir, editar y guardar mapas con tipos de nodo, conector y grupo, bibliotecas de estilos, disposiciones automáticas, imágenes, iconos y vínculos, e imprimirlos o exportarlos a imagen, SVG y PDF. Hay una biblioteca experimental de formas de diagrama de flujo y están preparadas, sin activar, las plantillas de nodo y la validación de acceso. Hay ejemplos en [samples/](samples/README.md). Véase [docs/estado.md](docs/estado.md).
 
 ## Requisitos
 

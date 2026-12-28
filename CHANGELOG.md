@@ -7,6 +7,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.16.0] - 2026-12-28
+
 ### Añadido
 
 - Herramientas > Opciones tiene un apartado «Experimental» con una biblioteca de prueba de formas de diagrama de flujo: inicio/fin, proceso, decisión y entrada/salida. Al activarla, las formas aparecen en el editor de tipos de nodo; el cambio se aplica al reiniciar SGMM. Sin la opción, los nodos que usan esas formas se dibujan como rectángulos y conservan su forma al guardar.
@@ -293,7 +295,8 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 - Integración continua en GitHub Actions (Windows).
 - Documentación: README, ADR 0001 de elección tecnológica, guía para GitHub y avisos de terceros.
 
-[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.15.0...HEAD
+[Sin publicar]: https://github.com/Xema-Pastor/SGMM/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Xema-Pastor/SGMM/compare/v0.12.0...v0.13.0

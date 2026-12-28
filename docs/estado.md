@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-> Última actualización: 2026-12-27 · Versión: **0.15.0**
+> Última actualización: 2026-12-28 · Versión: **0.16.0**
 
 ## Fase 1: base del proyecto, reglas y control de versiones ✅
 
@@ -587,5 +587,48 @@ Están detalladas en el [ADR 0006](adr/0006-exportacion-pdf.md). El plan lo llam
 - PDFsharp 6.2 no recibirá más versiones MIT: un fallo grave obligaría a corregir una copia propia o a cambiar de biblioteca.
 - La opacidad de los grupos de dibujo no pasa al PDF (el lienzo no la usa hoy).
 
+## Fase 15: funciones futuras preparadas, sin activar ✅
+
+### Hecho (0.16.0)
+- **Core**: plantillas de nodo (`SGMM.Core.Templates`).
+  - `NodeTemplate`: atributos (`TemplateAttribute`) y una estructura de `TemplateNode` con desplazamiento, clase, estilo, cambios locales, tamaño, icono y notas.
+  - El texto y las notas admiten marcadores `{clave}`.
+  - El mapa las guarda (`MindMap.NodeTemplates`, `MapSnapshot`). Comandos que se pueden deshacer: `AddNodeTemplateCommand`, `RemoveNodeTemplateCommand` e `InsertNodeTemplateCommand`. Sin interfaz.
+- **Persistence**: formato `.tmm` 1.6 ([tmm-1.6.xsd](formato/tmm-1.6.xsd)), con el elemento opcional `<nodeTemplates>` en `map.xml` (`TemplatesXml`) y `Migrator15To16`. Prueba de compatibilidad con un archivo 1.5 real escrito por SGMM 0.15.0.
+- **App, bibliotecas de formas**:
+  - `ShapeLibrary` lee archivos `.sgmmshapes` (JSON) y crea `PathShape`; `ShapeRegistry.RegisterLibrary` las añade al registro. Formato en [bibliotecas-de-formas.md](formato/bibliotecas-de-formas.md).
+  - Biblioteca de prueba de diagrama de flujo (inicio/fin, proceso, decisión y entrada/salida) incluida como recurso. Se registra al arrancar si está activada Herramientas > Opciones > Experimental.
+- **App, validación de acceso**:
+  - `IAccessValidator`, `NoOpAccessValidator` y `AccessValidation`, en `Services/Access/`.
+  - `App.OnStartup` solo valida si el interruptor `SGMM.AccessValidation.Enabled` de `SGMM.runtimeconfig.json` está activado (hoy, `false`).
+- **Corrección**: con el tema oscuro, los desplegables de Exportar y de la vista previa de impresión, los botones del diálogo de atajos y el submenú Abrir reciente perdían el estilo del tema. Sus estilos no tenían `BasedOn`.
+
+### Decisiones tomadas
+| Decisión | Motivo |
+|---|---|
+| ADR de la validación de acceso numerado **0007** ([ADR 0007](adr/0007-validacion-acceso.md)) | El plan proponía 0004, que ya usa el de imágenes e iconos. |
+| La validación se activa con un interruptor de `runtimeconfig.json`, no con una preferencia | Lo decide quien despliega SGMM, y el usuario no puede desactivarlo. Se lee con `AppContext`, sin paquetes. |
+| Con la validación activada, un fallo del validador deniega el acceso | Si se decide validar, no se abre sin una respuesta afirmativa. Un modo sin conexión lo decidirá la implementación real. |
+| Forma de validar sin decidir; recomendación provisional: Entra ID con MSAL | Reutiliza las cuentas de TYPSA, pero necesita dos paquetes MIT que habría que aprobar. La alternativa sin paquetes es un servicio interno con la identidad de Windows. |
+| Las plantillas se guardan con el mapa, y al insertarlas se crean nodos corrientes | Es lo más sencillo y no cambia nada más del modelo. El mapa no recuerda qué nodos salieron de una plantilla. |
+| Los nodos de plantilla se llaman `<templateNode>`, con `dx`/`dy` | No se confunden con los `<node>` del mapa, que el esquema exige con Id único, y la posición es relativa. |
+| Formas de biblioteca definidas por datos (contorno en el cuadrado unidad y zona del texto) | Una biblioteca es un archivo de datos, sin código que ejecutar, y se dibuja, imprime y exporta como las formas integradas. Los arcos se deforman al estirar el nodo. |
+| Una biblioteca no puede sustituir una forma ya registrada | Un archivo no puede cambiar las formas integradas. |
+| La biblioteca de flujo es experimental y vale al reiniciar | La lista de formas del editor se construye al arrancar. |
+| Versión 0.16.0 y formato 1.6 | Funcionalidad nueva y compatible: los archivos anteriores se siguen abriendo. |
+
+### Verificación
+- 0.16.0: `dotnet build` sin avisos y `dotnet test` con 1707 pruebas correctas (1618 en la 0.15.0). Cada commit de la fase compila y pasa sus pruebas por separado.
+- Comprobado a ojo:
+  - un mapa con las cuatro formas de flujo, insertado desde una plantilla y exportado a PNG: las formas y la sombra salen bien, y el atributo se sustituye;
+  - la ventana Exportar con el tema oscuro y el desplegable abierto.
+- La aplicación arranca y abre `ejemplo.tmm`.
+
+### Pendiente
+- Interfaz para crear, editar e insertar plantillas de nodo. Los nodos insertados no pasan por la disposición automática.
+- Cargar bibliotecas de formas desde archivos del usuario (por ejemplo, una carpeta en `%APPDATA%`); hoy solo se usa la incluida.
+- Elegir la validación de acceso real y escribir su validador. El camino asíncrono del arranque (validación activada) solo está probado con pruebas automáticas.
+- Los textos secundarios usan el gris fijo de Windows, con poco contraste en el tema oscuro (para la revisión de accesibilidad de la fase 16).
+
 ## Próximas fases (orientativo, según el plan de `interaccion_con_claude.md`)
-- Fase 15: preparar las funciones futuras (validación de acceso, plantillas de nodos y bibliotecas de formas), sin activarlas.
+- Fase 16: revisión general y versión 1.0. Revisión del código, accesibilidad y rendimiento con 2000 nodos, recuperación automática, ventana Acerca de, publicación con `dotnet publish` e instalador, y manual de usuario.
