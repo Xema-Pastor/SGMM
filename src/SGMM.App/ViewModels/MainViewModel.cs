@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
-using System.Reflection;
 using System.Windows.Input;
 using SGMM.App.Mvvm;
 using SGMM.App.Services;
@@ -564,17 +563,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void ShowAbout()
     {
-        var assembly = Assembly.GetExecutingAssembly();
-        var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "?";
-        var plus = version.IndexOf('+', StringComparison.Ordinal);
-        if (plus >= 0)
-        {
-            version = version[..plus];
-        }
-
-        _dialogs.ShowInfo(
-            "Acerca de SGMM",
-            $"SGMM - Sistema de Gestión de Mapas Mentales\nVersión {version}\n\n© TYPSA. Uso interno exclusivo.");
+        Document.CancelEdit();
+        _dialogs.ShowAbout(new AboutViewModel());
     }
 
     // ───────────────────────── Recuperación automática ─────────────────────────

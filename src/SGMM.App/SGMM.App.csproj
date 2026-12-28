@@ -22,6 +22,17 @@
 
   <ItemGroup>
     <!--
+      Textos legales para la ventana Acerca de (LegalNotices): la licencia de SGMM y las de los
+      componentes de terceros que se distribuyen. Van incrustados para que acompañen a cualquier copia del ejecutable.
+    -->
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="SGMM.App.Legal.LICENSE.txt" />
+    <EmbeddedResource Include="Export\PdfSharp\LICENSE" LogicalName="SGMM.App.Legal.pdfsharp-LICENSE.txt" />
+    <EmbeddedResource Include="Icons\Tabler\LICENSE" LogicalName="SGMM.App.Legal.tabler-icons-LICENSE.txt" />
+    <EmbeddedResource Include="Legal\dotnet-LICENSE.txt" LogicalName="SGMM.App.Legal.dotnet-LICENSE.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
       Validación de acceso TYPSA (docs/adr/0007-validacion-acceso.md): desactivada. Se escribe en
       SGMM.runtimeconfig.json, junto al ejecutable, para que el despliegue pueda activarla sin compilar.
     -->

@@ -56,6 +56,11 @@ internal sealed class DialogosDePrueba : IDialogService
 
     public void ShowInfo(string title, string message) => Informaciones.Add(message);
 
+    /// <summary>Ventanas Acerca de mostradas.</summary>
+    public List<AboutViewModel> AcercaDe { get; } = [];
+
+    public void ShowAbout(AboutViewModel viewModel) => AcercaDe.Add(viewModel);
+
     public void ShowKeyboardShortcuts(ShortcutsViewModel viewModel)
     {
     }

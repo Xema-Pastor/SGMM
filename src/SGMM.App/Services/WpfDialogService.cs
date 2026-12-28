@@ -103,6 +103,21 @@ public sealed class WpfDialogService(Func<Window?> owner) : IDialogService
     }
 
     /// <inheritdoc />
+    public void ShowAbout(AboutViewModel viewModel)
+    {
+        var window = new AboutWindow(viewModel) { Owner = owner() };
+        _activeWindow = window;
+        try
+        {
+            window.ShowDialog();
+        }
+        finally
+        {
+            _activeWindow = null;
+        }
+    }
+
+    /// <inheritdoc />
     public void ShowKeyboardShortcuts(ShortcutsViewModel viewModel)
     {
         var window = new ShortcutsWindow(viewModel) { Owner = owner() };

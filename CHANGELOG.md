@@ -10,6 +10,7 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 ### Añadido
 
 - Recuperación automática: mientras un mapa tiene cambios sin guardar, SGMM guarda cada 5 minutos una copia de recuperación en una carpeta temporal del usuario (`%LOCALAPPDATA%\TYPSA\SGMM\Recuperacion`). Si SGMM se cierra de forma inesperada, al volver a abrirlo pregunta si se recupera el mapa, que se abre con cambios sin guardar. La copia no sustituye al archivo del usuario y se borra al guardar o al cerrar SGMM con normalidad. El intervalo se cambia o se desactiva en Herramientas > Opciones > Recuperación automática. Varias ventanas de SGMM abiertas a la vez tienen cada una su copia.
+- Ventana Ayuda > Acerca de: versión, entorno de ejecución, licencia de SGMM (uso interno exclusivo de TYPSA) y avisos con las licencias completas de los componentes de terceros que se distribuyen (PDFsharp, Tabler Icons, .NET y WPF). Los textos van dentro del ejecutable. Sustituye al mensaje breve que había.
 
 ### Cambiado
 
