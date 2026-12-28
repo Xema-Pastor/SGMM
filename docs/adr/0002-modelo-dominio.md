@@ -12,6 +12,7 @@
 | 2026-12-22 | Revisión tras las decisiones del responsable del proyecto: aplicación sencilla. Se eliminan los elementos sueltos (iconos e imágenes en el lienzo), las imágenes en nodos, las bibliotecas de formas y la biblioteca de estilos compartida. Se añaden una paleta de estilos propia de cada mapa y los cambios locales de estilo en nodos y conectores. Los enlaces a un nodo borrado se borran. Los grupos solo contienen nodos. |
 | 2026-12-26 | Fase 7 (tipos de nodo): la forma de un tipo deja de ser una lista cerrada (`ShapeKind`) y pasa a ser un identificador abierto (`ShapeIds`), para poder añadir más adelante bibliotecas de formas sin tocar el modelo ni el formato. Los tipos de nodo amplían sus propiedades y aparece el tipo integrado «Principal». |
 | 2026-12-26 | Fase 10 (grupos y texto plano): se revisa la decisión 1. El mapa admite **nodos libres**, sin padre ni rama, además del central. Un nodo solo pertenece a un grupo, y los grupos tienen título. |
+| 2026-12-28 | Fase 15 (funciones futuras): el mapa guarda **plantillas de nodo** (`NodeTemplate`, espacio de nombres `SGMM.Core.Templates`): una estructura de nodos con atributos que se replica al insertarla, con `InsertNodeTemplateCommand`. Al insertarla se crean nodos corrientes, que no recuerdan su plantilla. Sin interfaz todavía. |
 
 ## Contexto
 
@@ -44,6 +45,7 @@ Las tomó el responsable del proyecto:
 | `SGMM.Core.Geometry` | `Point2D`, `Size2D` y `Rect2D`. Son propios, para no depender de los tipos de WPF. |
 | `SGMM.Core.Model` | `MindMap`, `Node`, `Connector`, `Group`, `MapMetadata`, y los valores `NodeKind`, `NodeSize`, `LinkRef`, `IconRef`, `NodeRemoval` y `RemovedLink`. |
 | `SGMM.Core.Styles` | `StylePalette`, `NodeType` y `NodeStyleOverride`, `ConnectorType` y `ConnectorStyleOverride`, `GroupType`, `GeneralSettings`, `ShapeIds`, `ColorRgba` y `BuiltInStyleIds`. |
+| `SGMM.Core.Templates` | `NodeTemplate`, `TemplateNode` y `TemplateAttribute`: plantillas de nodo que se guardan con el mapa (`MindMap.NodeTemplates`) y se insertan con `InsertNodeTemplateCommand`. |
 
 ### `MindMap` es la raíz del agregado
 
