@@ -12,9 +12,10 @@ namespace SGMM.Persistence;
 /// versión actual. Si falta algún eslabón, el archivo no se puede abrir.
 /// </para>
 /// <para>
-/// Existen cinco migradores: de la 1.0 a la 1.1 (tipos de nodo ampliados), de la 1.1 a la 1.2 (tipos de
+/// Existen seis migradores: de la 1.0 a la 1.1 (tipos de nodo ampliados), de la 1.1 a la 1.2 (tipos de
 /// conector ampliados), de la 1.2 a la 1.3 (nodos libres y grupos ampliados), de la 1.3 a la 1.4
-/// (disposiciones automáticas) y de la 1.4 a la 1.5 (imágenes e iconos). Cada migrador nuevo se registra en
+/// (disposiciones automáticas), de la 1.4 a la 1.5 (imágenes e iconos) y de la 1.5 a la 1.6 (plantillas de
+/// nodo). Cada migrador nuevo se registra en
 /// <see cref="TmmReader.DefaultMigrators"/> y lleva pruebas con archivos reales de la versión de origen.
 /// </para>
 /// </remarks>

@@ -7,6 +7,14 @@ y el proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Plantillas de nodo, preparadas en el modelo y en el formato pero todavía sin interfaz: una estructura de nodos con atributos (por ejemplo, «responsable») que se replica al insertarla. El texto puede llevar marcadores `{clave}`, que se sustituyen por el valor de cada atributo. Se guardan con el mapa.
+
+### Cambiado
+
+- El formato `.tmm` pasa a la versión 1.6 (esquema [tmm-1.6.xsd](docs/formato/tmm-1.6.xsd)), con el elemento opcional `<nodeTemplates>`. Los archivos de versiones anteriores se abren sin avisos. Las versiones anteriores de SGMM abren los archivos 1.6 con un aviso y pierden las plantillas al guardar.
+
 ### Corregido
 
 - Con el tema oscuro, los desplegables de Exportar y de la vista previa de impresión se veían en blanco con el texto blanco. También salían con el aspecto claro los botones del diálogo de atajos y el submenú Archivo > Abrir reciente.

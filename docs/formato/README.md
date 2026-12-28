@@ -1,6 +1,6 @@
 # Formato de archivo `.tmm` (TYPSA Mind Map)
 
-Versión del formato: **1.5** · Esquema: [tmm-1.5.xsd](tmm-1.5.xsd) (los de la 1.0 a la 1.4, [tmm-1.0.xsd](tmm-1.0.xsd), [tmm-1.1.xsd](tmm-1.1.xsd), [tmm-1.2.xsd](tmm-1.2.xsd), [tmm-1.3.xsd](tmm-1.3.xsd) y [tmm-1.4.xsd](tmm-1.4.xsd), se conservan como referencia) · Implementación: `src/SGMM.Persistence`
+Versión del formato: **1.6** · Esquema: [tmm-1.6.xsd](tmm-1.6.xsd) (los de la 1.0 a la 1.5, [tmm-1.0.xsd](tmm-1.0.xsd), [tmm-1.1.xsd](tmm-1.1.xsd), [tmm-1.2.xsd](tmm-1.2.xsd), [tmm-1.3.xsd](tmm-1.3.xsd), [tmm-1.4.xsd](tmm-1.4.xsd) y [tmm-1.5.xsd](tmm-1.5.xsd), se conservan como referencia) · Implementación: `src/SGMM.Persistence`
 
 Las bibliotecas de estilos (`.tmmstyle`) se describen al final, en [Bibliotecas de estilos](#bibliotecas-de-estilos-tmmstyle).
 
@@ -11,7 +11,7 @@ Un archivo `.tmm` es un **paquete ZIP** con partes XML legibles y, si las hay, i
 | Entrada | Obligatoria | Contenido |
 |---|---|---|
 | `manifest.xml` | Sí | Versión del formato y aplicación que guardó el archivo. |
-| `map.xml` | Sí | Título, metadatos, árbol de nodos, nodos libres, conexiones libres y grupos. |
+| `map.xml` | Sí | Título, metadatos, árbol de nodos, nodos libres, conexiones libres, grupos y plantillas de nodo. |
 | `styles.xml` | No (*) | Paleta de estilos del mapa (tipos de nodo, conector y grupo) y ajustes generales. |
 | `assets/…` | No | Adjuntos binarios (imágenes de los nodos y copia de los iconos usados), uno por entrada. |
 
@@ -21,7 +21,7 @@ Reglas comunes de las partes XML:
 
 - Codificación UTF-8 sin BOM, con sangría de dos espacios y saltos de línea `\n`.
 - Espacio de nombres propio: **`urn:typsa:sgmm:tmm`** (elementos cualificados; atributos sin espacio de nombres).
-- El elemento raíz lleva el atributo **`schemaVersion="1.5"`**.
+- El elemento raíz lleva el atributo **`schemaVersion="1.6"`**.
 - Números con punto decimal (`xs:double`: `12.5`, `-0`, `1E-300`, `NaN`, `INF`), booleanos `true`/`false`, fechas ISO 8601 con zona (`xs:dateTime`) e identificadores GUID con guiones en minúsculas.
 - Colores **`#RRGGBBAA`** en hexadecimal (AA es la opacidad; `FF` = opaco). Al leer también se admite `#RRGGBB`.
 - Los nombres de las enumeraciones son fijos en el formato (`roundedRectangle`, `dashed`…) y no dependen del nombre de los valores en C#.
@@ -32,8 +32,8 @@ Reglas comunes de las partes XML:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<manifest schemaVersion="1.5" xmlns="urn:typsa:sgmm:tmm">
-  <format version="1.5" />
+<manifest schemaVersion="1.6" xmlns="urn:typsa:sgmm:tmm">
+  <format version="1.6" />
   <application name="SGMM" version="0.7.0" />
 </manifest>
 ```
@@ -45,7 +45,7 @@ Reglas comunes de las partes XML:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<map schemaVersion="1.5" id="408a6a2c-b261-4661-aff1-fade34b189c6" xmlns="urn:typsa:sgmm:tmm">
+<map schemaVersion="1.6" id="408a6a2c-b261-4661-aff1-fade34b189c6" xmlns="urn:typsa:sgmm:tmm">
   <title>Proyecto</title>
   <metadata author="J. Pérez" created="2026-12-23T09:00:00+01:00" modified="2026-12-23T11:45:00+01:00" />
   <layout kind="mindMap" horizontalSpacing="50" verticalSpacing="25" />
@@ -169,11 +169,45 @@ El atributo `layout` de `<node>` (con los mismos valores) da a una rama su propi
 
 **Un nodo pertenece como mucho a un grupo** (lo comprueba el esquema 1.3). Al leer un archivo con un nodo en varios grupos, se conserva en el primero, se quita de los demás (que se descartan si se quedan vacíos) y se avisa.
 
+### Plantillas de nodo
+
+Desde la 1.6, `<nodeTemplates>` (opcional, al final de `<map>`; solo se escribe si hay alguna) guarda las **plantillas de nodo** del mapa, al estilo de los patrones de Visio. Una plantilla es una estructura de nodos que se replica en el mapa cada vez que se inserta, con unos atributos cuyos valores se piden al insertarla. Esta versión de SGMM no tiene interfaz para crear ni insertar plantillas: el modelo (`NodeTemplate`, `InsertNodeTemplateCommand`) y el formato están preparados para cuando la tenga.
+
+```xml
+<nodeTemplates>
+  <nodeTemplate id="riesgo" name="Riesgo">
+    <description>Riesgo con su responsable y sus medidas.</description>
+    <attributes>
+      <attribute key="titulo" name="Título" default="Riesgo" />
+      <attribute key="responsable" name="Responsable" />
+    </attributes>
+    <templateNode kind="standard" type="nodo.aviso" dx="0" dy="0">
+      <text>{titulo}</text>
+      <notes>Responsable: {responsable}</notes>
+      <templateNode kind="standard" dx="180" dy="-40">
+        <text>Probabilidad</text>
+      </templateNode>
+      <templateNode kind="standard" dx="180" dy="40">
+        <text>Medidas</text>
+      </templateNode>
+    </templateNode>
+  </nodeTemplate>
+</nodeTemplates>
+```
+
+- `<nodeTemplate>`: `id` (letras ASCII, cifras, `.`, `_` y `-`; hasta 64 caracteres; único en el mapa) y `name`. Dentro, `<description>` opcional, `<attributes>` opcional y un único `<templateNode>` superior.
+- `<attribute>`: `key` (con las mismas reglas que `id` y única en la plantilla), `name` visible y `default` opcional (vacío si falta). Hasta 50 por plantilla.
+- `<templateNode>`: un nodo de la estructura. Lleva `kind`, `type` opcional (estilo de la paleta; si falta, o si al insertar no está en la paleta, el que corresponde a su posición), `dx` y `dy` (desplazamiento de su esquina superior izquierda respecto de la de su padre; en el superior, respecto del punto donde se inserta) y `width` y `height` opcionales. Dentro, en este orden: `<text>`, `<notes>`, `<icon>` y `<style>`, como en `<node>`, y sus hijos `<templateNode>`. No tiene `id` ni `<branch>`: los nodos insertados reciben Ids nuevos y ramas con el estilo predeterminado. Hasta 500 nodos por plantilla.
+- El texto y las notas admiten marcadores **`{clave}`**, que al insertar se sustituyen por el valor del atributo (o por su valor predeterminado). `{{` y `}}` escriben una llave, y un marcador con una clave que no existe se deja tal cual.
+- Al insertar se crean nodos corrientes: el mapa no recuerda de qué plantilla salieron, y cambiar o quitar la plantilla no cambia los nodos ya insertados.
+
+Al leer se descartan, con un aviso, las plantillas sin `<templateNode>`, con un `id` o una clave no válidos, con atributos repetidos o con más de 500 nodos, y las que repiten el `id` de otra anterior. Si hay varios `<templateNode>` superiores, se conserva el primero.
+
 ## `styles.xml`
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<styles schemaVersion="1.5" xmlns="urn:typsa:sgmm:tmm">
+<styles schemaVersion="1.6" xmlns="urn:typsa:sgmm:tmm">
   <settings background="#FFFFFFFF" menuTheme="system" selectionColor="#F28C28FF">
     <grid visible="false" spacing="20" color="#DCDCDCFF" snapToGrid="false" />
   </settings>
@@ -278,10 +312,10 @@ La versión del formato es `MAYOR.MENOR`:
 
 | Versión del archivo | Qué hace SGMM |
 |---|---|
-| Igual a la actual (1.5) | Lo abre. |
-| Menor posterior (1.6, 1.8…) | Lo abre con un aviso e ignora los datos que no reconoce. |
+| Igual a la actual (1.6) | Lo abre. |
+| Menor posterior (1.7, 1.8…) | Lo abre con un aviso e ignora los datos que no reconoce. |
 | Mayor posterior (2.0…) | No lo abre (`UnsupportedVersion`): hay que actualizar SGMM. |
-| Anterior (1.4, 1.3, 1.2, 1.1, 1.0, 0.9…) | Lo convierte con la cadena de migradores (`IFormatMigrator`) hasta la versión actual. Si falta un eslabón, no lo abre. |
+| Anterior (1.5, 1.4, 1.3, 1.2, 1.1, 1.0, 0.9…) | Lo convierte con la cadena de migradores (`IFormatMigrator`) hasta la versión actual. Si falta un eslabón, no lo abre. |
 | Ausente o mal escrita | No lo abre (`UnsupportedVersion`). |
 
 Reglas para cambiar el formato:
@@ -300,6 +334,7 @@ Reglas para cambiar el formato:
 | 1.4 | 0.12.0 | Disposición del mapa (`<layout>`) y disposición propia de las ramas (atributo `layout` de `<node>`). |
 | 1.3 | 0.11.0 | Nodos libres (`<floatingNodes>`), título de los grupos (`title`), un solo grupo por nodo, contorno `hull` y estilos de grupo con radio de esquina y letra del título. |
 | 1.5 | 0.13.0 | Imágenes en los nodos (`<image>`) y atributos `color`, `size` y `placement` de `<icon>`. |
+| 1.6 | 0.16.0 | Plantillas de nodo (`<nodeTemplates>`). |
 
 **Migración de la 1.0 a la 1.1** (`Migrator10To11`, sin avisos):
 
@@ -317,6 +352,8 @@ Reglas para cambiar el formato:
 **Migración de la 1.3 a la 1.4** (`Migrator13To14`, sin avisos): solo cambia los números de versión. Un archivo 1.3 no tiene `<layout>`, así que se abre con la disposición libre y ningún nodo cambia de sitio.
 
 **Migración de la 1.4 a la 1.5** (`Migrator14To15`, sin avisos): solo cambia los números de versión. Los iconos de los archivos anteriores conservan su clave y se dibujan con los valores por defecto (tamaño 20, a la izquierda, color del texto).
+
+**Migración de la 1.5 a la 1.6** (`Migrator15To16`, sin avisos): solo cambia los números de versión. Un archivo 1.5 no tiene plantillas.
 
 ## Lectura tolerante
 
@@ -352,7 +389,7 @@ Al escribir, `TmmFile.Save` pone en `<metadata modified>` la hora actual en UTC 
 
 ## Validación
 
-Las pruebas de `tests/SGMM.Persistence.Tests` validan contra [tmm-1.5.xsd](tmm-1.5.xsd) las tres partes que escribe SGMM, con mapas de varios tamaños. El esquema comprueba además la integridad referencial dentro de `map.xml`: Ids de nodo únicos, conexiones y miembros de grupo que apuntan a nodos existentes, Ids de conector y de grupo únicos y que ningún nodo esté en dos grupos.
+Las pruebas de `tests/SGMM.Persistence.Tests` validan contra [tmm-1.6.xsd](tmm-1.6.xsd) las tres partes que escribe SGMM, con mapas de varios tamaños. El esquema comprueba además la integridad referencial dentro de `map.xml`: Ids de nodo únicos, conexiones y miembros de grupo que apuntan a nodos existentes, Ids de conector y de grupo únicos, que ningún nodo esté en dos grupos, y Ids de plantilla y claves de atributo únicos.
 
 Las bibliotecas `.tmmstyle` que escribe SGMM y los tres estilos de ejemplo se validan contra [tmmstyle-1.1.xsd](tmmstyle-1.1.xsd). El contenido de `<styles>` es ahora el tipo con nombre `stylesContent`, que comparten los dos esquemas; los documentos que cumplían `tmm-1.2.xsd` cumplen `tmm-1.3.xsd` salvo por el número de versión.
 

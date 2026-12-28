@@ -16,6 +16,7 @@ public class TmmCompatibilidadTests
     private const string Ejemplo12 = "ejemplo-formato-1.2.tmm";
     private const string Ejemplo13 = "ejemplo-formato-1.3.tmm";
     private const string Ejemplo14 = "ejemplo-formato-1.4.tmm";
+    private const string Ejemplo15 = "ejemplo-formato-1.5.tmm";
 
     private static readonly Guid HojaA1 = Guid.Parse("11111111-1111-1111-1111-000000000030");
     private static readonly Guid RamaA = Guid.Parse("11111111-1111-1111-1111-000000000020");
@@ -313,5 +314,41 @@ public class TmmCompatibilidadTests
         Assert.Equal(Describir(original.Map), Describir(resultado.Document.Map));
         Assert.Equal(original.Assets["logo.png"].ToArray(), resultado.Document.Assets["logo.png"].ToArray());
         Assert.Contains("<icon key=\"tabler:building\" />", LeerEntrada(paquete, TmmFormat.MapEntry), StringComparison.Ordinal);
+    }
+
+    /// <summary>Archivo escrito por SGMM 0.15.0: imagen incrustada, iconos con color, tamaño y lugar, vínculo, notas y un nodo libre.</summary>
+    [Fact]
+    public void Read_Archivo15_SeAbreSinAvisosYSinPlantillas()
+    {
+        var resultado = Abrir(Leer(Ejemplo15));
+        var mapa = resultado.Document.Map;
+
+        Assert.Empty(resultado.Warnings);
+        Assert.Equal(new FormatVersion(1, 5), resultado.FileVersion);
+        Assert.Equal(4, mapa.Nodes.Count);
+        Assert.Empty(mapa.NodeTemplates);
+        Assert.Equal(IconPlacement.Top, mapa.Root.Icon!.Placement);
+        Assert.Equal(24, mapa.Root.Icon.Size);
+        var plano = mapa.Nodes.Single(n => n.Text == "Plano");
+        Assert.Equal("plano.png", plano.Image!.AssetName);
+        Assert.Equal("https://www.typsa.com", Assert.Single(plano.Links).Target);
+        Assert.Equal("Revisar con calidad.", mapa.Nodes.Single(n => n.Text == "Riesgos").Notes);
+        Assert.Equal("Nota", Assert.Single(mapa.FloatingNodes).Text);
+        Assert.Equal(["plano.png"], resultado.Document.Assets.Keys);
+    }
+
+    [Fact]
+    public void ReadWrite_Archivo15_SeGuardaEnLaVersionActualYSeVuelveAAbrirIgual()
+    {
+        var original = Abrir(Leer(Ejemplo15)).Document;
+
+        var paquete = Guardar(original);
+        var resultado = Abrir(paquete);
+
+        Assert.Empty(resultado.Warnings);
+        Assert.Equal(TmmFormat.CurrentVersion, resultado.FileVersion);
+        Assert.Equal(Describir(original.Map), Describir(resultado.Document.Map));
+        Assert.Equal(original.Assets["plano.png"].ToArray(), resultado.Document.Assets["plano.png"].ToArray());
+        Assert.Empty(TmmEsquemaTests.Validar(LeerEntrada(paquete, TmmFormat.MapEntry)));
     }
 }

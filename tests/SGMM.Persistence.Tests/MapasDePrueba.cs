@@ -4,6 +4,7 @@ using System.Text;
 using SGMM.Core.Geometry;
 using SGMM.Core.Model;
 using SGMM.Core.Styles;
+using SGMM.Core.Templates;
 
 namespace SGMM.Persistence.Tests;
 
@@ -196,6 +197,7 @@ internal static class MapasDePrueba
                 new GroupSnapshot { Id = Guid.NewGuid(), MemberIds = [especial.Id], GroupTypeId = BuiltInStyleIds.DefaultGroup },
                 new GroupSnapshot { Id = Guid.NewGuid(), MemberIds = [notaLibre.Id, hijoDeLibre.Id], GroupTypeId = "grupo.zona", Title = "Libres" },
             ],
+            NodeTemplates = [PlantillaCompleta(), new NodeTemplate { Id = "minima", Name = "Mínima", Root = new TemplateNode() }],
         };
 
         return MindMap.Restore(snapshot);
@@ -359,8 +361,63 @@ internal static class MapasDePrueba
             Linea(sb, 0, $"grupo {g.Id} {g.GroupTypeId} «{g.Title}» [{string.Join(", ", g.MemberIds)}]");
         }
 
+        foreach (var t in s.NodeTemplates)
+        {
+            Linea(sb, 0, $"plantilla «{t.Id}» «{t.Name}» {(t.Description is null ? "null" : $"«{t.Description}»")}");
+            foreach (var a in t.Attributes)
+            {
+                Linea(sb, 1, $"atributo «{a.Key}» «{a.Name}» «{a.DefaultValue}»");
+            }
+
+            var nodos = new Stack<(TemplateNode Nodo, int Nivel)>();
+            nodos.Push((t.Root, 1));
+            while (nodos.TryPop(out var actual))
+            {
+                var n = actual.Nodo;
+                Linea(sb, actual.Nivel, $"nodo {n.Kind} «{n.Text}» {D(n.Offset.X)},{D(n.Offset.Y)} {n.Size} {n.NodeTypeId ?? "null"} {n.StyleOverride} {n.Icon} notas={(n.Notes is null ? "null" : $"«{n.Notes}»")}");
+                for (var i = n.Children.Count - 1; i >= 0; i--)
+                {
+                    nodos.Push((n.Children[i], actual.Nivel + 1));
+                }
+            }
+        }
+
         return sb.ToString();
     }
+
+    /// <summary>Plantilla con todos los datos que admite el formato: atributos, estilos, iconos y varios niveles.</summary>
+    public static NodeTemplate PlantillaCompleta() => new()
+    {
+        Id = "riesgo.v2",
+        Name = "Riesgo «crítico» & <medidas>",
+        Description = "Descripción\r\ncon dos líneas",
+        Attributes =
+        [
+            new TemplateAttribute("titulo", "Título", "Riesgo"),
+            new TemplateAttribute("responsable", "Responsable"),
+            new TemplateAttribute("fecha_limite", "Fecha «límite»", "  31/12  "),
+        ],
+        Root = new TemplateNode
+        {
+            Text = "{titulo} — {{literal}}",
+            NodeTypeId = "nodo.aviso",
+            Size = NodeSize.Fixed(new Size2D(140.5, 60)),
+            StyleOverride = new NodeStyleOverride { Shape = "flujo.decision", Fill = new ColorRgba(1, 2, 3, 4), IsBold = true },
+            Icon = new IconRef("tabler:alert-triangle") { Color = new ColorRgba(200, 16, 46), Placement = IconPlacement.Top },
+            Notes = "Responsable: {responsable}",
+            Offset = new Point2D(-0.0, 1e-300),
+            Children =
+            [
+                new TemplateNode { Text = "Probabilidad", Kind = NodeKind.PlainText, Offset = new Point2D(180, -40.25) },
+                new TemplateNode
+                {
+                    Text = "Medidas",
+                    Offset = new Point2D(180, 40),
+                    Children = [new TemplateNode { Text = string.Empty, Notes = string.Empty, Offset = new Point2D(160, 0) }],
+                },
+            ],
+        },
+    };
 
     private static string D(double valor) => valor.ToString("R", CultureInfo.InvariantCulture) + (double.IsNegative(valor) && valor == 0 ? "(-0)" : string.Empty);
 

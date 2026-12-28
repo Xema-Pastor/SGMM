@@ -8,13 +8,14 @@ namespace SGMM.Persistence.Xml;
 
 /// <summary>
 /// Escritura y lectura de <c>map.xml</c>: título, metadatos, disposición (desde la versión 1.4), árbol de nodos
-/// (anidado), nodos libres (cada uno con su subárbol, desde la versión 1.3), conexiones libres y grupos.
+/// (anidado), nodos libres (cada uno con su subárbol, desde la versión 1.3), conexiones libres, grupos y
+/// plantillas de nodo (desde la versión 1.6, en <see cref="TemplatesXml"/>).
 /// </summary>
 /// <remarks>Los recorridos del árbol son iterativos para admitir mapas muy profundos.</remarks>
 internal static class MapXml
 {
     private static readonly string[] RootAttributes = ["schemaVersion", "id"];
-    private static readonly string[] RootChildren = ["title", "metadata", "layout", "node", "floatingNodes", "connectors", "groups"];
+    private static readonly string[] RootChildren = ["title", "metadata", "layout", "node", "floatingNodes", "connectors", "groups", "nodeTemplates"];
     private static readonly string[] FloatingNodesChildren = ["node"];
     private static readonly string[] MetadataAttributes = ["author", "created", "modified"];
     private static readonly string[] LayoutAttributes = ["kind", "horizontalSpacing", "verticalSpacing"];
@@ -58,7 +59,8 @@ internal static class MapXml
                 rootElement,
                 floatingNodes.Count == 0 ? null : new XElement(N("floatingNodes"), floatingNodes.Select(WriteTree)),
                 map.FreeConnectors.Count == 0 ? null : new XElement(N("connectors"), map.FreeConnectors.Select(WriteConnector)),
-                map.Groups.Count == 0 ? null : new XElement(N("groups"), map.Groups.Select(WriteGroup))));
+                map.Groups.Count == 0 ? null : new XElement(N("groups"), map.Groups.Select(WriteGroup)),
+                TemplatesXml.Write(map.NodeTemplates ?? [])));
     }
 
     private static XElement WriteLayout(LayoutSettings layout) => new(
@@ -105,7 +107,7 @@ internal static class MapXml
         n.Links.Count == 0 ? null : new XElement(N("links"), n.Links.Select(WriteLink)),
         n.Branch is null ? null : WriteBranch(n.Branch));
 
-    private static XElement WriteIcon(IconRef icon) => new(
+    internal static XElement WriteIcon(IconRef icon) => new(
         N("icon"),
         new XAttribute("key", Clean(icon.Key)),
         icon.Color is ColorRgba color ? new XAttribute("color", Format(color)) : null,
@@ -185,6 +187,7 @@ internal static class MapXml
                 .Select(e => ReadTree(e, [], r))],
             FreeConnectors = [.. root.Elements(N("connectors")).SelectMany(e => ListItems(e, "connector", "la lista de conexiones", ConnectorsChildren, r)).Select(e => ReadConnector(e, r)).OfType<ConnectorSnapshot>()],
             Groups = [.. root.Elements(N("groups")).SelectMany(e => ListItems(e, "group", "la lista de grupos", GroupsChildren, r)).Select(e => ReadGroup(e, r))],
+            NodeTemplates = [.. root.Elements(N("nodeTemplates")).SelectMany(e => TemplatesXml.Read(e, r))],
         };
     }
 
@@ -340,7 +343,7 @@ internal static class MapXml
         };
     }
 
-    private static NodeSize ReadSize(XElement e, string where, PartReader r)
+    internal static NodeSize ReadSize(XElement e, string where, PartReader r)
     {
         var width = r.OptionalDouble(e, "width", where);
         var height = r.OptionalDouble(e, "height", where);
@@ -358,7 +361,7 @@ internal static class MapXml
         return NodeSize.Auto;
     }
 
-    private static IconRef? ReadIcon(XElement? e, string where, PartReader r)
+    internal static IconRef? ReadIcon(XElement? e, string where, PartReader r)
     {
         if (e is null)
         {
