@@ -21,6 +21,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!--
+      Validación de acceso TYPSA (docs/adr/0007-validacion-acceso.md): desactivada. Se escribe en
+      SGMM.runtimeconfig.json, junto al ejecutable, para que el despliegue pueda activarla sin compilar.
+    -->
+    <RuntimeHostConfigurationOption Include="SGMM.AccessValidation.Enabled" Value="false" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Las pruebas comprueban piezas internas del lector de SVG y de los iconos. -->
     <InternalsVisibleTo Include="SGMM.App.Tests" />
   </ItemGroup>

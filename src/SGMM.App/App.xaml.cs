@@ -7,6 +7,7 @@ using SGMM.App.Icons;
 using SGMM.App.Shapes;
 using System.Windows.Threading;
 using SGMM.App.Services;
+using SGMM.App.Services.Access;
 using SGMM.App.Shortcuts;
 using SGMM.App.ViewModels;
 using SGMM.App.Views;
@@ -30,7 +31,37 @@ public partial class App : Application
             typeof(FrameworkElement),
             new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(CultureInfo.CurrentCulture.IetfLanguageTag)));
 
-        Start(e.Args);
+        // Validación de acceso TYPSA (docs/adr/0007-validacion-acceso.md): hoy desactivada en la
+        // configuración del despliegue, así que se arranca directamente sin llamar al validador.
+        if (AccessValidation.IsEnabled)
+        {
+            _ = StartAfterAccessCheckAsync(e.Args);
+        }
+        else
+        {
+            Start(e.Args);
+        }
+    }
+
+    /// <summary>Validador de acceso que se usa cuando la validación está activada.</summary>
+    private static IAccessValidator CreateAccessValidator() => new NoOpAccessValidator();
+
+    private async Task StartAfterAccessCheckAsync(string[] args)
+    {
+        var request = AccessRequest.ForCurrentUser(SGMM.Persistence.TmmFormat.ApplicationVersion);
+        var result = await AccessValidation.CheckAsync(enabled: true, CreateAccessValidator(), request);
+        if (!result.IsAllowed)
+        {
+            MessageBox.Show(
+                result.Message ?? "No tiene permiso para usar SGMM.",
+                "SGMM",
+                MessageBoxButton.OK,
+                MessageBoxImage.Stop);
+            Shutdown(1);
+            return;
+        }
+
+        Start(args);
     }
 
     private void Start(string[] args)
